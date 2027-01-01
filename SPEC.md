@@ -9,11 +9,11 @@
 
 **Twindragon** is a unified family of four-dimensional (4D) quaternion weight formats, exact integer linear-algebra contracts, and native binary checkpoints (`.tdgn`) designed for low-bit neural network inference, training, and select-add near-memory hardware.
 
-Every format in the Twindragon family partitions each weight matrix row $W \in \mathbb{R}^{R \times D}$ ($D = 4C$) into $C$ four-dimensional chunks $w_c \in \mathbb{R}^4$ identified with real quaternions $\mathbb{H} = \{a + bi + cj + dk\}$ under the Euclidean inner product $\langle u, x \rangle = \sum_{m=0}^3 u_m x_m$, and shares:
+Every format in the Twindragon family partitions each weight matrix row $W \in \mathbb{R}^{R \times D}$ ($D = 4C$) into $C$ four-dimensional chunks $w_c \in \mathbb{R}^4$ identified with real quaternions $\mathbb{H} = \lbrace a + bi + cj + dk\rbrace$ under the Euclidean inner product $\langle u, x \rangle = \sum_{m=0}^3 u_m x_m$, and shares:
 
 1. **Bit-exact integer contract:** Every quantized chunk decodes to an exact signed 8-bit integer 4-vector $w_c \in [-62, +62]^4 \subset \texttt{int8}$, guaranteeing bit-identical `int64` inner products across scalar, SIMD, GPU, and FPGA/ASIC backends.
 2. **Multiplier-free incoherence:** Block-64 Randomized Walsh–Hadamard Transform (RHT-64) using deterministic SplitMix64 signs and exact $1/\sqrt{64} = 2^{-3}$ bit-shifts.
-3. **Zero-repack conjugation and $Q_8$ closure:** Every codebook is strictly preserved under quaternion conjugation ($w \mapsto \bar{w}$) and left/right multiplication by $Q_8 = \{\pm 1, \pm i, \pm j, \pm k\}$, enabling zero-repack $4 \times 4$ isoclinic transpose (`W^T`) for backward passes.
+3. **Zero-repack conjugation and $Q_8$ closure:** Every codebook is strictly preserved under quaternion conjugation ($w \mapsto \bar{w}$) and left/right multiplication by $Q_8 = \lbrace \pm 1, \pm i, \pm j, \pm k\rbrace$, enabling zero-repack $4 \times 4$ isoclinic transpose (`W^T`) for backward passes.
 
 The family matches each bit-rate regime to the optimal 4D algebraic object in $SU(2) \cong S^3$ and the Hurwitz lattice $D_4^*$:
 
@@ -30,31 +30,39 @@ The family matches each bit-rate regime to the optimal 4D algebraic object in $S
 ### 2.1 Hurwitz Ring & Prime Radix $\beta = -(1+i)$
 
 Let $\mathcal{H} = \mathbb{Z}^4 \cup (\mathbb{Z} + \tfrac{1}{2})^4$ denote the ring of Hurwitz quaternion integers (the scaled $D_4^*$ lattice), and let:
-- $Q_8 = \{\pm 1, \pm i, \pm j, \pm k\}$ be the 8 axis units.
-- $\mathcal{U}_{\text{half}} = \{(\pm 1, \pm 1, \pm 1, \pm 1)\} \subset \mathbb{Z}^4$ be the 16 doubled half-integer units.
+- $Q_8 = \lbrace \pm 1, \pm i, \pm j, \pm k\rbrace$ be the 8 axis units.
+- $\mathcal{U}_{\text{half}} = \lbrace (\pm 1, \pm 1, \pm 1, \pm 1)\rbrace \subset \mathbb{Z}^4$ be the 16 doubled half-integer units.
 - $\beta = -(1 + i) \in \mathcal{H}$ be the prime Hurwitz radix, with norm $|\beta|^2 = \beta\bar{\beta} = 2$, conjugate $\bar{\beta} = -1 + i$, inverse $\beta^{-1} = \tfrac{1}{2}\bar{\beta}$, and $\beta^2 = 2i$.
 
 Left multiplication by $\beta$ and $\bar{\beta}$ on $(a, b, c, d) \in \mathbb{R}^4$ acts as a $\sqrt{2}$-scaled $45^\circ$ rotation in the $(a, b)$ and $(c, d)$ planes:
 
-$$\beta(a, b, c, d) = (-a + b,\; -a - b,\; -c + d,\; -c - d)$$
-$$\bar{\beta}(a, b, c, d) = (-(a + b),\; a - b,\; -(c + d),\; c - d)$$
+```math
+\beta(a, b, c, d) = (-a + b,\; -a - b,\; -c + d,\; -c - d)
+```
+```math
+\bar{\beta}(a, b, c, d) = (-(a + b),\; a - b,\; -(c + d),\; c - d)
+```
 
 requiring 4 additions/subtractions and 0 multiplications, and satisfying the exact adjoint identity:
 
-$$\langle \beta u, x \rangle = \langle u, \bar{\beta} x \rangle \qquad \forall\, u, x \in \mathbb{R}^4.$$
+```math
+\langle \beta u, x \rangle = \langle u, \bar{\beta} x \rangle \qquad \forall\, u, x \in \mathbb{R}^4.
+```
 
 ### 2.2 Symbol Definition & Zero-Collision Bijection
 
-For digit order $K \in \{1, 2, 3, 4, 5\}$, an **H-Twist symbol** consists of:
-- A 1-bit twist flag $t \in \{0, 1\}$, and
+For digit order $K \in \lbrace 1, 2, 3, 4, 5\rbrace$, an **H-Twist symbol** consists of:
+- A 1-bit twist flag $t \in \lbrace 0, 1\rbrace$, and
 - $K$ four-bit nibbles $h_0, \dots, h_{K-1} \in \mathcal{U}_{\text{half}}$.
 
 Its exact decoded signed integer 4-vector (representing $w = 2V$ for $V \in \mathcal{H}$) is:
 
-$$w(t, h_0, \dots, h_{K-1}) = \beta^t \sum_{k=0}^{K-1} 2^k h_k \in \mathbb{Z}^4.$$
+```math
+w(t, h_0, \dots, h_{K-1}) = \beta^t \sum_{k=0}^{K-1} 2^k h_k \in \mathbb{Z}^4.
+```
 
 For every $K \ge 1$, $(t, h_0, \dots, h_{K-1}) \mapsto w$ is a **zero-collision bijection** onto $2^{4K+1}$ distinct vectors in $\mathbb{Z}^4$ partitioned into two disjoint $D_4^*$ coset grids:
-- **$t = 0$ (odd coset):** $q = \sum_{k=0}^{K-1} 2^k h_k$ bijects onto $Q_K = \{-(2^K-1), \dots, +(2^K-1)\}_{\text{odd}}^4 \subset (2\mathbb{Z}+1)^4$.
+- **$t = 0$ (odd coset):** $q = \sum_{k=0}^{K-1} 2^k h_k$ bijects onto $Q_K = \lbrace -(2^K-1), \dots, +(2^K-1)\rbrace _{\text{odd}}^4 \subset (2\mathbb{Z}+1)^4$.
 - **$t = 1$ (twisted even coset):** $w = \beta q$ bijects onto $\beta Q_K \subset (2\mathbb{Z})^4$ (an index-4, $45^\circ$-rotated, $\sqrt{2}$-expanded sublattice of $(2\mathbb{Z})^4$).
 
 ### 2.3 Canonical Nibble & Unsigned Coordinate Bijection
@@ -77,9 +85,11 @@ For a 4-bit nibble `nib ∈ 0..15`:
 - `mag = nib & 7` (`0..7`),
 - `decode_nibble(nib) = (-1)^sign * HALF_UNITS_8[mag]`.
 
-Equivalently, each odd coordinate $q_m \in [-(2^K-1), +(2^K-1)]$ bijects onto an unsigned $K$-bit integer $u_m \in \{0, \dots, 2^K - 1\}$ via:
+Equivalently, each odd coordinate $q_m \in [-(2^K-1), +(2^K-1)]$ bijects onto an unsigned $K$-bit integer $u_m \in \lbrace 0, \dots, 2^K - 1\rbrace$ via:
 
-$$u_m = \frac{q_m + (2^K - 1)}{2}, \qquad q_m = 2 u_m - (2^K - 1), \qquad h_{k,m} = 2\bigl((u_m \gg k) \mathbin{\&} 1\bigr) - 1.$$
+```math
+u_m = \frac{q_m + (2^K - 1)}{2}, \qquad q_m = 2 u_m - (2^K - 1), \qquad h_{k,m} = 2\bigl((u_m \gg k) \mathbin{\&} 1\bigr) - 1.
+```
 
 This equivalence guarantees that the **nibble-plane representation** (`HTwistBlockedMatrix`) and the **unsigned-coordinate representation** (`HTwistDotMatrix`) encode the exact same mathematical set of codewords.
 
@@ -93,14 +103,14 @@ This equivalence guarantees that the **nibble-plane representation** (`HTwistBlo
 | `Twindragon-H-Twist-4` | `Td-h4` | 4 | 17 | `4.250` | `4.375` | 131,072 | 30 | `136 B` (`128 qs + 8 tw`) |
 | `Twindragon-H-Twist-5` | `Td-h5` | 5 | 21 | `5.250` | `5.375` | 2,097,152 | 62 | `168 B` (`160 qs + 8 tw`) |
 
-All classes $K \in \{1..5\}$ satisfy $w_m \in [-62, +62] \subset \texttt{int8}$.
+All classes $K \in \lbrace 1..5\rbrace$ satisfy $w_m \in [-62, +62] \subset \texttt{int8}$.
 
 ### 2.5 Exact $O(1)$ Euclidean Encoder
 
 Given a scaled target $v \in \mathbb{R}^4$ and $M = 2^K - 1$:
-1. Define $\operatorname{SnapOdd}_M(z)_m = \operatorname{clip}\bigl(2\lfloor z_m / 2 \rfloor + 1,\; -M,\; +M\bigr)$.
-2. Compute $q_0 = \operatorname{SnapOdd}_M(v)$ and $d_0^2 = \|v - q_0\|_2^2$.
-3. Compute $q_1 = \operatorname{SnapOdd}_M(\tfrac{1}{2}\bar{\beta}v)$, $w_1 = \beta q_1$, and $d_1^2 = \|v - w_1\|_2^2$.
+1. Define $\mathrm{SnapOdd}_M(z)_m = \mathrm{clip}\bigl(2\lfloor z_m / 2 \rfloor + 1,\ -M,\ +M\bigr)$.
+2. Compute $q_0 = \mathrm{SnapOdd}_M(v)$ and $d_0^2 = \Vert v - q_0\Vert _2^2$.
+3. Compute $q_1 = \mathrm{SnapOdd}_M(\tfrac{1}{2}\bar{\beta}v)$, $w_1 = \beta q_1$, and $d_1^2 = \Vert v - w_1\Vert _2^2$.
 4. Emit $(t=0, q_0)$ if $d_0^2 \le d_1^2$, else $(t=1, q_1)$.
 
 ---
@@ -111,7 +121,9 @@ Given a scaled target $v \in \mathbb{R}^4$ and $M = 2^K - 1$:
 
 For coded matrix rows $r \in [0, R)$, 4-weight chunks $c \in [0, C)$, and quantized integer activation chunks $x_c \in [-B, B]^4$:
 
-$$\mathrm{acc}_r = \sum_{c=0}^{C-1} \langle w_{rc}, x_c \rangle \in \texttt{int64}.$$
+```math
+\mathrm{acc}_r = \sum_{c=0}^{C-1} \langle w_{rc}, x_c \rangle \in \texttt{int64}.
+```
 
 **Conformance rule:** Every conformant backend (scalar reference, $T_{16}$ select-add AVX2/AVX-512/NEON/FPGA, and `HTwistDot` NEON `sdot` / AVX2 `vpmaddubsw` / CUDA `__dp4a` / CUDA INT8 Tensor Core `m16n8k32` / Metal `short4`) **MUST** produce the bit-identical `int64` integer sum over every group before floating-point scale flush.
 
@@ -130,14 +142,18 @@ Then $T_{16}[0..15]$ is constructed in **16 additions/subtractions, 8 left-shift
 | `T16[12..15]` | `t = 1` | `-((a+d)<<1)`, `-((a+c)<<1)`, `(c-a)<<1`, `(d-a)<<1` |
 
 **Exact evaluation:**
-$$\langle w(t, \mathrm{nib}_0, \dots, \mathrm{nib}_{K-1}), x \rangle = \sum_{k=0}^{K-1} (-1)^{\mathrm{sign}(\mathrm{nib}_k)} \, T_{16}[8t + \mathrm{mag}(\mathrm{nib}_k)] \ll k.$$
+```math
+\langle w(t, \mathrm{nib}_0, \dots, \mathrm{nib}_{K-1}), x \rangle = \sum_{k=0}^{K-1} (-1)^{\mathrm{sign}(\mathrm{nib}_k)} \, T_{16}[8t + \mathrm{mag}(\mathrm{nib}_k)] \ll k.
+```
 
 **Tight intermediate bound & overflow-free narrow batching:**
-$$|T_{16}[i]| \le 4 \max(|a|, |b|, |c|, |d|) \qquad \forall\, i \in \{0..15\}.$$
+```math
+|T_{16}[i]| \le 4 \max(|a|, |b|, |c|, |d|) \qquad \forall\, i \in \{0..15\}.
+```
 
-- **A6 (`|x| ≤ 31`):** $|T_{16}[i]| \le 124 < 127$ fits in signed `int8`; up to 16 chunks accumulate in `int16` for all $K \le 4$.
-- **A7 (`|x| ≤ 63`):** $|\bar{\beta}x| \le 126 < 127$ fits directly in signed `int8` for `x`-side twisted `sdot`/`__dp4a` kernels (the default runtime activation contract `qmax = 63`).
-- **A8 (`|x| ≤ 127`):** $|T_{16}[i]| \le 508 \le 512$ fits in signed `int16` (11-bit signed in RTL/FPGA); $B_K \in \{16, 8, 4\}$ chunks ($K \in \{2,3,4\}$) accumulate in `int16` before widening to `int32`/`int64`.
+- **A6 (`|x| ≤ 31`):** $|T_{16}[i]| \le 124 \lt  127$ fits in signed `int8`; up to 16 chunks accumulate in `int16` for all $K \le 4$.
+- **A7 (`|x| ≤ 63`):** $|\bar{\beta}x| \le 126 \lt  127$ fits directly in signed `int8` for `x`-side twisted `sdot`/`__dp4a` kernels (the default runtime activation contract `qmax = 63`).
+- **A8 (`|x| ≤ 127`):** $|T_{16}[i]| \le 508 \le 512$ fits in signed `int16` (11-bit signed in RTL/FPGA); $B_K \in \lbrace 16, 8, 4\rbrace$ chunks ($K \in \lbrace 2,3,4\rbrace$) accumulate in `int16` before widening to `int32`/`int64`.
 
 ### 3.3 Group Scaling
 
@@ -149,14 +165,14 @@ Each row is divided into groups of `group_chunks` chunks (default `32` chunks = 
 
 ## 4. Zero-Repack Conjugation & $Q_8$-Action Closure (Normative)
 
-Because $\tfrac{1}{2}\mathcal{U}_{\text{half}}$ is the union of the two non-identity cosets of $Q_8 \trianglelefteq 2T$ and $\beta$ normalizes $Q_8$ ($\beta^{-1} Q_8 \beta = Q_8$), every H-Twist codebook ($K \in \{1..5\}$) is strictly closed under:
+Because $\tfrac{1}{2}\mathcal{U}_{\text{half}}$ is the union of the two non-identity cosets of $Q_8 \trianglelefteq 2T$ and $\beta$ normalizes $Q_8$ ($\beta^{-1} Q_8 \beta = Q_8$), every H-Twist codebook ($K \in \lbrace 1..5\rbrace$) is strictly closed under:
 
 1. **Quaternion conjugation** $w \mapsto \bar{w}$, applied independently to every nibble plane via a 16-entry LUT `HTWIST_CONJ_NIB[t][nib]`:
    - `t = 0`: `(s0, s1, s2, s3) → (s0, -s1, -s2, -s3)`
    - `t = 1`: `β⁻¹ · conj(h) · conj(β) ⇒ (s0, s1, s2, s3) → (-s1, -s0, -s2, -s3)`
-2. **Left multiplication by $\bar{e}_a \in \{1, -i, -j, -k\}$**, via `HTWIST_LEFT_CONJ_BASIS_NIB[a][t][nib]`:
+2. **Left multiplication by $\bar{e}_a \in \lbrace 1, -i, -j, -k\rbrace$**, via `HTWIST_LEFT_CONJ_BASIS_NIB[a][t][nib]`:
    - `t = 0`: left-multiply nibble by `{1, -i, -j, -k}`
-   - `t = 1`: left-multiply nibble by $\beta^{-1}\bar{e}_a\beta \in \{1, -i, +k, -j\}$.
+   - `t = 1`: left-multiply nibble by $\beta^{-1}\bar{e}_a\beta \in \lbrace 1, -i, +k, -j\rbrace$.
 
 Representing a $4 \times 4$ weight block orthogonally via $\mathbb{H} \otimes \mathbb{H}^{\text{op}} \cong \mathrm{Mat}_4(\mathbb{R})$ as four H-Twist symbols $(W^{(0)}, W^{(1)}, W^{(2)}, W^{(3)})$:
 - **Forward:** $M(x) = \sum_{m=0}^3 W^{(m)} x e_m$
@@ -173,7 +189,7 @@ allows exact backward propagation directly from the packed quantized symbols via
 Used by `TAG_HTWIST_DOT = 2` (default fast CPU/CUDA/Metal runtime kernels).
 - Each row is padded to `num_blocks = ceil(chunks / 64)` contiguous super-blocks of `64` chunks (`256` weights).
 - Super-block byte layout: `[qs: 32*K bytes | twist_u64: 8 bytes little-endian]`, total `block_stride = 32*K + 8` bytes.
-- Bit `c ∈ 0..63` of `twist_u64` is the twist flag $t \in \{0,1\}$ of chunk `c` (`weights [4c .. 4c+3]`).
+- Bit `c ∈ 0..63` of `twist_u64` is the twist flag $t \in \lbrace 0,1\rbrace$ of chunk `c` (`weights [4c .. 4c+3]`).
 - Let `u[0..255]` be the unsigned $K$-bit coordinates (`u_m = (q_m + 2^K - 1) >> 1`). The `qs` bytes are packed as:
   - **`K = 1` (`32 B qs`, `stride = 40 B`):** Two 16-byte high-bit blocks `h ∈ {0,1}` (128 weights each). Byte `h*16 + i` (`i ∈ 0..15`) packs bit `p ∈ 0..7` from `u[h*128 + p*16 + i] & 1`.
   - **`K = 2` (`64 B qs`, `stride = 72 B`):** Four 16-byte groups `g ∈ 0..3` (64 weights each). Byte `g*16 + i` packs 2-bit lanes `[u[base+i] | (u[base+16+i]<<2) | (u[base+32+i]<<4) | (u[base+48+i]<<6)]` where `base = g*64`.
@@ -196,7 +212,7 @@ Used by `TAG_HTWIST_0MUL = 1` (strictly multiplier-free `T16` SIMD/GPU/FPGA kern
 ## 6. Deterministic Incoherence Transform: RHT-64 (Normative)
 
 Online activation transform $x' = Q x$ applies an orthonormal block-64 Randomized Walsh–Hadamard Transform ($B = 64$, with $1/\sqrt{64} = 1/8 = 2^{-3}$):
-1. Multiply elementwise by sign vector $s \in \{-1, +1\}^D$ stored in `rht_signs` (or generated deterministically by SplitMix64).
+1. Multiply elementwise by sign vector $s \in \lbrace -1, +1\rbrace ^D$ stored in `rht_signs` (or generated deterministically by SplitMix64).
 2. Apply an unnormalized 64-point Walsh–Hadamard butterfly independently to each 64-element block (`6` butterfly stages, additions/subtractions only).
 3. Multiply by `1/8` (`>> 3` in fixed-point).
 
@@ -286,7 +302,7 @@ For single-lookup sub-2-bit quantization, widening $T_{16}$ to $T_{24}$ adds the
 - **`Td-24` 6-bit flagship (`1.50 bpw`, 6 bits / 4w = `3 B / 16w`, 64 pts, `7.16 dB`):** Three consecutive $\sqrt{2}$ half-octave integer shells in $[-2, +2]^4$:
   - `idx 0..11` (+ sign): $\mathcal{U}_{24}$ ($24$ pts, $r = 2$) via `T24[0..11]`
   - `idx 12..23` (+ sign): $\beta\mathcal{U}_{24}$ ($24$ pts, $r = 2\sqrt{2}$) via `T24[12..23]`
-  - `idx 24..31` (+ sign): $\tfrac{1}{2}\beta\mathcal{U}_{\text{half}}$ ($16$ pts, $r = \sqrt{2}$, entries in $\{0, \pm 1\}$) via `T24[12..19] >> 1` (exact integer division since every entry of `βU_half` is even).
+  - `idx 24..31` (+ sign): $\tfrac{1}{2}\beta\mathcal{U}_{\text{half}}$ ($16$ pts, $r = \sqrt{2}$, entries in $\lbrace 0, \pm 1\rbrace$) via `T24[12..19] >> 1` (exact integer division since every entry of `βU_half` is even).
 
 Both formats have `0%` collisions, exact `int8` decoding in `[-2, +2]^4`, and strict closure under conjugation and $Q_8$ action.
 
@@ -308,7 +324,7 @@ At exact `2.00 bpw` (256 points per 4 weights), `Td-600` replaces fixed-directio
 
 ### 8.3 `D-Twist` and `E-Twist` (`Td-d0`, `Td-e1` to `Td-e4`)
 
-A codeword is zero, or $2^o(\beta^{t+T}u + \sum_{k<T}\beta^{t+k}d_k)$ with $u \in \mathcal{U}_{24}$ and two-bit digits $d_k \in \mathcal{D}_4$. The head $(o, t)$ MUST be one of $(0,0), (0,1), (1,0), (1,1), (2,0)$, which gives 120 nonzero heads and packs with zero into 7 bits. In E-Twist, chunks $2m$ and $2m+1$ share the finest digit $d_0$. D-Twist shares no digit.
+A codeword is zero, or $2^o(\beta^{t+T}u + \sum_{k\lt T}\beta^{t+k}d_k)$ with $u \in \mathcal{U}_{24}$ and two-bit digits $d_k \in \mathcal{D}_4$. The head $(o, t)$ MUST be one of $(0,0), (0,1), (1,0), (1,1), (2,0)$, which gives 120 nonzero heads and packs with zero into 7 bits. In E-Twist, chunks $2m$ and $2m+1$ share the finest digit $d_0$. D-Twist shares no digit.
 
 | Profile | Tail digits $T$ | Shared digit | Base bpw | With `G128` scales | Max $\lvert w \rvert$ |
 | :--- | :---: | :---: | :---: | :---: | :---: |

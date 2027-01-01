@@ -96,8 +96,10 @@ Low-bit LLM quantization usually forces an ugly trade-off:
 
 **Twindragon replaces unstructured codebooks with a 4-dimensional positional number system over the Hurwitz quaternion integers $\mathcal{H} = \mathbb{Z}^4 \cup (\mathbb{Z} + \tfrac{1}{2})^4$:**
 
-1. **H-Twist (`Td-h2`–`Td-h5`, `2.25–5.25` base bpw — Part 1):** Every 4-weight chunk is encoded in base-2 nibble planes with one $\beta$-twist bit ($t \in \{0,1\}$, $\beta = -(1+i)$, $|\beta|^2 = 2$):
-   $$w(t, h_0, \dots, h_{K-1}) = \beta^t \sum_{k=0}^{K-1} 2^k h_k \in \mathbb{Z}^4, \qquad h_k \in \{(\pm 1, \pm 1, \pm 1, \pm 1)\}.$$
+1. **H-Twist (`Td-h2`–`Td-h5`, `2.25–5.25` base bpw — Part 1):** Every 4-weight chunk is encoded in base-2 nibble planes with one $\beta$-twist bit ($t \in \lbrace 0,1\rbrace$, $\beta = -(1+i)$, $|\beta|^2 = 2$):
+   ```math
+   w(t, h_0, \dots, h_{K-1}) = \beta^t \sum_{k=0}^{K-1} 2^k h_k \in \mathbb{Z}^4, \qquad h_k \in \{(\pm 1, \pm 1, \pm 1, \pm 1)\}.
+   ```
    This is a **zero-collision bijection** onto $2^{4K+1}$ integer 4-vectors split across two $45^\circ$-rotated, $\sqrt{2}$-scaled grids — beating a matched-rate $D_4^*$ box code by $+0.12$ to $+0.94\text{ dB}$ on Gaussians. By the multiplier-free adjoint identity $\langle \beta u, x \rangle = \langle u, \bar{\beta} x \rangle$, both grids fold into **one 16-entry select-add lookup table ($T_{16}$)** built in 16 additions and zero multiplies.
 2. **Regular 4-Polytopes (`Td-24` & `Td-600`, `1.50–2.00` base bpw — Part 2):** Below 2.25 bpw, the exact same 256-weight super-block container and exact `int64` arithmetic extend to the exceptional finite subgroups of $\mathrm{SU}(2) \cong S^3$:
    - **`Twindragon-24` (`1.50` base bpw, `64` vectors in $[-2,+2]^4$):** Dual 24-cells ($2T \cup \beta \cdot 2T = 2O$) plus an inner half-octave shell, evaluated via a 24-entry zero-multiply table ($T_{24}$).
@@ -111,11 +113,13 @@ Low-bit LLM quantization usually forces an ugly trade-off:
 
 In 1965, Walter Penney introduced positional binary arithmetic for the complex plane in prime radix $-1 + i$. Chandler Davis and Donald Knuth (*The Art of Computer Programming*, Vol. 2) showed that the set of fractional numbers representable in base $-1 + i$,
 
-$$\mathcal{T} = \left\{\sum_{k \ge 1} d_k (-1 + i)^{-k} \;:\; d_k \in \{0, 1\}\right\} \subset \mathbb{C},$$
+```math
+\mathcal{T} = \left\{\sum_{k \ge 1} d_k (-1 + i)^{-k} \;:\; d_k \in \{0, 1\}\right\} \subset \mathbb{C},
+```
 
 forms the **Davis–Knuth twindragon** — a self-similar fractal made of two interlocking Heighway dragon curves joined head-to-tail that tiles the complex plane without gaps or overlaps.
 
-Twindragon's prime radix $\beta = -(1 + i) = -1 - i$ is its complex conjugate ($\bar{\beta} = -1 + i$, $|\beta|^2 = 2$, $2 = \beta^2(-i)$). Lifting radix-$\beta$ positional coding from $\mathbb{C}$ into the 4D Hurwitz quaternions $\mathcal{H}$ gives H-Twist its two interleaved, $45^\circ$-rotated grids — represented visually by the two interlocking faceted dragons in the emblem above.
+Twindragon's prime radix $\beta = -(1 + i) = -1 - i$ is its complex conjugate ($\bar{\beta} = -1 + i$, $|\beta|^2 = 2$, $\beta^2 = 2i$). Lifting positional coding in radix $\beta$ from $\mathbb{C}$ into the 4D Hurwitz quaternions $\mathcal{H}$ gives H-Twist its two interleaved, $45^\circ$-rotated grids — represented visually by the two interlocking faceted dragons in the emblem above.
 
 ---
 
@@ -146,9 +150,9 @@ All numbers below are measured end-to-end through real compiled engines (zero fa
 
 ## The Four-Part Paper Series (`paper/` & `scholium/`)
 
-- **Part 1** ([`paper/part1.pdf`](paper/part1.pdf) · [`paper/part1.tex`](paper/part1.tex) · [`scholium/part1.dj`](scholium/part1.dj)): *Twindragon, part 1: A radix $-(1+i)$ Hurwitz number system for LLMs* — H-Twist ($2.25$–$5.25$ base bpw), refinement pipeline, and cross-hardware CPU/GPU/Apple Silicon runtimes.
+- **Part 1** ([`paper/part1.pdf`](paper/part1.pdf) · [`paper/part1.tex`](paper/part1.tex) · [`scholium/part1.dj`](scholium/part1.dj)): *Twindragon, part 1: A radix −(1+i) Hurwitz number system for LLMs* — H-Twist (2.25–5.25 base bpw), refinement pipeline, and cross-hardware CPU/GPU/Apple Silicon runtimes.
 - **Part 2** ([`paper/part2.pdf`](paper/part2.pdf) · [`paper/part2.tex`](paper/part2.tex) · [`scholium/part2.dj`](scholium/part2.dj)): *Twindragon, part 2: Regular 4-polytopes for 1.5- and 2-bit LLMs* — `Twindragon-24` ($2T/2O$) and `Twindragon-600` ($2I$) extending the exact same container below 2 bpw.
-- **Part 3** ([`paper/part3.pdf`](paper/part3.pdf) · [`paper/part3.tex`](paper/part3.tex) · [`scholium/part3.dj`](scholium/part3.dj)): *Twindragon, part 3: End-to-end zero-float radix $-(1+i)$ transformers* — activations, attention and non-linearities without floating point, and the `E-Twist` codes (`Td-e2`, `Td-e3`).
+- **Part 3** ([`paper/part3.pdf`](paper/part3.pdf) · [`paper/part3.tex`](paper/part3.tex) · [`scholium/part3.dj`](scholium/part3.dj)): *Twindragon, part 3: End-to-end zero-float radix −(1+i) transformers* — activations, attention and non-linearities without floating point, and the `E-Twist` codes (`Td-e2`, `Td-e3`).
 - **Part 4** ([`paper/part4.pdf`](paper/part4.pdf) · [`paper/part4.tex`](paper/part4.tex) · [`scholium/part4.dj`](scholium/part4.dj)): *Twindragon, part 4: Multiplier-free, floating-point-free RTL for LLM inference* — SystemVerilog datapaths, Verilator co-simulation, Vivado 2025.2 place-and-route, and AWS F2 AFI.
 - **Talk, Poster & Website**: Prebuilt Scholium PDFs in [`scholium/_pdfs/`](scholium/_pdfs/) (papers, profile guide, 18-slide talk, 48×36" poster) and the [project website](https://davidcox.github.io/twindragon-engine/), published from [`docs/`](docs/).
 
@@ -197,7 +201,7 @@ RUSTFLAGS="-C target-cpu=native" cargo run --release -p twindragon-train -- --al
 | Path | Contents |
 | :--- | :--- |
 | [`SPEC.md`](SPEC.md) | Mathematical and binary storage specification (H-Twist, Twindragon-24, Twindragon-600, `.tdgn`, `GGML_TYPE_TD_*`). |
-| [`crates/twindragon-core`](crates/twindragon-core) | Exact Hurwitz arithmetic, $T_{16}$/$T_{24}$ tables, H-Twist & 4-polytope codebooks, FWHT/RHT, $4\times 4$ isoclinic transpose tiles, and reference evaluators. |
+| [`crates/twindragon-core`](crates/twindragon-core) | Exact Hurwitz arithmetic, $T_{16}$ and $T_{24}$ tables, H-Twist & 4-polytope codebooks, FWHT/RHT, $4\times 4$ isoclinic transpose tiles, and reference evaluators. |
 | [`crates/twindragon-kernels`](crates/twindragon-kernels) | Bit-exact `AVX2`, `AVX-512 VNNI+VBMI`, `Arm NEON` (`sdot`/`i8mm`/`vqtbl4q`), Apple `AMX`, nested `H4 ⊃ H2` SoA kernels, and authentic `Q4_K`/`Q6_K`/`Q8_K` baselines. |
 | [`crates/twindragon-ptq`](crates/twindragon-ptq) | Block-4 Hessian LDLQ, Cauchy–Schwarz gauge rescaling, RHT incoherence, and 4D coordinate descent. |
 | [`crates/twindragon-runtime`](crates/twindragon-runtime) | Full zero-dependency Transformer engine (`pull`, `quantize`, `run`, `chat`, `serve`, `bench`, `bench-gpu`, `eval-worker`), Metal & CUDA GPU backends, GGUF/TDGN streaming, nested CPU & split-plane NVMe. |
