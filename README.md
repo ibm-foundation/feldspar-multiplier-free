@@ -94,7 +94,7 @@ All numbers below are measured end-to-end through real compiled engines (zero fa
 - **Part 2** ([`paper/part2.pdf`](paper/part2.pdf) · [`paper/part2.tex`](paper/part2.tex) · [`scholium/part2.dj`](scholium/part2.dj)): *Twindragon, part 2: Regular 4-polytopes for 1.5- and 2-bit LLMs* — `Twindragon-24` ($2T/2O$) and `Twindragon-600` ($2I$) extending the exact same container below 2 bpw.
 - **Part 3** ([`paper/part3.pdf`](paper/part3.pdf) · [`paper/part3.tex`](paper/part3.tex) · [`scholium/part3.dj`](scholium/part3.dj)): *Twindragon, part 3: End-to-end zero-float radix $-(1+i)$ transformers* — activations, attention and non-linearities without floating point, and the $E_8$-glued `Oct1.5` codes (`Td-C2g-O15`, `Td-C3g-O15`).
 - **Part 4** ([`paper/part4.pdf`](paper/part4.pdf) · [`paper/part4.tex`](paper/part4.tex) · [`scholium/part4.dj`](scholium/part4.dj)): *Twindragon, part 4: Multiplier-free, floating-point-free RTL for LLM inference* — SystemVerilog datapaths, Verilator co-simulation, Vivado 2025.2 place-and-route, and AWS F2 AFI.
-- **Talk, Poster & Interactive Site**: Prebuilt Scholium PDFs in [`scholium/_pdfs/`](scholium/_pdfs/) (papers, profile guide, 18-slide talk, 48×36" poster) and standalone interactive project page in [`docs/index.html`](docs/index.html).
+- **Talk, Poster & Website**: Prebuilt Scholium PDFs in [`scholium/_pdfs/`](scholium/_pdfs/) (papers, profile guide, 18-slide talk, 48×36" poster) and the [project website](https://davidcox.github.io/twindragon-engine/), published from [`docs/`](docs/).
 
 ---
 
