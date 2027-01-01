@@ -71,8 +71,8 @@ const char * llama_ftype_name(llama_ftype ftype) {
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H34:      name = LLAMA_FTYPE_PREFIX "TD_MOE_H34 - Twindragon, experts H3 gate/up, H4 down; rest H5"; break;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H23:      name = LLAMA_FTYPE_PREFIX "TD_MOE_H23 - Twindragon, experts H2 gate/up, H3 down; rest H5"; break;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_F600:     name = LLAMA_FTYPE_PREFIX "TD_MOE_F600 - Twindragon, experts Twindragon-600; rest H5"; break;
-        case LLAMA_FTYPE_MOSTLY_TD_C2G_O15:      name = LLAMA_FTYPE_PREFIX "TD_C2G_O15 - Twindragon, 2.625 bpw Td-C2g-O15 (Oct1.5)"; break;
-        case LLAMA_FTYPE_MOSTLY_TD_C3G_O15:      name = LLAMA_FTYPE_PREFIX "TD_C3G_O15 - Twindragon, 3.125 bpw Td-C3g-O15 (Oct1.5)"; break;
+        case LLAMA_FTYPE_MOSTLY_TD_E2:      name = LLAMA_FTYPE_PREFIX "TD_E2 - Twindragon, 2.625 bpw Td-e2 (E-Twist)"; break;
+        case LLAMA_FTYPE_MOSTLY_TD_E3:      name = LLAMA_FTYPE_PREFIX "TD_E3 - Twindragon, 3.125 bpw Td-e3 (E-Twist)"; break;
         case LLAMA_FTYPE_MOSTLY_TD_H45:          name = LLAMA_FTYPE_PREFIX "TD_H45 - Twindragon, H4, with H5 on sensitive layers"; break;
         case LLAMA_FTYPE_MOSTLY_TD_H45P:         name = LLAMA_FTYPE_PREFIX "TD_H45P - Twindragon, H4, with H5 on all attn_v and ffn_down"; break;
         case LLAMA_FTYPE_MOSTLY_TD_H23:          name = LLAMA_FTYPE_PREFIX "TD_H23 - Twindragon, H2, with H3 on sensitive layers"; break;
@@ -82,8 +82,8 @@ const char * llama_ftype_name(llama_ftype ftype) {
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H12:      name = LLAMA_FTYPE_PREFIX "TD_MOE_H12 - Twindragon, experts H1 gate/up, H2 down; rest H5"; break;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H1:       name = LLAMA_FTYPE_PREFIX "TD_MOE_H1 - Twindragon, experts H1; rest H5"; break;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_F24:      name = LLAMA_FTYPE_PREFIX "TD_MOE_F24 - Twindragon, experts Twindragon-24; rest H5"; break;
-        case LLAMA_FTYPE_MOSTLY_TD_MOE_C2G_O15:  name = LLAMA_FTYPE_PREFIX "TD_MOE_C2G_O15 - Twindragon, experts Td-C2g-O15; rest H5"; break;
-        case LLAMA_FTYPE_MOSTLY_TD_MOE_C3G_O15:  name = LLAMA_FTYPE_PREFIX "TD_MOE_C3G_O15 - Twindragon, experts Td-C3g-O15; rest H5"; break;
+        case LLAMA_FTYPE_MOSTLY_TD_MOE_E2:  name = LLAMA_FTYPE_PREFIX "TD_MOE_E2 - Twindragon, experts Td-e2; rest H5"; break;
+        case LLAMA_FTYPE_MOSTLY_TD_MOE_E3:  name = LLAMA_FTYPE_PREFIX "TD_MOE_E3 - Twindragon, experts Td-e3; rest H5"; break;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H34_A4:   name = LLAMA_FTYPE_PREFIX "TD_MOE_H34_A4 - Twindragon, experts H3 gate/up, H4 down; rest H4"; break;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H23_A4:   name = LLAMA_FTYPE_PREFIX "TD_MOE_H23_A4 - Twindragon, experts H2 gate/up, H3 down; rest H4"; break;
         case LLAMA_FTYPE_MOSTLY_IQ2_XXS:   name = LLAMA_FTYPE_PREFIX "IQ2_XXS - 2.0625 bpw"; break;
@@ -896,8 +896,8 @@ llama_model_loader::llama_model_loader(
             case GGML_TYPE_TD_H1:   ftype = LLAMA_FTYPE_MOSTLY_TD_H1;   break;
             case GGML_TYPE_TD_F24:  ftype = LLAMA_FTYPE_MOSTLY_TD_F24;  break;
             case GGML_TYPE_TD_F600: ftype = LLAMA_FTYPE_MOSTLY_TD_F600; break;
-            case GGML_TYPE_TD_C2G_O15: ftype = LLAMA_FTYPE_MOSTLY_TD_C2G_O15; break;
-            case GGML_TYPE_TD_C3G_O15: ftype = LLAMA_FTYPE_MOSTLY_TD_C3G_O15; break;
+            case GGML_TYPE_TD_E2: ftype = LLAMA_FTYPE_MOSTLY_TD_E2; break;
+            case GGML_TYPE_TD_E3: ftype = LLAMA_FTYPE_MOSTLY_TD_E3; break;
             case GGML_TYPE_TD_H2:   ftype = LLAMA_FTYPE_MOSTLY_TD_H2;   break;
             case GGML_TYPE_TD_H3:   ftype = LLAMA_FTYPE_MOSTLY_TD_H3;   break;
             case GGML_TYPE_TD_H4:   ftype = LLAMA_FTYPE_MOSTLY_TD_H4;   break;

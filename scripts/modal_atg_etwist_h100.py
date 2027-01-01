@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Arithmetic Tensor Geometry (ATG) Three-Stage Refinement Pipeline for `Td-Cg-O15` (`Oct1.5`, 120h)
+Arithmetic Tensor Geometry (ATG) Three-Stage Refinement Pipeline for `Td-E-Twist` (`E-Twist`, 120h)
 on Modal H100/H200 (`feldspar-moe-cache`):
 
   Stage 1 (`--stage 1`): ATG-Updated Gauge Descent on `Qwen/Qwen3-1.7B`
@@ -12,7 +12,7 @@ on Modal H100/H200 (`feldspar-moe-cache`):
     - Exact 8D `E8`-glued coupled free-energy fiber flow:
         F_tau(v_a, v_b) = -tau log sum_{g=0..3} Z_{a,g}(v_a) Z_{b,g}(v_b)
       with shell-adaptive temperature tau(v) = tau_frac * clamp(||v||^2, min=1.0)
-      so all 3 Oct1.5 shells (o=0, 1, 2) get scale-invariant gradient signal!
+      so all 3 E-Twist shells (o=0, 1, 2) get scale-invariant gradient signal!
     - Gentle free-column Cauchy-Schwarz gauges (max_ratio=1.4) + ridge-regularized GxG H-scales
       + strictly monotonic 8D E8-glued pair CD + per-row monotonic best vs plain LDLQ.
 
@@ -23,14 +23,14 @@ on Modal H100/H200 (`feldspar-moe-cache`):
       anywhere in the linear layer!).
 
   Stage 3 (`--stage 3`): End-to-End Multi-Domain Forward-KL Scale Distillation (`Qwen3-1.7B` & `Qwen3-30B-A3B`)
-    - Freezes the 100% 0-mul `Oct1.5` integer codes `W_int` and optimizes ONLY `group_scales`
+    - Freezes the 100% 0-mul `E-Twist` integer codes `W_int` and optimizes ONLY `group_scales`
       under forward KL `KL(p_BF16 || p_Q)` on `cal6p_mix_bal_qwen3_512x2048.pt`!
 
 Usage:
-  uvx modal run scripts/modal_atg_oct15_h100.py --stage 1 --profiles c2g-o15,c3g-o15,c4g-o15
-  uvx modal run scripts/modal_atg_oct15_h100.py --stage 2 --profiles c2g-o15,c3g-o15,c4g-o15
-  uvx modal run scripts/modal_atg_oct15_h100.py --stage 3 --model qwen3-1.7b --profiles c2g-o15,c3g-o15,c4g-o15
-  uvx modal run scripts/modal_atg_oct15_h100.py --stage 3 --model qwen3-30b-a3b --profiles c2g-o15,c3g-o15
+  uvx modal run scripts/modal_atg_etwist_h100.py --stage 1 --profiles e2,e3,e4
+  uvx modal run scripts/modal_atg_etwist_h100.py --stage 2 --profiles e2,e3,e4
+  uvx modal run scripts/modal_atg_etwist_h100.py --stage 3 --model qwen3-1.7b --profiles e2,e3,e4
+  uvx modal run scripts/modal_atg_etwist_h100.py --stage 3 --model qwen3-30b-a3b --profiles e2,e3
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ from typing import Dict, List, Optional, Tuple
 
 import modal
 
-APP_NAME = "twindragon-atg-oct15-h100"
+APP_NAME = "twindragon-atg-etwist-h100"
 VOLUME_NAME = "feldspar-moe-cache"
 CACHE_DIR = "/cache"
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -75,7 +75,7 @@ vol = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 
 
 # ============================================================================
-# Exact Oct1.5 (120h) Codebook + Fast FP16-TensorCore Exact Metric Search
+# Exact E-Twist (120h) Codebook + Fast FP16-TensorCore Exact Metric Search
 # ============================================================================
 
 def _build_units_24_and_digits():
@@ -107,8 +107,8 @@ def _mul_beta_pow(q, p):
     return q
 
 
-def build_oct15_codebook_gpu(tail_len: int, glued: bool, device):
-    """Build exact deduplicated `Oct1.5 (120h)` codebook buckets on GPU (`[M_b, 4]` fp32 & fp16)."""
+def build_etwist_codebook_gpu(tail_len: int, glued: bool, device):
+    """Build exact deduplicated `E-Twist (120h)` codebook buckets on GPU (`[M_b, 4]` fp32 & fp16)."""
     import torch
 
     units, digits = _build_units_24_and_digits()
@@ -189,7 +189,7 @@ def _transform_hessian_rht64_torch(h: "torch.Tensor", signs: "torch.Tensor", h64
     return hb.reshape(k, k).to(torch.float64)
 
 
-def prepare_oct15_ld_gpu(hessian: "torch.Tensor", use_rht64: bool, damp_ratio: float = 0.05):
+def prepare_etwist_ld_gpu(hessian: "torch.Tensor", use_rht64: bool, damp_ratio: float = 0.05):
     import torch
     sys.path.insert(0, "/workspace/twindragon/python")
     from twindragon_htwist import _factorize_block4_cholesky_batch_torch
@@ -264,7 +264,7 @@ def _snap_pow2(scales: "torch.Tensor") -> "torch.Tensor":
     return torch.pow(2.0, e)
 
 
-def _solve_gxg_h_scales_oct15_gpu(
+def _solve_gxg_h_scales_etwist_gpu(
     w_target: "torch.Tensor",
     q_int: "torch.Tensor",
     h_reg: "torch.Tensor",
@@ -326,7 +326,7 @@ def _flow_atg_e8_null_gauge_gpu(
     """
     ATG Coupled 8D `E8`-Glue + Shell-Adaptive Null-Space Fiber Gauge Descent:
       1. Shell-adaptive temperature `tau(v) = tau_frac * clamp(||v||^2, min=1.0)` gives uniform
-         log-radial gradient signal across all 3 Oct1.5 shells (o = 0, 1, 2).
+         log-radial gradient signal across all 3 E-Twist shells (o = 0, 1, 2).
       2. Exact 8D coupled E8-glue free energy:
            F(v_a, v_b) = -log sum_{g=0..3} Z_{a,g}(v_a) Z_{b,g}(v_b)
          factored cleanly as 4D GEMMs + 4-way joint bucket softmax (`O(M)` instead of `O(M^2)`!)
@@ -408,7 +408,7 @@ def _flow_atg_e8_null_gauge_gpu(
     return z, cur_sc
 
 
-def _cd_oct15_glued_gpu(
+def _cd_etwist_glued_gpu(
     w_target: "torch.Tensor",
     wq_all: "torch.Tensor",
     scales: "torch.Tensor",
@@ -430,7 +430,7 @@ def _cd_oct15_glued_gpu(
         return ((e @ h_reg) * e).sum(dim=-1)
 
     q_int = wq_all.reshape(rows, cols)
-    s_gxg = _solve_gxg_h_scales_oct15_gpu(
+    s_gxg = _solve_gxg_h_scales_etwist_gpu(
         w_target, q_int, h_reg, group_size, scales, ridge=1e-4, pow2_scales=pow2_scales
     )
     wh_cur = q_int * scales.repeat_interleave(group_size, dim=-1)
@@ -519,7 +519,7 @@ def _cd_oct15_glued_gpu(
                     g_grad.addmm_(delta, h_reg[c0 : c0 + 8, :], beta=1.0, alpha=1.0)
 
         q_int = wq_all.reshape(rows, cols)
-        new_sc = _solve_gxg_h_scales_oct15_gpu(
+        new_sc = _solve_gxg_h_scales_etwist_gpu(
             w_target, q_int, h_reg, group_size, scales, ridge=1e-4, pow2_scales=pow2_scales
         )
         new_wh = q_int * new_sc.repeat_interleave(group_size, dim=-1)
@@ -532,7 +532,7 @@ def _cd_oct15_glued_gpu(
     return wq_all, scales, w_hat, _row_loss(w_hat)
 
 
-def quantize_atg_oct15_gpu(
+def quantize_atg_etwist_gpu(
     w_bf16: "torch.Tensor",
     prepared_ld,
     glued: bool,
@@ -545,7 +545,7 @@ def quantize_atg_oct15_gpu(
     scale_iters: int = 2,
 ):
     """
-    Quantize one matrix `[R, C]` under `Oct1.5` (`G128 + RHT64`) with optional:
+    Quantize one matrix `[R, C]` under `E-Twist` (`G128 + RHT64`) with optional:
       - `use_atg_gauge=True`: Coupled 8D E8-glue + shell-adaptive null-space fiber flow + GxG + 8D CD
       - `pow2_scales=True`: Strict zero-multiplier power-of-two `2^e` group scales!
     Returns `(w_hat_orig_space [R, C] fp32, q_int_rot [R, C] fp32, scales [R, G] fp32, frac_flow_won)`.
@@ -678,7 +678,7 @@ def quantize_atg_oct15_gpu(
         scales_best = sc_a
         w_hat_rot = q_int_best * scales_best.repeat_interleave(group_size, dim=-1)
     else:
-        wq_a, sc_a, wh_a, loss_a = _cd_oct15_glued_gpu(
+        wq_a, sc_a, wh_a, loss_a = _cd_etwist_glued_gpu(
             w_rot, wq_a, sc_a, h_reg, b_vecs, b_t_f16, glued, group_size,
             cd_sweeps=cd_sweeps, pow2_scales=pow2_scales,
         )
@@ -688,7 +688,7 @@ def quantize_atg_oct15_gpu(
             steps=gauge_steps, mu_ratio=0.10, lr=0.35, max_norm_ratio=1.25, pow2_orbit=pow2_scales,
         )
         wq_b, sc_b = _run_ldlq(z_seed, sc_flow)
-        wq_b, sc_b, wh_b, loss_b = _cd_oct15_glued_gpu(
+        wq_b, sc_b, wh_b, loss_b = _cd_etwist_glued_gpu(
             w_rot, wq_b, sc_b, h_reg, b_vecs, b_t_f16, glued, group_size,
             cd_sweeps=cd_sweeps, pow2_scales=pow2_scales,
         )
@@ -793,15 +793,15 @@ def _quantize_qwen3_1_7b_sequential(
     )
 
     spec = {
-        "c2g-o15": (2, True, 2.62, 2.54),
-        "c3g-o15": (3, True, 3.12, 3.05),
-        "c4g-o15": (4, True, 3.62, 3.54),
+        "e2": (2, True, 2.62, 2.54),
+        "e3": (3, True, 3.12, 3.05),
+        "e4": (4, True, 3.62, 3.54),
     }
     t_len, glued, f_bpw, e_bpw = spec[profile]
     if pow2_scales:
         f_bpw -= 0.0625
         e_bpw -= 0.0625
-    cb_gpu = build_oct15_codebook_gpu(t_len, glued, device)
+    cb_gpu = build_etwist_codebook_gpu(t_len, glued, device)
 
     cfg = model.config
     n_layers = int(cfg.num_hidden_layers)
@@ -888,10 +888,10 @@ def _quantize_qwen3_1_7b_sequential(
                 w_dn_work = layer.mlp.down_proj.weight.data
 
             prep = {
-                "attn": prepare_oct15_ld_gpu(h_attn, use_rht64=True, damp_ratio=0.05),
-                "o": prepare_oct15_ld_gpu(h_o, use_rht64=True, damp_ratio=0.05),
-                "mlp_in": prepare_oct15_ld_gpu(h_mlp_in, use_rht64=True, damp_ratio=0.05),
-                "mlp_down": prepare_oct15_ld_gpu(h_mlp_dn, use_rht64=True, damp_ratio=0.05),
+                "attn": prepare_etwist_ld_gpu(h_attn, use_rht64=True, damp_ratio=0.05),
+                "o": prepare_etwist_ld_gpu(h_o, use_rht64=True, damp_ratio=0.05),
+                "mlp_in": prepare_etwist_ld_gpu(h_mlp_in, use_rht64=True, damp_ratio=0.05),
+                "mlp_down": prepare_etwist_ld_gpu(h_mlp_dn, use_rht64=True, damp_ratio=0.05),
             }
             projs = [
                 ("wq", layer.self_attn.q_proj, layer.self_attn.q_proj.weight.data, "attn"),
@@ -904,7 +904,7 @@ def _quantize_qwen3_1_7b_sequential(
             ]
             layer_pack = {}
             for pname, mod, w_orig, hk in projs:
-                w_hat, q_int_rot, sc_rg, fb = quantize_atg_oct15_gpu(
+                w_hat, q_int_rot, sc_rg, fb = quantize_atg_etwist_gpu(
                     w_orig,
                     prep[hk],
                     glued=glued,
@@ -921,7 +921,7 @@ def _quantize_qwen3_1_7b_sequential(
                 w_err_all += float(((w_f - w_hat) ** 2).sum().item())
                 mod.weight.data.copy_(w_hat.to(torch.bfloat16))
                 if keep_packed_for_kl:
-                    # Store exact int16 q_int_rot (c4g-o15 can reach |q| = 160 > 127!) + fp32 scales on CPU for E2E KL
+                    # Store exact int16 q_int_rot (e4 can reach |q| = 160 > 127!) + fp32 scales on CPU for E2E KL
                     layer_pack[pname] = (q_int_rot.round().to(torch.int16).cpu(), sc_rg.cpu())
             if keep_packed_for_kl:
                 packed_records.append(layer_pack)
@@ -948,7 +948,7 @@ def _quantize_qwen3_1_7b_sequential(
 # ============================================================================
 
 @app.function(volumes={CACHE_DIR: vol}, gpu="H100", memory=64 * 1024, timeout=3600)
-def run_stage1_atg_gauge_1_7b(profile: str = "c3g-o15", gauge_steps: int = 32, cd_sweeps: int = 1) -> dict:
+def run_stage1_atg_gauge_1_7b(profile: str = "e3", gauge_steps: int = 32, cd_sweeps: int = 1) -> dict:
     import torch
     import torch.nn.functional as F
 
@@ -991,7 +991,7 @@ def run_stage1_atg_gauge_1_7b(profile: str = "c3g-o15", gauge_steps: int = 32, c
 
 
 @app.function(volumes={CACHE_DIR: vol}, gpu="H100", memory=64 * 1024, timeout=3600)
-def run_stage2_pow2_orbit_1_7b(profile: str = "c3g-o15", gauge_steps: int = 32, cd_sweeps: int = 1) -> dict:
+def run_stage2_pow2_orbit_1_7b(profile: str = "e3", gauge_steps: int = 32, cd_sweeps: int = 1) -> dict:
     """Compare Naive `GroupPow2` vs ATG Gauge-Snapped `GroupPow2` (100% ZERO multiplies in linear layers!)."""
     import torch
     import torch.nn.functional as F
@@ -1034,7 +1034,7 @@ def run_stage2_pow2_orbit_1_7b(profile: str = "c3g-o15", gauge_steps: int = 32, 
 
 @app.function(volumes={CACHE_DIR: vol}, gpu="H100", memory=64 * 1024, timeout=3600)
 def run_stage3_e2e_kl_1_7b(
-    profile: str = "c2g-o15",
+    profile: str = "e2",
     kl_steps: int = 160,
     lr: float = 3e-3,
     grad_accum: int = 4,
@@ -1043,7 +1043,7 @@ def run_stage3_e2e_kl_1_7b(
 ) -> dict:
     """
     Stage 3: End-to-End Multi-Domain Forward-KL Scale Distillation on `Qwen3-1.7B`:
-    Freezes the 100% 0-mul `Oct1.5` integer codes `q_int_rot` (`int16` exact!) and optimizes ONLY
+    Freezes the 100% 0-mul `E-Twist` integer codes `q_int_rot` (`int16` exact!) and optimizes ONLY
     continuous per-(row, group) scales `group_scales` (and optionally RMSNorm weights when `train_norms=True`)
     under pure `KL(p_BF16 || p_Q)`. Evaluates BOTH WikiText-2 AND held-out multi-domain `val_pool` PPL vs BF16!
     """
@@ -1094,7 +1094,7 @@ def run_stage3_e2e_kl_1_7b(
     # 2. Wrap every quantized linear projection with frozen exact int16 `q_int_rot` + trainable `log_scales`!
     h64 = _hadamard64_torch(device).to(torch.bfloat16)
 
-    class FrozenOct15ScaleLinear(nn.Module):
+    class FrozenETwistScaleLinear(nn.Module):
         def __init__(self, q_int_i16: torch.Tensor, scales_init: torch.Tensor, signs_vec: torch.Tensor):
             super().__init__()
             self.register_buffer("q_int", q_int_i16.to(device))       # [R, C] int16 (FROZEN exact 0-mul code!)
@@ -1134,7 +1134,7 @@ def run_stage3_e2e_kl_1_7b(
             (layer.mlp, "down_proj", "w_down"),
         ]:
             q_i16, sc_init = lp[key]
-            mod = FrozenOct15ScaleLinear(q_i16, sc_init, _get_signs(q_i16.shape[1]))
+            mod = FrozenETwistScaleLinear(q_i16, sc_init, _get_signs(q_i16.shape[1]))
             setattr(attr_parent, attr_name, mod)
             trainable_scales.append(mod.log_scales)
         if train_norms:
@@ -1145,7 +1145,7 @@ def run_stage3_e2e_kl_1_7b(
         model.model.norm.weight.requires_grad_(True)
         trainable_norms.append(model.model.norm.weight)
 
-    # Sanity-check exact equivalence of FrozenOct15ScaleLinear at step 0 before ANY optimizer step!
+    # Sanity-check exact equivalence of FrozenETwistScaleLinear at step 0 before ANY optimizer step!
     s0_ppl, s0_kl, s0_agree, _ = _eval_wt2(model, eval_batches, device, bf16_top1, ref_lp_sub)
     print(f"  [Step-0 Wrapper Check {profile:8s}] WT2 PPL={s0_ppl:6.3f} (vs pre={s0_ppl - pre_ppl:+.4f}) | KL={s0_kl:.4f} | Top1={s0_agree:.1f}%", flush=True)
 
@@ -1224,7 +1224,7 @@ def run_stage3_e2e_kl_1_7b(
 @app.local_entrypoint()
 def main(
     stage: int = 1,
-    profiles: str = "c2g-o15,c3g-o15,c4g-o15",
+    profiles: str = "e2,e3,e4",
     gauge_steps: int = 32,
     cd_sweeps: int = 1,
     kl_steps: int = 160,

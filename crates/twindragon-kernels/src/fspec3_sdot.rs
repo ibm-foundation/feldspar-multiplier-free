@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Bit-exact coded-direct single-limb `int8` NEON `sdot` (`vdotq_s32`) kernels for the
-//! original Feldspar (`fspec3`) Twindragon profiles (`C0-`..`C3`, `C1g`..`C3g`, `C4I8`, `C4gI8`,
-//! with automatic `i16` fallback for unrestricted `C4`/`C4g`).
+//! original Feldspar (`fspec3`) Twindragon profiles (`d0w-fixed`..`d3w`, `e1w`..`e3w`, `d4w`, `e4w`,
+//! with automatic `i16` fallback for unrestricted `d4w-full`/`e4w-full`).
 //!
 //! Design:
 //! - `prepare()` deduplicates the matrix's live chunk symbols into a compact `u16` ID stream
 //!   (`0.5 B/weight` streamed — identical to `cd-neon`) plus an L1-resident value table:
 //!   - `tab_i8: Vec<[i8; 4]>` (`4 B/symbol`, half the L1 footprint!) whenever `max |w| <= 127`
-//!     (100% of `C0-`..`C3`, `C1g`..`C3g`, `C4I8`, `C4gI8`).
-//!   - `tab_i16: Vec<[i16; 4]>` fallback when any symbol exceeds `127` (unrestricted `C4`/`C4g`).
+//!     (100% of `d0w-fixed`..`d3w`, `e1w`..`e3w`, `d4w`, `e4w`).
+//!   - `tab_i16: Vec<[i16; 4]>` fallback when any symbol exceeds `127` (unrestricted `d4w-full`/`e4w-full`).
 //! - On `aarch64` (Apple Silicon M1–M4 / ARMv8.2+ `dotprod`), `matvec_fspec3_q8` and
 //!   `matmat4_fspec3_q8` execute single-limb `int8 × int8 -> int32` `vdotq_s32` (`sdot`, 16 MACs
 //!   per instruction) with exact `int64` widening via `vaddlvq_s32`:
@@ -520,11 +520,11 @@ mod tests {
     fn verify_fspec3_sdot_and_fallback_bit_exact_against_ladder_ref() {
         let shapes = [(1usize, 1usize), (3, 7), (33, 69), (131, 129)];
         let profiles = [
-            Fspec3Profile::C0,
-            Fspec3Profile::C2g,
-            Fspec3Profile::C3g,
-            Fspec3Profile::C4gI8,
-            Fspec3Profile::C4, // forces i16 fallback (> 127)
+            Fspec3Profile::D0Wide,
+            Fspec3Profile::E2Wide,
+            Fspec3Profile::E3Wide,
+            Fspec3Profile::E4Wide,
+            Fspec3Profile::D4WideFull, // forces i16 fallback (> 127)
         ];
 
         for &profile in &profiles {

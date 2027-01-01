@@ -5833,16 +5833,16 @@ bool ggml_validate_row_data(enum ggml_type type, const void * data, size_t nbyte
                     if (!validate_fp16(q[i].d[0], i) || !validate_fp16(q[i].d[1], i)) return false;
                 }
             } break;
-        case GGML_TYPE_TD_C2G_O15:
+        case GGML_TYPE_TD_E2:
             {
-                const block_td_c2g_o15 * q = (const block_td_c2g_o15 *) data;
+                const block_td_e2 * q = (const block_td_e2 *) data;
                 for (size_t i = 0; i < nb; ++i) {
                     if (!validate_fp16(q[i].d[0], i) || !validate_fp16(q[i].d[1], i)) return false;
                 }
             } break;
-        case GGML_TYPE_TD_C3G_O15:
+        case GGML_TYPE_TD_E3:
             {
-                const block_td_c3g_o15 * q = (const block_td_c3g_o15 *) data;
+                const block_td_e3 * q = (const block_td_e3 *) data;
                 for (size_t i = 0; i < nb; ++i) {
                     if (!validate_fp16(q[i].d[0], i) || !validate_fp16(q[i].d[1], i)) return false;
                 }

@@ -1,5 +1,5 @@
 // Fused warp-shuffle RHT-64 matrix-vector multiplication kernels for the Twindragon
-// weight types (TD_H1..TD_H5, TD_F24, TD_F600, TD_C2G_O15, TD_C3G_O15).
+// weight types (TD_H1..TD_H5, TD_F24, TD_F600, TD_E2, TD_E3).
 // Supports both dense MUL_MAT (ncols_dst in 1..8) and routed MoE MUL_MAT_ID (ncols_dst in 1..8),
 // with F32 or BF16 activations and F32 or BF16 outputs.
 
@@ -18,8 +18,8 @@ struct td_block_traits;
 template <> struct td_block_traits<GGML_TYPE_TD_H1>   { using block_t = block_td_h1;   };
 template <> struct td_block_traits<GGML_TYPE_TD_F24>  { using block_t = block_td_f24;  };
 template <> struct td_block_traits<GGML_TYPE_TD_F600> { using block_t = block_td_f600; };
-template <> struct td_block_traits<GGML_TYPE_TD_C2G_O15> { using block_t = block_td_c2g_o15; };
-template <> struct td_block_traits<GGML_TYPE_TD_C3G_O15> { using block_t = block_td_c3g_o15; };
+template <> struct td_block_traits<GGML_TYPE_TD_E2> { using block_t = block_td_e2; };
+template <> struct td_block_traits<GGML_TYPE_TD_E3> { using block_t = block_td_e3; };
 template <> struct td_block_traits<GGML_TYPE_TD_H2>   { using block_t = block_td_h2;   };
 template <> struct td_block_traits<GGML_TYPE_TD_H3>   { using block_t = block_td_h3;   };
 template <> struct td_block_traits<GGML_TYPE_TD_H4>   { using block_t = block_td_h4;   };
@@ -42,10 +42,10 @@ static __device__ __forceinline__ void td_unpack_pair_block(
         td_f24_unpack_pair(xb.qs, s, lane, w0, w1);
     } else if constexpr (type == GGML_TYPE_TD_F600) {
         td_f600_unpack_pair(xb.qs, s, lane, w0, w1);
-    } else if constexpr (type == GGML_TYPE_TD_C2G_O15) {
-        td_c2g_o15_unpack_pair(xb.qs, s, lane, w0, w1);
-    } else if constexpr (type == GGML_TYPE_TD_C3G_O15) {
-        td_c3g_o15_unpack_pair(xb.qs, s, lane, w0, w1);
+    } else if constexpr (type == GGML_TYPE_TD_E2) {
+        td_e2_unpack_pair(xb.qs, s, lane, w0, w1);
+    } else if constexpr (type == GGML_TYPE_TD_E3) {
+        td_e3_unpack_pair(xb.qs, s, lane, w0, w1);
     }
 }
 
@@ -492,15 +492,15 @@ void ggml_cuda_mul_mat_vec_td(
                 nchannels_y, nchannels_dst, channel_ratio, s02, stride_channel_y, stride_channel_dst,
                 ne3, sample_ratio, s03, s13, s3, ids_stride, stream);
             break;
-        case GGML_TYPE_TD_C2G_O15:
-            launch_mul_mat_vec_td_switch_ncols<GGML_TYPE_TD_C2G_O15>(
+        case GGML_TYPE_TD_E2:
+            launch_mul_mat_vec_td_switch_ncols<GGML_TYPE_TD_E2>(
                 src0->data, src1->data, ids_d, dst->data, src1->type, dst->type,
                 nb, ne01, ncols_dst, s01, stride_col_y, stride_col_dst,
                 nchannels_y, nchannels_dst, channel_ratio, s02, stride_channel_y, stride_channel_dst,
                 ne3, sample_ratio, s03, s13, s3, ids_stride, stream);
             break;
-        case GGML_TYPE_TD_C3G_O15:
-            launch_mul_mat_vec_td_switch_ncols<GGML_TYPE_TD_C3G_O15>(
+        case GGML_TYPE_TD_E3:
+            launch_mul_mat_vec_td_switch_ncols<GGML_TYPE_TD_E3>(
                 src0->data, src1->data, ids_d, dst->data, src1->type, dst->type,
                 nb, ne01, ncols_dst, s01, stride_col_y, stride_col_dst,
                 nchannels_y, nchannels_dst, channel_ratio, s02, stride_channel_y, stride_channel_dst,

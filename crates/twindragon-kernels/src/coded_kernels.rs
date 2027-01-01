@@ -8,8 +8,8 @@
 //! Properties:
 //! - **ZERO multiply instructions** in the select-add core, **ZERO per-token activation table
 //!   builds**, and **1 byte plane at every tail length `T = 0..4`**.
-//! - Works natively across all Twindragon `Fspec3Profile` rate classes (`Td-C0`, `Td-C1g`..`Td-C4g-I8`,
-//!   `Td-C1`..`Td-C4`) and `Td-24` (`F24_LUT`).
+//! - Works natively across all Twindragon `Fspec3Profile` rate classes (`Td-d0w`, `Td-e1w`..`Td-e4w`,
+//!   `Td-d1w`..`Td-d4w-full`) and `Td-24` (`F24_LUT`).
 //! - Bit-exact `i64` outputs matching `twindragon_core::matvec_ref` bit-for-bit on every input.
 
 #[cfg(not(target_arch = "aarch64"))]
@@ -333,7 +333,7 @@ fn encode_rebased_symbol(sym: Symbol, tail_len: u8) -> [u8; 3] {
 }
 
 /// 64-row-blocked Code × Code matrix for any fixed tail length `T ∈ 0..=4`
-/// (supports `Td-C0`, `Td-C1g`/`C1`, `Td-C2g`/`C2`, `Td-C3g`/`C3`, `Td-C4g-I8`/`C4`, and `Td-24`).
+/// (supports `Td-d0w`, `Td-e1w`/`d1w`, `Td-e2w`/`d2w`, `Td-e3w`/`d3w`, `Td-e4w`/`d4w-full`, and `Td-24`).
 ///
 /// Storage layout: `[n_blocks][n_chunks][fields][64]` (`1, 2, 2, 3, 3` bytes/chunk for `T = 0..4`).
 #[derive(Clone)]
@@ -562,7 +562,7 @@ pub fn run_raw_block_single_plan_overwrite(
     run_block_mode::<true>(blk, plan, table, out_blk, live_rows, None);
 }
 
-/// Specialized fast entry point for `T = 4` (`Td-C4g`/`Td-C4`), 64-row block, single plan, overwrite.
+/// Specialized fast entry point for `T = 4` (`Td-e4w-full`/`Td-d4w-full`), 64-row block, single plan, overwrite.
 #[inline]
 pub fn run_raw_block_t4_single_overwrite(
     blk: &[u8],
@@ -790,8 +790,8 @@ impl CodedPermuteMatrix {
     }
 }
 
-/// Append-only In-Codebook KV Key Store (`T = 0..=2`: `2.00` bpw for `Td-C0`/`Td-24`,
-/// `2.75` bpw for `Td-C2g`, `3.00` bpw for `Td-C2`) in 64-key column-major blocks for exact
+/// Append-only In-Codebook KV Key Store (`T = 0..=2`: `2.00` bpw for `Td-d0w`/`Td-24`,
+/// `2.75` bpw for `Td-e2w`, `3.00` bpw for `Td-d2w`) in 64-key column-major blocks for exact
 /// multiplier-free `Q·K` attention scoring.
 #[derive(Clone)]
 pub struct CodedKeyStore {
@@ -809,8 +809,8 @@ impl CodedKeyStore {
         Self::new_with_tail(chunks, 0)
     }
 
-    /// Create a key store for any tail length `tail_len ∈ 0..=4` (e.g., `0` for `Td-C0`,
-    /// `2` for `Td-C2g` / `Td-C2`).
+    /// Create a key store for any tail length `tail_len ∈ 0..=4` (e.g., `0` for `Td-d0w`,
+    /// `2` for `Td-e2w` / `Td-d2w`).
     pub fn new_with_tail(chunks: usize, tail_len: u8) -> Self {
         assert!(tail_len <= 4);
         Self {
@@ -967,8 +967,8 @@ impl CodedKeyStore {
     }
 }
 
-/// Append-only In-Codebook Attention Value Store (`T = 0..=4`: `2 bpw` for `Td-C0`, `2.75 bpw`
-/// for `Td-C2g`) storing transposed Hurwitz value chunks along the sequence dimension for exact
+/// Append-only In-Codebook Attention Value Store (`T = 0..=4`: `2 bpw` for `Td-d0w`, `2.75 bpw`
+/// for `Td-e2w`) storing transposed Hurwitz value chunks along the sequence dimension for exact
 /// multiplier-free `A·V` output computation!
 #[derive(Clone)]
 pub struct CodedValueStore {
@@ -1493,7 +1493,7 @@ unsafe fn cdn_block_tails_neon<const T: u8, const OVERWRITE: bool>(
             let mut c7 = b0;
 
             if T == 4 && unpacked.is_none() {
-                // Specialized hot path for Td-C4g / Td-C4 (f = 3, q_field = 1, part0_shift = 1):
+                // Specialized hot path for Td-e4w-full / Td-d4w-full (f = 3, q_field = 1, part0_shift = 1):
                 // Phase-split table loads (tab_a3 [3 regs] -> tab_b_hi [2 regs] -> tab_b_lo [2 regs])
                 // so peak register pressure stays well below 32 NEON registers!
                 for i in i0..stop {

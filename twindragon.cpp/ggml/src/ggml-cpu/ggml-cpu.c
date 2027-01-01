@@ -443,15 +443,15 @@ static const struct ggml_type_traits_cpu type_traits_cpu[GGML_TYPE_COUNT] = {
         .vec_dot_type             = GGML_TYPE_Q8_RHT64,
         .nrows                    = 1,
     },
-    [GGML_TYPE_TD_C2G_O15] = {
-        .from_float               = quantize_row_td_c2g_o15,
-        .vec_dot                  = ggml_vec_dot_td_c2g_o15_q8_rht64,
+    [GGML_TYPE_TD_E2] = {
+        .from_float               = quantize_row_td_e2,
+        .vec_dot                  = ggml_vec_dot_td_e2_q8_rht64,
         .vec_dot_type             = GGML_TYPE_Q8_RHT64,
         .nrows                    = 1,
     },
-    [GGML_TYPE_TD_C3G_O15] = {
-        .from_float               = quantize_row_td_c3g_o15,
-        .vec_dot                  = ggml_vec_dot_td_c3g_o15_q8_rht64,
+    [GGML_TYPE_TD_E3] = {
+        .from_float               = quantize_row_td_e3,
+        .vec_dot                  = ggml_vec_dot_td_e3_q8_rht64,
         .vec_dot_type             = GGML_TYPE_Q8_RHT64,
         .nrows                    = 1,
     },

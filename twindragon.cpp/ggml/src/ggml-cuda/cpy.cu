@@ -459,12 +459,12 @@ static void ggml_cpy_td_to_float_cuda(
             cpy_td_f<dst_t, dequantize_td_f600<dst_t>><<<(int) num_blocks, WARP_SIZE, 0, stream>>>(
                 cx, cdst, ne, ne00, ne01, ne02, nb00, nb01, nb02, nb03, ne10, ne11, ne12, nb10, nb11, nb12, nb13);
             break;
-        case GGML_TYPE_TD_C2G_O15:
-            cpy_td_f<dst_t, dequantize_td_c2g_o15<dst_t>><<<(int) num_blocks, WARP_SIZE, 0, stream>>>(
+        case GGML_TYPE_TD_E2:
+            cpy_td_f<dst_t, dequantize_td_e2<dst_t>><<<(int) num_blocks, WARP_SIZE, 0, stream>>>(
                 cx, cdst, ne, ne00, ne01, ne02, nb00, nb01, nb02, nb03, ne10, ne11, ne12, nb10, nb11, nb12, nb13);
             break;
-        case GGML_TYPE_TD_C3G_O15:
-            cpy_td_f<dst_t, dequantize_td_c3g_o15<dst_t>><<<(int) num_blocks, WARP_SIZE, 0, stream>>>(
+        case GGML_TYPE_TD_E3:
+            cpy_td_f<dst_t, dequantize_td_e3<dst_t>><<<(int) num_blocks, WARP_SIZE, 0, stream>>>(
                 cx, cdst, ne, ne00, ne01, ne02, nb00, nb01, nb02, nb03, ne10, ne11, ne12, nb10, nb11, nb12, nb13);
             break;
         case GGML_TYPE_TD_H2:

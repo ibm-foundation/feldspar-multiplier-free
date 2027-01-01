@@ -6,7 +6,7 @@ A complete transformer in radix -(1+i) Hurwitz codes and 48-bit pinned dyadics w
 
 {title="Abstract"}
 ::: note
-Weight-only integer formats eliminate multiplications inside a matrix product, but activations still return to floating point between layers. As a result, lookup tables must be rebuilt at run time on custom hardware, and results differ between devices. We implement the entire transformer in radix $`-(1+i)` Hurwitz arithmetic with zero IEEE-754 floating-point operations from token ID to logits. An exact multiplier-free carry emitter projects layer outputs onto short sums of Hurwitz numerals ($`\approx 8` dB per term), reducing matrix-vector products and attention to static Code x Code byte lookups, while 48-bit pinned dyadics handle normalization, softmax, and SwiGLU deterministically. Because the codebook is independent of the execution substrate, both H-Twist and a new 120-head $`E_8`-glued ladder (`Oct1.5`, 1.88 to 3.62 bpw) can run on either zero-float NEON or hybrid CPU/GPU kernels. On an Apple M3 Max, the zero-float CPU engine decodes a 28-layer 1.7B body at 46.3 to 74.2 tok/s (while bit-packed `Oct1.5` reaches 80.9 to 83.7 tok/s on NEON `sdot`, 160.5 tok/s on Metal, and 626.2 tok/s on NVIDIA H200 CUDA). On `Qwen3-1.7B` WikiText-2, 160 steps of forward-KL scale distillation bring 2.62-bit `Td-C2g-O15` to 15.45 perplexity (+0.31 above BF16), whereas neither per-layer 8D null-space gauge descent nor Hessian-free architectural gauge fiber flow improves on fixed RHT-64 with sequential LDLQ. On commodity hardware, zero-float execution is slower than kernels that use the existing multipliers, and byte-plane coded layouts need more RAM.
+Weight-only integer formats eliminate multiplications inside a matrix product, but activations still return to floating point between layers. As a result, lookup tables must be rebuilt at run time on custom hardware, and results differ between devices. We implement the entire transformer in radix $`-(1+i)` Hurwitz arithmetic with zero IEEE-754 floating-point operations from token ID to logits. An exact multiplier-free carry emitter projects layer outputs onto short sums of Hurwitz numerals ($`\approx 8` dB per term), reducing matrix-vector products and attention to static Code x Code byte lookups, while 48-bit pinned dyadics handle normalization, softmax, and SwiGLU deterministically. Because the codebook is independent of the execution substrate, both H-Twist and a new 120-head $`E_8`-glued ladder (`E-Twist`, 1.88 to 3.62 bpw) can run on either zero-float NEON or hybrid CPU/GPU kernels. On an Apple M3 Max, the zero-float CPU engine decodes a 28-layer 1.7B body at 46.3 to 74.2 tok/s (while bit-packed `E-Twist` reaches 80.9 to 83.7 tok/s on NEON `sdot`, 160.5 tok/s on Metal, and 626.2 tok/s on NVIDIA H200 CUDA). On `Qwen3-1.7B` WikiText-2, 160 steps of forward-KL scale distillation bring 2.62-bit `Td-e2` to 15.45 perplexity (+0.31 above BF16), whereas neither per-layer 8D null-space gauge descent nor Hessian-free architectural gauge fiber flow improves on fixed RHT-64 with sequential LDLQ. On commodity hardware, zero-float execution is slower than kernels that use the existing multipliers, and byte-plane coded layouts need more RAM.
 :::
 
 ## Introduction
@@ -38,44 +38,44 @@ Within the four-part Twindragon series, [Part 1](part1.dj) covers fast H-Twist w
 
 I-BERT [](#kim2021ibert) and I-ViT [](#li2023ivit) remove floating point in encoder transformers with integer polynomials while keeping scalar `INT8` multipliers, whereas BitNet b1.58 [](#ma2024) and T-MAC [](#wei2024) remove linear multipliers while leaving normalization, softmax, and activations in floating point. QuIP\# `E8P` [](#tseng2024quip), NestQuant [](#savkin2025), and QTIP [](#tseng2024qtip) exploit 8D or 256D geometry for lower Gaussian distortion (0.5 to 1.6 dB ahead at 2 bits) but decode to floating-point weights. Twindragon Part 3 enforces an $`E_8`-style shared-digit congruence across 8-weight pairs while keeping every weight in signed `int8` ($`|w| \le 60`), every activation in a 48-direction Hurwitz code, and every non-linearity in 48-bit pinned dyadics.
 
-## Radix -(1+i) D4/E8-glued numerals and Oct1.5
+## Radix -(1+i) D4/E8-glued numerals and E-Twist
 
-A general radix-$`\beta` Hurwitz numeral pairs a leading 24-cell unit head $`u \in \mathcal{U}_{24}` with $`T \in \{0,\dots,4\}` two-bit tail digits $`d_k \in \mathcal{D}_4`, decoding to $`2^o(\beta^{t+T}u + \sum_{k<T}\beta^{t+k}d_k)`. Requiring adjacent 4-weight chunks $`(2m, 2m+1)` to share their finest tail digit $`d_0` forms an $`E_8`-glued 8-weight pair saving 0.25 bpw. Under `G128+RHT64`, the fourth octave ($`o = 3`) is redundant; restricting heads to the 120-state `Oct1.5` subset ($`o \in \{0, 1\}` plus $`(o = 2, t = 0)`) packs $`120 + 1 = 121` states into 7 head bits, saves 0.25 bpw across every rung, cuts $`\max |w|` by 2 to 3 times ($`60` at $`T = 4`), and closes the fixed-bpw distortion gap to H-Twist ([](#p3-oct), [](#p3-ladder-tbl)).
+A general radix-$`\beta` Hurwitz numeral pairs a leading 24-cell unit head $`u \in \mathcal{U}_{24}` with $`T \in \{0,\dots,4\}` two-bit tail digits $`d_k \in \mathcal{D}_4`, decoding to $`2^o(\beta^{t+T}u + \sum_{k<T}\beta^{t+k}d_k)`. Requiring adjacent 4-weight chunks $`(2m, 2m+1)` to share their finest tail digit $`d_0` forms an $`E_8`-glued 8-weight pair saving 0.25 bpw. Under `G128+RHT64`, the fourth octave ($`o = 3`) is redundant; restricting heads to the 120-state `E-Twist` subset ($`o \in \{0, 1\}` plus $`(o = 2, t = 0)`) packs $`120 + 1 = 121` states into 7 head bits, saves 0.25 bpw across every rung, cuts $`\max |w|` by 2 to 3 times ($`60` at $`T = 4`), and closes the fixed-bpw distortion gap to H-Twist ([](#p3-oct), [](#p3-ladder-tbl)).
 
 {#p3-ladder-tbl .wide}
 | profile | tail T | glue / heads | base bpw | g128 bpw | enum bpw | max \|w\| | vs. H-Twist (fixed/enum) |
 |---|---:|---|---:|---:|---:|---:|---:|
-| Td-C0-O15 | 0 | none / 120 | 1.75 | 1.88 | 1.85 | 8 | -0.08 / +0.04 dB |
-| Td-C1g-O15 | 1 | E8 / 120 | 2.00 | 2.12 | 2.10 | 16 | -0.16 / -0.04 dB |
+| Td-d0 | 0 | none / 120 | 1.75 | 1.88 | 1.85 | 8 | -0.08 / +0.04 dB |
+| Td-e1 | 1 | E8 / 120 | 2.00 | 2.12 | 2.10 | 16 | -0.16 / -0.04 dB |
 {.subject}
-| Td-C2g-O15 | 2 | E8 / 120 | 2.50 | 2.62 | 2.54 | 28 | -0.07 / +0.38 dB |
+| Td-e2 | 2 | E8 / 120 | 2.50 | 2.62 | 2.54 | 28 | -0.07 / +0.38 dB |
 {.subject}
-| Td-C3g-O15 | 3 | E8 / 120 | 3.00 | 3.12 | 3.05 | 36 | 0.00 / +0.44 dB |
+| Td-e3 | 3 | E8 / 120 | 3.00 | 3.12 | 3.05 | 36 | 0.00 / +0.44 dB |
 {.subject}
-| Td-C4g-O15 | 4 | E8 / 120 | 3.50 | 3.62 | 3.54 | 60 | -0.07 / +0.41 dB |
-| Td-C2g (Oct2) | 2 | E8 / 192 | 2.75 | 2.88 | 2.71 | 64 | -1.33 / -0.39 dB |
-| Td-C3g (Oct2) | 3 | E8 / 192 | 3.25 | 3.38 | 3.21 | 112 | -1.25 / -0.31 dB |
-| Td-C4g-I8 (Oct2) | 4 | E8 / 192 | 3.75 | 3.88 | 3.70 | 120 | -1.35 / -0.34 dB |
+| Td-e4 | 4 | E8 / 120 | 3.50 | 3.62 | 3.54 | 60 | -0.07 / +0.41 dB |
+| Td-e2w (wide) | 2 | E8 / 192 | 2.75 | 2.88 | 2.71 | 64 | -1.33 / -0.39 dB |
+| Td-e3w (wide) | 3 | E8 / 192 | 3.25 | 3.38 | 3.21 | 112 | -1.25 / -0.31 dB |
+| Td-e4w (wide) | 4 | E8 / 192 | 3.75 | 3.88 | 3.70 | 120 | -1.35 / -0.34 dB |
 
-^ 120-head `Oct1.5` ladder vs. original 192-head `Oct2` (`Inkling-2-Mini` `wq_du`, `G128+RHT64`).
+^ 120-head `E-Twist` ladder vs. the original 192-head wide set (`Inkling-2-Mini` `wq_du`, `G128+RHT64`).
 
 {#p3-oct .evidence caption="Weight SQNR relative to rate-matched H-Twist on Inkling-2-Mini wq_du (G128+RHT64) across tail lengths T = 0 to 4. Trimming the unused fourth octave closes the fixed-bpw gap and leads H-Twist by +0.38 to +0.44 dB at enumerative rate."}
 ``` figure
 line p3-oct-data
 x tail "tail length T"
 y "W-SQNR vs. rate-matched H-Twist, dB"
-subject oct15_fixed "Oct1.5 (120h) fixed bpw" "Oct1.5 fixed"
-target oct15_enum "Oct1.5 (120h) enum bpw" "Oct1.5 enum"
-comparand oct2_fixed "Original Oct2 (192h) fixed" "Oct2 fixed"
+subject etwist_fixed "E-Twist (120h) fixed bpw" "E-Twist fixed"
+target etwist_enum "E-Twist (120h) enum bpw" "E-Twist enum"
+comparand wide_fixed "Wide set (192h) fixed" "wide fixed"
 level 0.0 "H-Twist baseline"
-wash oct15_fixed oct2_fixed
+wash etwist_fixed wide_fixed
 points
-claim oct15_fixed above oct2_fixed, everywhere
+claim etwist_fixed above wide_fixed, everywhere
 ```
 
 {#p3-oct-data file="data/p3_octave_ablation.tsv"}
 ``` tsv
-tail	oct15_enum	oct15_fixed	oct2_fixed
+tail	etwist_enum	etwist_fixed	wide_fixed
 0	0.04	-0.08	-1.42
 1	-0.04	-0.16	-1.40
 2	0.38	-0.07	-1.33
@@ -92,11 +92,11 @@ The carry emitter (`emit_terms_carry`) projects exact integer sums onto short li
 line p3-emit-data
 x terms "emitted terms per 4-element chunk"
 y "SQNR vs. exact FP32, dB"
-subject c4g "Td-C4g-I8 (3.75b)" "C4g-I8"
+subject c4g "Td-e4w (3.75b)" "e4w"
 target act "Activation only (~8 dB/term)" "Act only"
-comparand c3g "Td-C3g (3.25b)" "C3g"
-comparand c2g "Td-C2g (2.75b)" "C2g"
-comparand c0 "Td-C0 (2.00b)" "C0"
+comparand c3g "Td-e3w (3.25b)" "e3w"
+comparand c2g "Td-e2w (2.75b)" "e2w"
+comparand c0 "Td-d0w (2.00b)" "d0w"
 points
 ```
 
@@ -109,11 +109,11 @@ terms	act	c4g	c3g	c2g	c0
 4	32.40	17.71	14.99	12.32	7.71
 ```
 
-Both `Oct1.5` (`CdpTable`, 49x64 bytes per plane) and H-Twist (`HTwistCdpTable`, 49x32 = 1,568 bytes, streaming 64-row bit-packed blocks at exact native 2.25/3.25/4.25 bpw with zero RAM expansion) execute through the same octave-grouped NEON `vqtbl` substrate with zero multiply instructions, as does Part 2's `Td-24`. Because conjugation by $`\beta = -(1+i)` is an automorphism of $`\mathcal{U}_{24}`, Hurwitz positional rotation on coded activations is a single byte lookup per chunk (`ROTOR_PERM`, verified across all 1,152 cases), while pre-trained HuggingFace checkpoints use `ExactDyRope` in 48-bit pinned dyadics alongside exact `exp2`, Newton `recip`/`rsqrt`, `softmax_e`, `rmsnorm_exact`, and `swiglu_e`.
+Both `E-Twist` (`CdpTable`, 49x64 bytes per plane) and H-Twist (`HTwistCdpTable`, 49x32 = 1,568 bytes, streaming 64-row bit-packed blocks at exact native 2.25/3.25/4.25 bpw with zero RAM expansion) execute through the same octave-grouped NEON `vqtbl` substrate with zero multiply instructions, as does Part 2's `Td-24`. Because conjugation by $`\beta = -(1+i)` is an automorphism of $`\mathcal{U}_{24}`, Hurwitz positional rotation on coded activations is a single byte lookup per chunk (`ROTOR_PERM`, verified across all 1,152 cases), while pre-trained HuggingFace checkpoints use `ExactDyRope` in 48-bit pinned dyadics alongside exact `exp2`, Newton `recip`/`rsqrt`, `softmax_e`, `rmsnorm_exact`, and `swiglu_e`.
 
 ## Controlled 2x2 matrix and Qwen3-1.7B evaluation
 
-Crossing codebook family against execution substrate on an Apple M3 Max (8 P-cores and Metal GPU, 28-layer `Qwen3-1.7B` body; [](#p3-speed-stage), [](#p3-2x2-tbl)) shows that the zero-float CPU engine reaches 74.2 tok/s on `Td-24`, 55.2 to 70.9 tok/s on `Oct1.5`, and 46.3 to 60.1 tok/s on H-Twist (at exact native RAM footprint), while vectorized flat-1-LUT NEON `sdot` brings `Td-C2g/C3g-O15` to 80.9 to 83.7 tok/s (119 to 131 GW/s single-layer, beating `H3-Twist` 126 GW/s) and bit-packed Metal GPU reaches 152.0 to 160.5 tok/s (against 198.6 to 215.9 tok/s for H-Twist). Across server platforms, our 16-instruction/64-weight AVX-512 VBMI+VNNI kernel decodes `Td-C2g/C3g-O15` in 0.154 to 0.156 ms (1.32 to 1.34x faster than `Td-600` 0.206 ms), and NVIDIA H200 CUDA reaches 626.2 tok/s on `Qwen3-1.7B` (`Td-C2g-O15`, ahead of `Td-600` 612.7) and 19,300 tok/s prefill on `Td-C3g-O15` (ahead of `H4-Twist` 18,962) with 0 bit mismatches in `det_mode=2`. On a real 151,936-vocab `Qwen3-1.7B` `.fsc3` profile, linear projections take most of the step time (73.6 percent), followed by coded KV append (13.2 percent), activation emission (5.8 percent), coded $`Q \cdot K` (5.7 percent), and exact RMSNorm (1.6 percent), with exact dyadic RoPE, softmax, $`A \cdot V`, and SwiGLU each under 0.1 percent.
+Crossing codebook family against execution substrate on an Apple M3 Max (8 P-cores and Metal GPU, 28-layer `Qwen3-1.7B` body; [](#p3-speed-stage), [](#p3-2x2-tbl)) shows that the zero-float CPU engine reaches 74.2 tok/s on `Td-24`, 55.2 to 70.9 tok/s on `E-Twist`, and 46.3 to 60.1 tok/s on H-Twist (at exact native RAM footprint), while vectorized flat-1-LUT NEON `sdot` brings `Td-e2/e3` to 80.9 to 83.7 tok/s (119 to 131 GW/s single-layer, beating `H3-Twist` 126 GW/s) and bit-packed Metal GPU reaches 152.0 to 160.5 tok/s (against 198.6 to 215.9 tok/s for H-Twist). Across server platforms, our 16-instruction/64-weight AVX-512 VBMI+VNNI kernel decodes `Td-e2/e3` in 0.154 to 0.156 ms (1.32 to 1.34x faster than `Td-600` 0.206 ms), and NVIDIA H200 CUDA reaches 626.2 tok/s on `Qwen3-1.7B` (`Td-e2`, ahead of `Td-600` 612.7) and 19,300 tok/s prefill on `Td-e3` (ahead of `H4-Twist` 18,962) with 0 bit mismatches in `det_mode=2`. On a real 151,936-vocab `Qwen3-1.7B` `.fsc3` profile, linear projections take most of the step time (73.6 percent), followed by coded KV append (13.2 percent), activation emission (5.8 percent), coded $`Q \cdot K` (5.7 percent), and exact RMSNorm (1.6 percent), with exact dyadic RoPE, softmax, $`A \cdot V`, and SwiGLU each under 0.1 percent.
 
 {#p3-cpu-bars .held}
 ``` figure
@@ -122,9 +122,9 @@ name profile
 value tps "0-float NEON body decode, tok/s"
 first greatest
 subject "Td-24 (1.62b)" "Td-24"
-subject "Td-C0-O15 (1.88b)" "C0-O15"
-subject "Td-C2g-O15 (2.62b)" "C2g-O15"
-subject "Td-C3g-O15 (3.12b)" "C3g-O15"
+subject "Td-d0 (1.88b)" "D0-Twist"
+subject "Td-e2 (2.62b)" "E2-Twist"
+subject "Td-e3 (3.12b)" "E3-Twist"
 target "Td-h2 (2.38b)" "Td-h2"
 ```
 
@@ -132,10 +132,10 @@ target "Td-h2 (2.38b)" "Td-h2"
 ``` tsv
 profile	tps
 Td-24 (1.62b)	74.2
-Td-C0-O15 (1.88b)	70.9
-Td-C2g-O15 (2.62b)	65.7
+Td-d0 (1.88b)	70.9
+Td-e2 (2.62b)	65.7
 Td-h2 (2.38b)	60.1
-Td-C3g-O15 (3.12b)	55.2
+Td-e3 (3.12b)	55.2
 Td-h3 (3.38b)	51.2
 Td-h4 (4.38b)	46.3
 ```
@@ -147,8 +147,8 @@ name profile
 value tps "Hybrid Metal GPU decode, tok/s"
 first greatest
 subject "Td-24 (1.62b)" "Td-24"
-subject "Td-C2g-O15 (2.62b)" "C2g-O15"
-subject "Td-C3g-O15 (3.12b)" "C3g-O15"
+subject "Td-e2 (2.62b)" "E2-Twist"
+subject "Td-e3 (3.12b)" "E3-Twist"
 target "Td-h2 (2.38b)" "Td-h2"
 ```
 
@@ -160,8 +160,8 @@ Td-h4 (4.38b)	201.6
 Td-h3 (3.38b)	198.6
 Td-600 (2.12b)	179.0
 Td-24 (1.62b)	174.4
-Td-C2g-O15 (2.62b)	160.5
-Td-C3g-O15 (3.12b)	152.0
+Td-e2 (2.62b)	160.5
+Td-e3 (3.12b)	152.0
 ```
 
 {#p3-speed-stage .wide .evidence caption="Full 28-layer Qwen3-1.7B body decode throughput on Apple M3 Max across codebooks and substrates. Left: 100 percent zero-float, zero-multiply NEON vqtbl (2 terms/chunk). Right: hybrid FP + bit-packed Metal GPU."}
@@ -182,43 +182,43 @@ panel p3-gpu-bars "Hybrid FP + Metal GPU (bit-packed)"
 | Td-h3 (H-Twist) | 3.38/3.38 | 103 GW/s | 126 GW/s | 51.2 tok/s | 43.2 tok/s | 85.4 tok/s | 198.6 / 2,211 | 15.80 / 16.44 dB |
 | Td-h4 (H-Twist) | 4.38/4.38 | 92 GW/s | 165 GW/s | 46.3 tok/s | 37.2 tok/s | 104.3 tok/s | 201.6 / 2,221 | 20.11 / 22.27 dB |
 {.subject}
-| Td-C0-O15 (T=0) | 1.88/2.12 | 145 GW/s | — | 70.9 tok/s | 61.0 tok/s | — | — | 7.90 / 7.98 dB |
+| Td-d0 (T=0) | 1.88/2.12 | 145 GW/s | — | 70.9 tok/s | 61.0 tok/s | — | — | 7.90 / 7.98 dB |
 {.subject}
-| Td-C2g-O15 (T=2) | 2.62/4.12 | 141 GW/s | 119 GW/s | 65.7 tok/s | 52.7 tok/s | 80.9 tok/s | 160.5 / 2,018 | 11.81 / 12.08 dB |
+| Td-e2 (T=2) | 2.62/4.12 | 141 GW/s | 119 GW/s | 65.7 tok/s | 52.7 tok/s | 80.9 tok/s | 160.5 / 2,018 | 11.81 / 12.08 dB |
 {.subject}
-| Td-C3g-O15 (T=3) | 3.12/6.12 | 105 GW/s | 131 GW/s | 55.2 tok/s | 46.8 tok/s | 83.7 tok/s | 152.0 / 2,028 | 14.49 / 14.98 dB |
+| Td-e3 (T=3) | 3.12/6.12 | 105 GW/s | 131 GW/s | 55.2 tok/s | 46.8 tok/s | 83.7 tok/s | 152.0 / 2,028 | 14.49 / 14.98 dB |
 
 ^ Controlled 2x2 Codebook x Substrate matrix on Apple M3 Max (8 P-cores + Metal GPU, `G128+RHT64`).
 
-On `Qwen3-1.7B` WikiText-2 (40 x 2,048 tokens on NVIDIA H100, BF16 = 15.138; [](#p3-qwen), [](#p3-qwen-tbl)), sequential multi-domain 4-state DP LDLQ moves 3.12-bit `Td-C3g-O15` to 15.916 PPL (ahead of 3.38-bit `H3-Twist` at 16.472), and 160 steps of frozen-code forward-KL scale distillation bring 2.62-bit `Td-C2g-O15` to 15.447 PPL (+0.308 above BF16, KL 0.4739 to 0.3154, Top-1 73.9 to 78.1 percent) in 167 seconds. Strict zero-multiplier `GroupPow2` shifts hold 3.56-bit `Td-C4g-O15` to 16.047 PPL (+0.909) while adding +0.79 to +1.23 PPL below 3.1 bpw. Neither per-layer ATG 8D null-space gauge descent (0.0 percent row wins across all 28 layers, 18.656 PPL at 6.2x runtime cost) nor Hessian-free architectural gauge fiber flow (`G_arch + dW`: 24.890 WT2 / 8.648 val6d on FP16 vs. plain fixed RHT-64 STE-QAT 20.404 WT2 / 7.958 val6d, and 26.214 vs. 22.980 on `GroupPow2`) improves on sequential LDLQ + forward-KL scale distillation (15.432 to 15.447 WT2 / 6.862 val6d).
+On `Qwen3-1.7B` WikiText-2 (40 x 2,048 tokens on NVIDIA H100, BF16 = 15.138; [](#p3-qwen), [](#p3-qwen-tbl)), sequential multi-domain 4-state DP LDLQ moves 3.12-bit `Td-e3` to 15.916 PPL (ahead of 3.38-bit `H3-Twist` at 16.472), and 160 steps of frozen-code forward-KL scale distillation bring 2.62-bit `Td-e2` to 15.447 PPL (+0.308 above BF16, KL 0.4739 to 0.3154, Top-1 73.9 to 78.1 percent) in 167 seconds. Strict zero-multiplier `GroupPow2` shifts hold 3.56-bit `Td-e4` to 16.047 PPL (+0.909) while adding +0.79 to +1.23 PPL below 3.1 bpw. Neither per-layer ATG 8D null-space gauge descent (0.0 percent row wins across all 28 layers, 18.656 PPL at 6.2x runtime cost) nor Hessian-free architectural gauge fiber flow (`G_arch + dW`: 24.890 WT2 / 8.648 val6d on FP16 vs. plain fixed RHT-64 STE-QAT 20.404 WT2 / 7.958 val6d, and 26.214 vs. 22.980 on `GroupPow2`) improves on sequential LDLQ + forward-KL scale distillation (15.432 to 15.447 WT2 / 6.862 val6d).
 
-{#p3-qwen .wide .evidence caption="Qwen3-1.7B WikiText-2 perplexity (40 x 2,048 tokens; BF16 = 15.14 in green; lower is better). Frozen-code E2E forward-KL scale distillation brings 2.62-bit Td-C2g-O15 to 15.45, while ATG 8D gauge descent degrades perplexity."}
+{#p3-qwen .wide .evidence caption="Qwen3-1.7B WikiText-2 perplexity (40 x 2,048 tokens; BF16 = 15.14 in green; lower is better). Frozen-code E2E forward-KL scale distillation brings 2.62-bit Td-e2 to 15.45, while ATG 8D gauge descent degrades perplexity."}
 ``` figure
 bars p3-qwen-data
 name config
 value ppl "WikiText-2 perplexity (40 x 2048)"
 first least
-subject "Td-C3g-O15 E2E-KL (3.12b)" "C3g-O15 KL"
-subject "Td-C2g-O15 E2E-KL (2.62b)" "C2g-O15 KL"
-subject "Td-C4g-O15 Pow2 (3.56b)" "C4g-O15 Pow2"
+subject "Td-e3 E2E-KL (3.12b)" "E3-Twist KL"
+subject "Td-e2 E2E-KL (2.62b)" "E2-Twist KL"
+subject "Td-e4 Pow2 (3.56b)" "E4-Twist Pow2"
 target "BF16 reference (16.0b)" "BF16"
 ```
 
 {#p3-qwen-data file="data/p3_qwen17b_stages.tsv"}
 ``` tsv
 config	ppl
-Td-C3g-O15 E2E-KL (3.12b)	14.44
+Td-e3 E2E-KL (3.12b)	14.44
 BF16 reference (16.0b)	15.14
 H4-Twist Indep. (4.38b)	15.39
-Td-C2g-O15 E2E-KL (2.62b)	15.45
-Td-C4g-O15 Indep. (3.62b)	15.77
-Td-C3g-O15 Seq-Dy (3.12b)	15.92
-Td-C4g-O15 Pow2 (3.56b)	16.05
+Td-e2 E2E-KL (2.62b)	15.45
+Td-e4 Indep. (3.62b)	15.77
+Td-e3 Seq-Dy (3.12b)	15.92
+Td-e4 Pow2 (3.56b)	16.05
 H3-Twist Indep. (3.38b)	16.47
-Td-C3g-O15 Pow2 (3.06b)	17.14
-Td-C2g-O15 Seq-Dy (2.62b)	17.95
-Td-C2g-O15 ATG-8D (2.62b)	18.66
-Td-C2g-O15 Pow2 (2.56b)	18.74
+Td-e3 Pow2 (3.06b)	17.14
+Td-e2 Seq-Dy (2.62b)	17.95
+Td-e2 ATG-8D (2.62b)	18.66
+Td-e2 Pow2 (2.56b)	18.74
 H2-Twist Indep. (2.38b)	22.21
 ```
 
@@ -230,27 +230,27 @@ H2-Twist Indep. (2.38b)	22.21
 | H4-Twist | Indep. Hessian LDLQ | 4.38 | 4.38 | 21.14 dB | 15.391 | 0.0442 | 91.5% |
 | H3-Twist | Indep. Hessian LDLQ | 3.38 | 3.38 | 15.33 dB | 16.472 | 0.1679 | 83.0% |
 | H2-Twist | Indep. Hessian LDLQ | 2.38 | 2.38 | 9.53 dB | 22.210 | 0.7048 | 66.0% |
-| Td-C0-O15 | Indep. Hessian LDLQ | 1.88 | 1.85 | 6.96 dB | 122.352 | 3.2953 | 29.3% |
-| Td-C2g-O15 | Indep. / Seq. LDLQ | 2.62 | 2.54 | 11.16 dB | 20.100 / 17.954 | 0.4739 | 73.9% |
-| Td-C2g-O15 | ATG 8D gauge (0% win) | 2.62 | 2.54 | 11.10 dB | 18.656 | 0.4874 | 73.7% |
-| Td-C2g-O15 | Hessian-free ATG-Fiber | 2.62 | 2.54 | — | 24.890 | 0.9220 | 60.0% |
-| Td-C2g-O15 | Hessian-free Plain-QAT | 2.62 | 2.54 | — | 20.404 | 0.6895 | 66.7% |
-| Td-C2g-O15 | Strict 0-mul GroupPow2 | 2.56 | 2.48 | 10.93 dB | 18.739 | 0.5106 | 73.0% |
+| Td-d0 | Indep. Hessian LDLQ | 1.88 | 1.85 | 6.96 dB | 122.352 | 3.2953 | 29.3% |
+| Td-e2 | Indep. / Seq. LDLQ | 2.62 | 2.54 | 11.16 dB | 20.100 / 17.954 | 0.4739 | 73.9% |
+| Td-e2 | ATG 8D gauge (0% win) | 2.62 | 2.54 | 11.10 dB | 18.656 | 0.4874 | 73.7% |
+| Td-e2 | Hessian-free ATG-Fiber | 2.62 | 2.54 | — | 24.890 | 0.9220 | 60.0% |
+| Td-e2 | Hessian-free Plain-QAT | 2.62 | 2.54 | — | 20.404 | 0.6895 | 66.7% |
+| Td-e2 | Strict 0-mul GroupPow2 | 2.56 | 2.48 | 10.93 dB | 18.739 | 0.5106 | 73.0% |
 {.subject}
-| Td-C2g-O15 | E2E-KL scale dist. (160 st) | 2.62 | 2.54 | — | 15.447 | 0.3154 | 78.1% |
-| Td-C3g-O15 | Indep. / Seq. LDLQ | 3.12 | 3.05 | 14.12 dB | 16.765 / 15.916 | 0.2331 | 81.6% |
-| Td-C3g-O15 | Strict 0-mul GroupPow2 | 3.06 | 2.99 | 13.80 dB | 17.141 | 0.2633 | 80.5% |
+| Td-e2 | E2E-KL scale dist. (160 st) | 2.62 | 2.54 | — | 15.447 | 0.3154 | 78.1% |
+| Td-e3 | Indep. / Seq. LDLQ | 3.12 | 3.05 | 14.12 dB | 16.765 / 15.916 | 0.2331 | 81.6% |
+| Td-e3 | Strict 0-mul GroupPow2 | 3.06 | 2.99 | 13.80 dB | 17.141 | 0.2633 | 80.5% |
 {.main}
-| Td-C3g-O15 | E2E-KL scale dist. (160 st) | 3.12 | 3.05 | — | 14.443 | 0.1860 | 83.4% |
-| Td-C4g-O15 | Indep. / Seq. LDLQ | 3.62 | 3.54 | 16.88 dB | 15.770 / 16.260 | 0.1328 | 86.1% |
+| Td-e3 | E2E-KL scale dist. (160 st) | 3.12 | 3.05 | — | 14.443 | 0.1860 | 83.4% |
+| Td-e4 | Indep. / Seq. LDLQ | 3.62 | 3.54 | 16.88 dB | 15.770 / 16.260 | 0.1328 | 86.1% |
 {.subject}
-| Td-C4g-O15 | Strict 0-mul GroupPow2 | 3.56 | 3.48 | 16.62 dB | 16.047 | 0.1300 | 86.0% |
+| Td-e4 | Strict 0-mul GroupPow2 | 3.56 | 3.48 | 16.62 dB | 16.047 | 0.1300 | 86.0% |
 
 ^ `Qwen3-1.7B` WikiText-2 results and refinement stages on NVIDIA H100 (`docs/part3_coded_benchmarks.json`).
 
 ## Limitations
 
-These results have four main limitations: (1) on commodity CPUs and GPUs, which already have multipliers, zero-float NEON decode (46.3 to 74.2 tok/s) trails hybrid NEON `sdot` (80.9 to 117.7 tok/s) and Metal GPU (152.0 to 215.9 tok/s), and our `Oct1.5` zero-float byte-plane layout expands resident RAM to 4.12 to 6.12 bpw (unlike H-Twist's bit-packed layout); (2) end-to-end `Oct1.5` evaluation covers `Qwen3-1.7B` WikiText-2 and 6-domain `val6d` rather than 30B/235B downstream task suites, and full multi-prompt generation verification of exported `.fsc3` v4 checkpoints remains to be completed; (3) `Td-C0-O15` (1.88 bpw) degrades severely under PTQ alone, and strict `GroupPow2` adds +0.79 to +1.23 PPL below 3.1 bpw before distillation; and (4) neither per-layer ATG 8D null-space gauge descent (0 percent row wins) nor Hessian-free architectural gauge fiber flow improves on fixed RHT-64 with sequential LDLQ and forward-KL scale distillation.
+These results have four main limitations: (1) on commodity CPUs and GPUs, which already have multipliers, zero-float NEON decode (46.3 to 74.2 tok/s) trails hybrid NEON `sdot` (80.9 to 117.7 tok/s) and Metal GPU (152.0 to 215.9 tok/s), and our `E-Twist` zero-float byte-plane layout expands resident RAM to 4.12 to 6.12 bpw (unlike H-Twist's bit-packed layout); (2) end-to-end `E-Twist` evaluation covers `Qwen3-1.7B` WikiText-2 and 6-domain `val6d` rather than 30B/235B downstream task suites, and full multi-prompt generation verification of exported `.fsc3` v4 checkpoints remains to be completed; (3) `Td-d0` (1.88 bpw) degrades severely under PTQ alone, and strict `GroupPow2` adds +0.79 to +1.23 PPL below 3.1 bpw before distillation; and (4) neither per-layer ATG 8D null-space gauge descent (0 percent row wins) nor Hessian-free architectural gauge fiber flow improves on fixed RHT-64 with sequential LDLQ and forward-KL scale distillation.
 
 ## References
 

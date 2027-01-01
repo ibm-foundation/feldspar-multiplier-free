@@ -22,7 +22,7 @@ use crate::engine::{
 };
 use crate::safetensors::{f32_to_bf16, SafetensorsReader};
 use twindragon_core::{
-    generate_rht_signs_from_mask64, K_BITS_C2G_O15, K_BITS_C3G_O15, K_BITS_F24, K_BITS_F600,
+    generate_rht_signs_from_mask64, K_BITS_E2, K_BITS_E3, K_BITS_F24, K_BITS_F600,
     TD_RHT64_SIGN_MASK,
 };
 use twindragon_kernels::q4k_baseline::{f16_to_f32, f32_to_f16, BlockQ4K, BlockQ6K, Q4KMatrix, Q6KMatrix};
@@ -93,8 +93,8 @@ pub enum GgmlType {
     TdH3 = 148,
     TdH4 = 149,
     TdH5 = 150,
-    TdC2gO15 = 151,
-    TdC3gO15 = 152,
+    TdE2 = 151,
+    TdE3 = 152,
 }
 
 impl GgmlType {
@@ -114,8 +114,8 @@ impl GgmlType {
             148 => Ok(Self::TdH3),
             149 => Ok(Self::TdH4),
             150 => Ok(Self::TdH5),
-            151 => Ok(Self::TdC2gO15),
-            152 => Ok(Self::TdC3gO15),
+            151 => Ok(Self::TdE2),
+            152 => Ok(Self::TdE3),
             other => Err(format!("unsupported GGML tensor type id {other}")),
         }
     }
@@ -129,8 +129,8 @@ impl GgmlType {
             5 => Ok(Self::TdH5),
             K_BITS_F24 => Ok(Self::TdF24),
             K_BITS_F600 => Ok(Self::TdF600),
-            K_BITS_C2G_O15 => Ok(Self::TdC2gO15),
-            K_BITS_C3G_O15 => Ok(Self::TdC3gO15),
+            K_BITS_E2 => Ok(Self::TdE2),
+            K_BITS_E3 => Ok(Self::TdE3),
             other => Err(format!("unsupported Twindragon k_bits={other} for GGUF")),
         }
     }
@@ -151,8 +151,8 @@ impl GgmlType {
             Self::TdH3 => (256, 108),
             Self::TdH4 => (256, 140),
             Self::TdH5 => (256, 172),
-            Self::TdC2gO15 => (256, 84),
-            Self::TdC3gO15 => (256, 100),
+            Self::TdE2 => (256, 84),
+            Self::TdE3 => (256, 100),
         }
     }
 
@@ -165,8 +165,8 @@ impl GgmlType {
             Self::TdH3 => Some(3),
             Self::TdH4 => Some(4),
             Self::TdH5 => Some(5),
-            Self::TdC2gO15 => Some(K_BITS_C2G_O15),
-            Self::TdC3gO15 => Some(K_BITS_C3G_O15),
+            Self::TdE2 => Some(K_BITS_E2),
+            Self::TdE3 => Some(K_BITS_E3),
             _ => None,
         }
     }
@@ -195,8 +195,8 @@ pub fn ggml_ftype_for_profile(profile: QuantProfile) -> u32 {
         MoeH34 => 151,
         MoeH23 => 152,
         MoeTd600 => 153,
-        C2gO15Dot => 154,
-        C3gO15Dot => 155,
+        E2Dot => 154,
+        E3Dot => 155,
         H45DotM => 156,
         H45DotMPlus => 157,
         H23Dot => 158,
@@ -206,8 +206,8 @@ pub fn ggml_ftype_for_profile(profile: QuantProfile) -> u32 {
         MoeH12 => 162,
         MoeH1 => 163,
         MoeTd24 => 164,
-        MoeC2gO15 => 165,
-        MoeC3gO15 => 166,
+        MoeE2 => 165,
+        MoeE3 => 166,
         MoeH34A4 => 167,
         MoeH23A4 => 168,
     }
@@ -705,7 +705,7 @@ fn decode_linear_from_gguf_bytes(
         let stride = ggml_bsz - 4;
         let qs_bytes_per_block = if matches!(
             k_bits,
-            K_BITS_F24 | K_BITS_F600 | K_BITS_C2G_O15 | K_BITS_C3G_O15
+            K_BITS_F24 | K_BITS_F600 | K_BITS_E2 | K_BITS_E3
         ) {
             stride
         } else {
@@ -1375,13 +1375,13 @@ pub fn profile_ggml_type(
         QuantProfile::MoeTd600 => {
             if is_expert_gu || is_expert_down { GgmlType::TdF600 } else { GgmlType::TdH5 }
         }
-        QuantProfile::C2gO15Dot => GgmlType::TdC2gO15,
-        QuantProfile::C3gO15Dot => GgmlType::TdC3gO15,
-        QuantProfile::MoeC2gO15 => {
-            if is_expert_gu || is_expert_down { GgmlType::TdC2gO15 } else { GgmlType::TdH5 }
+        QuantProfile::E2Dot => GgmlType::TdE2,
+        QuantProfile::E3Dot => GgmlType::TdE3,
+        QuantProfile::MoeE2 => {
+            if is_expert_gu || is_expert_down { GgmlType::TdE2 } else { GgmlType::TdH5 }
         }
-        QuantProfile::MoeC3gO15 => {
-            if is_expert_gu || is_expert_down { GgmlType::TdC3gO15 } else { GgmlType::TdH5 }
+        QuantProfile::MoeE3 => {
+            if is_expert_gu || is_expert_down { GgmlType::TdE3 } else { GgmlType::TdH5 }
         }
     }
 }
@@ -1576,8 +1576,8 @@ pub fn save_gguf<P: AsRef<Path>>(
                 3 => 148,
                 4 => 149,
                 5 => 150,
-                K_BITS_C2G_O15 => 154,
-                K_BITS_C3G_O15 => 155,
+                K_BITS_E2 => 154,
+                K_BITS_E3 => 155,
                 _ => 149,
             };
             (mat.rht_signs.is_some(), ft)
@@ -2890,8 +2890,8 @@ mod tests {
             (QuantProfile::H3Dot, 0x75FCA92C82352518u64, 0x58D1A66CFC0DBDAFu64),
             (QuantProfile::H4DotA7, 0x68F8B2BB2812BDD0u64, 0x4BDCEA1F40732BE4u64),
             (QuantProfile::H5Dot, 0x92868EFF0DAC343Du64, 0x1CD8A332DCDF96FBu64),
-            (QuantProfile::C2gO15Dot, 0x174016DD0D3A42A4u64, 0x174016DD0D3A42A4u64),
-            (QuantProfile::C3gO15Dot, 0xD381ED0BFF2911E6u64, 0xD381ED0BFF2911E6u64),
+            (QuantProfile::E2Dot, 0x174016DD0D3A42A4u64, 0x174016DD0D3A42A4u64),
+            (QuantProfile::E3Dot, 0xD381ED0BFF2911E6u64, 0xD381ED0BFF2911E6u64),
         ] {
             for (im, want) in [(None, plain), (Some(imp.as_slice()), weighted)] {
                 let q = RuntimeModel::quantize_bf16_linear_ex_imatrix(
@@ -2937,8 +2937,9 @@ mod tests {
     fn verify_profile_names_shared_with_twindragon_cpp() {
         for (a, b) in [
             ("h4", "TD_H4"), ("td24", "TD_F24"), ("td600", "TD_F600"), ("moe-h34", "TD_MOE_H34"),
-            ("moe-td600", "TD_MOE_F600"), ("c2g-o15", "TD_C2G_O15"), ("moe-h23-a4", "TD_MOE_H23_A4"),
-            ("h45p", "TD_H45P"), ("td-c3g-o15", "TD_C3G_O15"),
+            ("moe-td600", "TD_MOE_F600"), ("e2", "TD_E2"), ("moe-h23-a4", "TD_MOE_H23_A4"),
+            ("h45p", "TD_H45P"), ("td-e3", "TD_E3"),
+            ("c2g-o15", "TD_C2G_O15"), ("e2", "c2g-o15"), ("moe-e3", "TD_MOE_C3G_O15"),
         ] {
             assert_eq!(QuantProfile::from_str_name(a).unwrap(), QuantProfile::from_str_name(b).unwrap());
         }

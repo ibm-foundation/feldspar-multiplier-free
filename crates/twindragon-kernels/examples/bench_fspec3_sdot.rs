@@ -41,10 +41,10 @@ fn main() {
 
     println!("=== Rust Fspec3PackedMatrix Q8 GEMV / MatMat4 Benchmark (2048x2048) ===");
     for profile in [
-        Fspec3Profile::C2g,
-        Fspec3Profile::C3g,
-        Fspec3Profile::C4gI8,
-        Fspec3Profile::C4,
+        Fspec3Profile::E2Wide,
+        Fspec3Profile::E3Wide,
+        Fspec3Profile::E4Wide,
+        Fspec3Profile::D4WideFull,
     ] {
         let syms = make_syms(profile, rows, chunks, 42);
         let mat = Fspec3PackedMatrix::from_symbols(&syms, rows, chunks, Some(profile));

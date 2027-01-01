@@ -78,3 +78,22 @@ All `*_rt_v1.json` files were evaluated end-to-end through the real `rt_v1` infe
 | `qwen3_30b_{best_recipe_sweep,best_recipe_v2_f24,olmoe_onpolicy_sweep,polytope_real_runtime_eval,simplex_early}_rt_v1.json` | Part 2/3 recipe development sweeps on `Qwen3-30B-A3B` (polytope codebooks, on-policy vs. uniform-8p KL, simplex/gauge descent ablations). |
 | `qwen3_235b_{mixed_bw_e2e_kl_a7_summary,polytope_blockwise_rt_v1,polytope_quant_results,polytope_real_runtime_eval_rt_v1,quant_results,real_runtime_eval_rt_v1,v2_ngd_bw_rt_v1,v2_ngd_unif8p_summary}.json` | Stage-by-stage `Qwen3-235B-A22B` quantization summaries, blockwise checkpoints, and pre-saturation / v2 NGD intermediate evaluations. |
 | `qwen330ba3b_real_runtime_eval_rt_v1.json` | Earlier `Qwen3-30B-A3B` real-runtime subset superseded by `*_final_all.json`. |
+
+---
+
+## 4. Profile names in recorded results
+
+The JSON files keep the profile names that were in use when they were recorded. The engines accept both.
+
+| Recorded name | Current name |
+| :--- | :--- |
+| `Td-C0-O15` | `Td-d0` |
+| `Td-C1g-O15` to `Td-C4g-O15` | `Td-e1` to `Td-e4` |
+| `moe-c2g-o15`, `moe-c3g-o15` | `moe-e2`, `moe-e3` |
+| `moe-c2g`, `moe-c3g` in `part3_coded_benchmarks.json` | `moe-e2`, `moe-e3` |
+| `Td-C1g` to `Td-C3g` | `Td-e1w` to `Td-e3w` |
+| `Td-C4g-I8`, `Td-C4g` | `Td-e4w`, `Td-e4w-full` |
+| `Td-C0` to `Td-C3` | `Td-d0w` to `Td-d3w` |
+| `Td-C4-I8`, `Td-C4` | `Td-d4w`, `Td-d4w-full` |
+| `Td-C0-` | `Td-d0w-fixed` |
+| `Oct1.5`, `Oct2` | the 120-head set (D/E-Twist), the 192-head wide set |

@@ -1637,8 +1637,8 @@ static bool ggml_metal_supports_cpy_type(enum ggml_type tsrc, enum ggml_type tds
         case GGML_TYPE_TD_H1:
         case GGML_TYPE_TD_F24:
         case GGML_TYPE_TD_F600:
-        case GGML_TYPE_TD_C2G_O15:
-        case GGML_TYPE_TD_C3G_O15:
+        case GGML_TYPE_TD_E2:
+        case GGML_TYPE_TD_E3:
         case GGML_TYPE_TD_H2:
         case GGML_TYPE_TD_H3:
         case GGML_TYPE_TD_H4:

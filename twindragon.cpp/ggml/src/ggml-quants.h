@@ -41,8 +41,8 @@ GGML_API void quantize_row_ptq1_0_ref(const float * GGML_RESTRICT x, block_ptq1_
 GGML_API void quantize_row_td_h1_ref   (const float * GGML_RESTRICT x, block_td_h1    * GGML_RESTRICT y, int64_t k);
 GGML_API void quantize_row_td_f24_ref  (const float * GGML_RESTRICT x, block_td_f24   * GGML_RESTRICT y, int64_t k);
 GGML_API void quantize_row_td_f600_ref (const float * GGML_RESTRICT x, block_td_f600  * GGML_RESTRICT y, int64_t k);
-GGML_API void quantize_row_td_c2g_o15_ref (const float * GGML_RESTRICT x, block_td_c2g_o15  * GGML_RESTRICT y, int64_t k);
-GGML_API void quantize_row_td_c3g_o15_ref (const float * GGML_RESTRICT x, block_td_c3g_o15  * GGML_RESTRICT y, int64_t k);
+GGML_API void quantize_row_td_e2_ref (const float * GGML_RESTRICT x, block_td_e2  * GGML_RESTRICT y, int64_t k);
+GGML_API void quantize_row_td_e3_ref (const float * GGML_RESTRICT x, block_td_e3  * GGML_RESTRICT y, int64_t k);
 GGML_API void quantize_row_td_h2_ref   (const float * GGML_RESTRICT x, block_td_h2    * GGML_RESTRICT y, int64_t k);
 GGML_API void quantize_row_td_h3_ref   (const float * GGML_RESTRICT x, block_td_h3    * GGML_RESTRICT y, int64_t k);
 GGML_API void quantize_row_td_h4_ref   (const float * GGML_RESTRICT x, block_td_h4    * GGML_RESTRICT y, int64_t k);
@@ -83,8 +83,8 @@ GGML_API void dequantize_row_ptq1_0(const block_ptq1_0 * GGML_RESTRICT x, float 
 GGML_API void dequantize_row_td_h1   (const block_td_h1    * GGML_RESTRICT x, float * GGML_RESTRICT y, int64_t k);
 GGML_API void dequantize_row_td_f24  (const block_td_f24   * GGML_RESTRICT x, float * GGML_RESTRICT y, int64_t k);
 GGML_API void dequantize_row_td_f600 (const block_td_f600  * GGML_RESTRICT x, float * GGML_RESTRICT y, int64_t k);
-GGML_API void dequantize_row_td_c2g_o15 (const block_td_c2g_o15  * GGML_RESTRICT x, float * GGML_RESTRICT y, int64_t k);
-GGML_API void dequantize_row_td_c3g_o15 (const block_td_c3g_o15  * GGML_RESTRICT x, float * GGML_RESTRICT y, int64_t k);
+GGML_API void dequantize_row_td_e2 (const block_td_e2  * GGML_RESTRICT x, float * GGML_RESTRICT y, int64_t k);
+GGML_API void dequantize_row_td_e3 (const block_td_e3  * GGML_RESTRICT x, float * GGML_RESTRICT y, int64_t k);
 GGML_API void dequantize_row_td_h2   (const block_td_h2    * GGML_RESTRICT x, float * GGML_RESTRICT y, int64_t k);
 GGML_API void dequantize_row_td_h3   (const block_td_h3    * GGML_RESTRICT x, float * GGML_RESTRICT y, int64_t k);
 GGML_API void dequantize_row_td_h4   (const block_td_h4    * GGML_RESTRICT x, float * GGML_RESTRICT y, int64_t k);
@@ -119,8 +119,8 @@ GGML_API size_t quantize_ptq1_0(const float * GGML_RESTRICT src, void * GGML_RES
 GGML_API size_t quantize_td_h1  (const float * GGML_RESTRICT src, void * GGML_RESTRICT dst, int64_t nrows, int64_t n_per_row, const float * imatrix);
 GGML_API size_t quantize_td_f24 (const float * GGML_RESTRICT src, void * GGML_RESTRICT dst, int64_t nrows, int64_t n_per_row, const float * imatrix);
 GGML_API size_t quantize_td_f600(const float * GGML_RESTRICT src, void * GGML_RESTRICT dst, int64_t nrows, int64_t n_per_row, const float * imatrix);
-GGML_API size_t quantize_td_c2g_o15(const float * GGML_RESTRICT src, void * GGML_RESTRICT dst, int64_t nrows, int64_t n_per_row, const float * imatrix);
-GGML_API size_t quantize_td_c3g_o15(const float * GGML_RESTRICT src, void * GGML_RESTRICT dst, int64_t nrows, int64_t n_per_row, const float * imatrix);
+GGML_API size_t quantize_td_e2(const float * GGML_RESTRICT src, void * GGML_RESTRICT dst, int64_t nrows, int64_t n_per_row, const float * imatrix);
+GGML_API size_t quantize_td_e3(const float * GGML_RESTRICT src, void * GGML_RESTRICT dst, int64_t nrows, int64_t n_per_row, const float * imatrix);
 GGML_API size_t quantize_td_h2  (const float * GGML_RESTRICT src, void * GGML_RESTRICT dst, int64_t nrows, int64_t n_per_row, const float * imatrix);
 GGML_API size_t quantize_td_h3  (const float * GGML_RESTRICT src, void * GGML_RESTRICT dst, int64_t nrows, int64_t n_per_row, const float * imatrix);
 GGML_API size_t quantize_td_h4  (const float * GGML_RESTRICT src, void * GGML_RESTRICT dst, int64_t nrows, int64_t n_per_row, const float * imatrix);

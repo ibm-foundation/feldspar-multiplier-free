@@ -495,13 +495,13 @@ __device__ const uint32_t F600_LUT_I8X4[256] = {
     0x050505FBu, 0xFB0505FBu, 0x05FB05FBu, 0xFBFB05FBu, 0x0505FBFBu, 0xFB05FBFBu, 0x05FBFBFBu, 0xFBFBFBFBu,
 };
 
-// Oct1.5 LUTs in __device__ __align__(16) const global memory (vectorized LDG.128 -> STS.128,
+// E-Twist LUTs in __device__ __align__(16) const global memory (vectorized LDG.128 -> STS.128,
 // zero __constant__ 32-way LDC serialization):
-//   - OCT15_FULL_T2_I8X4[2048] (8 KB):      Decode C2g-O15 flat LUT, index = (h << 4) | t
-//   - OCT15_BASE_T2_I8X4[784]  (3.06 KB):   Prefill C2g-O15 octave-factored LUT (49 x 16)
-//   - OCT15_BASE_T3_I8X4[3136] (12.25 KB):  Decode C3g-O15 octave-factored LUT (49 x 64)
-//   - OCT15_HT_T3_I8X4[512]    (2 KB):      Prefill C3g-O15 compact [head(128) | tail(384)]
-__device__ __align__(16) const uint32_t OCT15_FULL_T2_I8X4[2048] = {
+//   - ETWIST_FULL_T2_I8X4[2048] (8 KB):      Decode E2-Twist flat LUT, index = (h << 4) | t
+//   - ETWIST_BASE_T2_I8X4[784]  (3.06 KB):   Prefill E2-Twist octave-factored LUT (49 x 16)
+//   - ETWIST_BASE_T3_I8X4[3136] (12.25 KB):  Decode E3-Twist octave-factored LUT (49 x 64)
+//   - ETWIST_HT_T3_I8X4[512]    (2 KB):      Prefill E3-Twist compact [head(128) | tail(384)]
+__device__ __align__(16) const uint32_t ETWIST_FULL_T2_I8X4[2048] = {
     0x00000400u, 0x00000402u, 0x01010501u, 0xFF010501u, 0x000002FEu, 0x00000200u, 0x010103FFu, 0xFF0103FFu, 0xFE000200u, 0xFE000202u, 0xFF010301u, 0xFD010301u, 0x00FE0200u, 0x00FE0202u, 0x01FF0301u, 0xFFFF0301u,
     0x000000FCu, 0x000000FEu, 0x010101FDu, 0xFF0101FDu, 0x0000FEFAu, 0x0000FEFCu, 0x0101FFFBu, 0xFF01FFFBu, 0xFE00FEFCu, 0xFE00FEFEu, 0xFF01FFFDu, 0xFD01FFFDu, 0x00FEFEFCu, 0x00FEFEFEu, 0x01FFFFFDu, 0xFFFFFFFDu,
     0x04000000u, 0x04000002u, 0x05010101u, 0x03010101u, 0x0400FEFEu, 0x0400FE00u, 0x0501FFFFu, 0x0301FFFFu, 0x0200FE00u, 0x0200FE02u, 0x0301FF01u, 0x0101FF01u, 0x04FEFE00u, 0x04FEFE02u, 0x05FFFF01u, 0x03FFFF01u,
@@ -632,7 +632,7 @@ __device__ __align__(16) const uint32_t OCT15_FULL_T2_I8X4[2048] = {
     0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u,
 };
 
-__device__ __align__(16) const uint32_t OCT15_BASE_T2_I8X4[784] = {
+__device__ __align__(16) const uint32_t ETWIST_BASE_T2_I8X4[784] = {
     0x00000400u, 0x00000402u, 0x01010501u, 0xFF010501u, 0x000002FEu, 0x00000200u, 0x010103FFu, 0xFF0103FFu, 0xFE000200u, 0xFE000202u, 0xFF010301u, 0xFD010301u, 0x00FE0200u, 0x00FE0202u, 0x01FF0301u, 0xFFFF0301u,
     0x000000FCu, 0x000000FEu, 0x010101FDu, 0xFF0101FDu, 0x0000FEFAu, 0x0000FEFCu, 0x0101FFFBu, 0xFF01FFFBu, 0xFE00FEFCu, 0xFE00FEFEu, 0xFF01FFFDu, 0xFD01FFFDu, 0x00FEFEFCu, 0x00FEFEFEu, 0x01FFFFFDu, 0xFFFFFFFDu,
     0x04000000u, 0x04000002u, 0x05010101u, 0x03010101u, 0x0400FEFEu, 0x0400FE00u, 0x0501FFFFu, 0x0301FFFFu, 0x0200FE00u, 0x0200FE02u, 0x0301FF01u, 0x0101FF01u, 0x04FEFE00u, 0x04FEFE02u, 0x05FFFF01u, 0x03FFFF01u,
@@ -684,7 +684,7 @@ __device__ __align__(16) const uint32_t OCT15_BASE_T2_I8X4[784] = {
     0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u,
 };
 
-__device__ __align__(16) const uint32_t OCT15_BASE_T3_I8X4[3136] = {
+__device__ __align__(16) const uint32_t ETWIST_BASE_T3_I8X4[3136] = {
     0x0000FC04u, 0x0000FC06u, 0x0101FD05u, 0xFF01FD05u, 0x0000FA02u, 0x0000FA04u, 0x0101FB03u, 0xFF01FB03u, 0xFE00FA04u, 0xFE00FA06u, 0xFF01FB05u, 0xFD01FB05u, 0x00FEFA04u, 0x00FEFA06u, 0x01FFFB05u, 0xFFFFFB05u,
     0x00000004u, 0x00000006u, 0x01010105u, 0xFF010105u, 0x0000FE02u, 0x0000FE04u, 0x0101FF03u, 0xFF01FF03u, 0xFE00FE04u, 0xFE00FE06u, 0xFF01FF05u, 0xFD01FF05u, 0x00FEFE04u, 0x00FEFE06u, 0x01FFFF05u, 0xFFFFFF05u,
     0x02FEFE02u, 0x02FEFE04u, 0x03FFFF03u, 0x01FFFF03u, 0x02FEFC00u, 0x02FEFC02u, 0x03FFFD01u, 0x01FFFD01u, 0x00FEFC02u, 0x00FEFC04u, 0x01FFFD03u, 0xFFFFFD03u, 0x02FCFC02u, 0x02FCFC04u, 0x03FDFD03u, 0x01FDFD03u,
@@ -883,7 +883,7 @@ __device__ __align__(16) const uint32_t OCT15_BASE_T3_I8X4[3136] = {
     0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u,
 };
 
-__device__ __align__(16) const uint32_t OCT15_HT_T3_I8X4[512] = {
+__device__ __align__(16) const uint32_t ETWIST_HT_T3_I8X4[512] = {
     0x0000FC04u, 0x00000404u, 0xFC040000u, 0x04040000u, 0x00040004u, 0xFC000004u, 0x04000004u, 0x00FC0004u, 0x0004FC00u, 0xFC00FC00u, 0x0400FC00u, 0x00FCFC00u, 0x000004FCu, 0x0000FCFCu, 0x04FC0000u, 0xFCFC0000u,
     0x00FC00FCu, 0x040000FCu, 0xFC0000FCu, 0x000400FCu, 0x00FC0400u, 0x04000400u, 0xFC000400u, 0x00040400u, 0x000000F8u, 0x0000F800u, 0x00F80000u, 0xF8000000u, 0xFCFCFCFCu, 0x04FCFCFCu, 0xFC04FCFCu, 0x0404FCFCu,
     0xFCFC04FCu, 0x04FC04FCu, 0xFC0404FCu, 0x040404FCu, 0x00000008u, 0x00000800u, 0x00080000u, 0x08000000u, 0x04040404u, 0xFC040404u, 0x04FC0404u, 0xFCFC0404u, 0x0404FC04u, 0xFC04FC04u, 0x04FCFC04u, 0xFCFCFC04u,
@@ -924,7 +924,7 @@ __device__ __forceinline__ uint32_t add_i8x4_u32(uint32_t a, uint32_t b) {
 }
 
 // Exact signed int8x4 octave shift by oct in {0, 1, 2} (|base_lane| <= 14 => |shifted| <= 56 <= 127).
-__device__ __forceinline__ uint32_t oct15_base_shift_i8x4(uint32_t base, uint32_t oct) {
+__device__ __forceinline__ uint32_t etwist_base_shift_i8x4(uint32_t base, uint32_t oct) {
     uint32_t mask = (oct == 0u) ? 0xFFFFFFFFu : ((oct == 1u) ? 0xFEFEFEFEu : 0xFCFCFCFCu);
     return (base << oct) & mask;
 }
@@ -988,7 +988,7 @@ __device__ __forceinline__ void load_c3g_g8(
     unpack_c3g_u3(u0, u1, u2, p0, p1, p2, p3);
 }
 
-// Decode C2g-O15: 1-cycle LDS from 8 KB flat DecodePolyLutSmem<102u>.
+// Decode E2-Twist: 1-cycle LDS from 8 KB flat DecodePolyLutSmem<102u>.
 __device__ __forceinline__ void decode_c2g_pair_smem(
     uint32_t p,
     const uint32_t* lut,
@@ -1001,7 +1001,7 @@ __device__ __forceinline__ void decode_c2g_pair_smem(
     w1 = lut[idx1];
 }
 
-// Prefill C2g-O15: 1-cycle LDS + 2-cycle octave shift from 3.06 KB PolyLutSmem<102u>.
+// Prefill E2-Twist: 1-cycle LDS + 2-cycle octave shift from 3.06 KB PolyLutSmem<102u>.
 __device__ __forceinline__ void decode_c2g_pair_base_smem(
     uint32_t p,
     const uint32_t* base_lut,
@@ -1016,8 +1016,8 @@ __device__ __forceinline__ void decode_c2g_pair_base_smem(
     uint32_t oct1 = (h1 >= 96u) ? 2u : ((h1 >= 48u) ? 1u : 0u);
     uint32_t bh0 = (h0 >= 120u) ? 48u : (h0 - oct0 * 48u);
     uint32_t bh1 = (h1 >= 120u) ? 48u : (h1 - oct1 * 48u);
-    w0 = oct15_base_shift_i8x4(base_lut[(bh0 << 4u) | t0], oct0);
-    w1 = oct15_base_shift_i8x4(base_lut[(bh1 << 4u) | t1], oct1);
+    w0 = etwist_base_shift_i8x4(base_lut[(bh0 << 4u) | t0], oct0);
+    w1 = etwist_base_shift_i8x4(base_lut[(bh1 << 4u) | t1], oct1);
 }
 
 __device__ __forceinline__ uint32_t decode_c2g_half_base_smem(
@@ -1029,17 +1029,17 @@ __device__ __forceinline__ uint32_t decode_c2g_half_base_smem(
     uint32_t t = second ? (((p >> 14u) & 3u) | ((p >> 16u) & 0xCu)) : ((p >> 14u) & 0xFu);
     uint32_t oct = (h >= 96u) ? 2u : ((h >= 48u) ? 1u : 0u);
     uint32_t bh = (h >= 120u) ? 48u : (h - oct * 48u);
-    return oct15_base_shift_i8x4(base_lut[(bh << 4u) | t], oct);
+    return etwist_base_shift_i8x4(base_lut[(bh << 4u) | t], oct);
 }
 
 __device__ __forceinline__ uint32_t decode_c2g_half_ldg(uint32_t p, uint32_t second) {
     uint32_t idx = second
         ? (((p >> 3u) & 0x7F0u) | ((p >> 14u) & 3u) | ((p >> 16u) & 0xCu))
         : (((p & 0x7Fu) << 4u) | ((p >> 14u) & 0xFu));
-    return __ldg(&OCT15_FULL_T2_I8X4[idx]);
+    return __ldg(&ETWIST_FULL_T2_I8X4[idx]);
 }
 
-// Decode C3g-O15: 1-cycle LDS + 2-cycle octave shift from 12.25 KB DecodePolyLutSmem<103u>.
+// Decode E3-Twist: 1-cycle LDS + 2-cycle octave shift from 12.25 KB DecodePolyLutSmem<103u>.
 __device__ __forceinline__ void decode_c3g_pair_base_smem(
     uint32_t p,
     const uint32_t* base_lut,
@@ -1054,11 +1054,11 @@ __device__ __forceinline__ void decode_c3g_pair_base_smem(
     uint32_t oct1 = (h1 >= 96u) ? 2u : ((h1 >= 48u) ? 1u : 0u);
     uint32_t bh0 = (h0 >= 120u) ? 48u : (h0 - oct0 * 48u);
     uint32_t bh1 = (h1 >= 120u) ? 48u : (h1 - oct1 * 48u);
-    w0 = oct15_base_shift_i8x4(base_lut[(bh0 << 6u) | t0], oct0);
-    w1 = oct15_base_shift_i8x4(base_lut[(bh1 << 6u) | t1], oct1);
+    w0 = etwist_base_shift_i8x4(base_lut[(bh0 << 6u) | t0], oct0);
+    w1 = etwist_base_shift_i8x4(base_lut[(bh1 << 6u) | t1], oct1);
 }
 
-// Prefill C3g-O15: compact 2 KB PolyLutSmem<103u> [head(128) | tail(384)] keeping imma64 <= 43 KB.
+// Prefill E3-Twist: compact 2 KB PolyLutSmem<103u> [head(128) | tail(384)] keeping imma64 <= 43 KB.
 __device__ __forceinline__ void decode_c3g_pair_ht_smem(
     uint32_t p,
     const uint32_t* ht_lut,
@@ -1095,7 +1095,7 @@ __device__ __forceinline__ uint32_t decode_c3g_half_base_ldg(uint32_t p, uint32_
     uint32_t t = second ? (((p >> 14u) & 3u) | ((p >> 18u) & 0x3Cu)) : ((p >> 14u) & 0x3Fu);
     uint32_t oct = (h >= 96u) ? 2u : ((h >= 48u) ? 1u : 0u);
     uint32_t bh = (h >= 120u) ? 48u : (h - oct * 48u);
-    return oct15_base_shift_i8x4(__ldg(&OCT15_BASE_T3_I8X4[(bh << 6u) | t]), oct);
+    return etwist_base_shift_i8x4(__ldg(&ETWIST_BASE_T3_I8X4[(bh << 6u) | t]), oct);
 }
 
 __device__ __forceinline__ uint32_t f24_idx_from_blk(const uint8_t* blk, uint32_t c) {
@@ -1166,7 +1166,7 @@ template <>
 struct PolyLutSmem<102u> {
     uint4 lut4[196]; // 3.06 KB octave-factored base LUT (49 x 16), LDG.128 -> STS.128
     __device__ __forceinline__ void load(uint32_t tid, uint32_t nthreads) {
-        const uint4* src4 = reinterpret_cast<const uint4*>(OCT15_BASE_T2_I8X4);
+        const uint4* src4 = reinterpret_cast<const uint4*>(ETWIST_BASE_T2_I8X4);
         for (uint32_t i = tid; i < 196u; i += nthreads) {
             lut4[i] = __ldg(&src4[i]);
         }
@@ -1180,7 +1180,7 @@ template <>
 struct PolyLutSmem<103u> {
     uint4 lut4[128]; // 2 KB compact [head(128) | tail(384)], LDG.128 -> STS.128 (keeps imma64 <= 43 KB)
     __device__ __forceinline__ void load(uint32_t tid, uint32_t nthreads) {
-        const uint4* src4 = reinterpret_cast<const uint4*>(OCT15_HT_T3_I8X4);
+        const uint4* src4 = reinterpret_cast<const uint4*>(ETWIST_HT_T3_I8X4);
         for (uint32_t i = tid; i < 128u; i += nthreads) {
             lut4[i] = __ldg(&src4[i]);
         }
@@ -1191,7 +1191,7 @@ struct PolyLutSmem<103u> {
 };
 
 // Conditional shared-memory LUT for decode matvec kernels:
-//   256 B F24, 1 KB F600, 8 KB C2g-O15 (flat), 12.25 KB C3g-O15 (octave-factored), 4 B otherwise.
+//   256 B F24, 1 KB F600, 8 KB E2-Twist (flat), 12.25 KB E3-Twist (octave-factored), 4 B otherwise.
 template <uint32_t K_BITS>
 struct DecodePolyLutSmem {
     uint32_t dummy;
@@ -1225,7 +1225,7 @@ template <>
 struct DecodePolyLutSmem<102u> {
     uint4 lut4[512]; // 8 KB flat full LUT: index = (h << 4) | t (16B aligned by uint4)
     __device__ __forceinline__ void load(uint32_t tid, uint32_t nthreads) {
-        const uint4* src4 = reinterpret_cast<const uint4*>(OCT15_FULL_T2_I8X4);
+        const uint4* src4 = reinterpret_cast<const uint4*>(ETWIST_FULL_T2_I8X4);
         for (uint32_t i = tid; i < 512u; i += nthreads) {
             lut4[i] = __ldg(&src4[i]);
         }
@@ -1239,7 +1239,7 @@ template <>
 struct DecodePolyLutSmem<103u> {
     uint4 lut4[784]; // 12.25 KB octave-factored base LUT (49 x 64), LDG.128 -> STS.128
     __device__ __forceinline__ void load(uint32_t tid, uint32_t nthreads) {
-        const uint4* src4 = reinterpret_cast<const uint4*>(OCT15_BASE_T3_I8X4);
+        const uint4* src4 = reinterpret_cast<const uint4*>(ETWIST_BASE_T3_I8X4);
         for (uint32_t i = tid; i < 784u; i += nthreads) {
             lut4[i] = __ldg(&src4[i]);
         }

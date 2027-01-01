@@ -2810,9 +2810,9 @@ mod tests {
     }
 
     #[test]
-    fn verify_oct15_c2g_c3g_cpu_vs_metal_parity() {
+    fn verify_etwist_e2_e3_cpu_vs_metal_parity() {
         use twindragon_core::{
-            pack_oct15_c2g_pair, pack_oct15_c3g_pair, K_BITS_C2G_O15, K_BITS_C3G_O15,
+            pack_etwist_e2_pair, pack_etwist_e3_pair, K_BITS_E2, K_BITS_E3,
         };
         use twindragon_kernels::{
             matmat_htwist_dot_grouped_multi_amx_par, matvec_htwist_dot_grouped_par,
@@ -2820,7 +2820,7 @@ mod tests {
         };
         use crate::engine::{LayerMlp, LinearWeight};
 
-        let make_oct15_pairs = |rows: usize, chunks: usize, k_bits: u8, seed: u64| -> Vec<u32> {
+        let make_etwist_pairs = |rows: usize, chunks: usize, k_bits: u8, seed: u64| -> Vec<u32> {
             let pairs_per_row = chunks / 2;
             let mut st = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xD1B5_4A32_D192_ED03;
             let mut next = || -> u64 {
@@ -2837,21 +2837,21 @@ mod tests {
                 let h0 = if i % 19 == 0 { 120u8 } else { (r0 % 121) as u8 };
                 let h1 = if i % 23 == 0 { 120u8 } else { (r1 % 121) as u8 };
                 let d0 = ((r0 >> 8) & 0x3) as u8;
-                let p = if k_bits == K_BITS_C2G_O15 {
+                let p = if k_bits == K_BITS_E2 {
                     let d1_0 = ((r0 >> 10) & 0x3) as u8;
                     let d1_1 = ((r1 >> 10) & 0x3) as u8;
-                    pack_oct15_c2g_pair(h0, h1, d0, d1_0, d1_1)
+                    pack_etwist_e2_pair(h0, h1, d0, d1_0, d1_1)
                 } else {
                     let d12_0 = ((r0 >> 10) & 0xF) as u8;
                     let d12_1 = ((r1 >> 10) & 0xF) as u8;
-                    pack_oct15_c3g_pair(h0, h1, d0, d12_0, d12_1)
+                    pack_etwist_e3_pair(h0, h1, d0, d12_0, d12_1)
                 };
                 pairs.push(p);
             }
             pairs
         };
 
-        let make_oct15_lin = |rows: usize,
+        let make_etwist_lin = |rows: usize,
                               cols: usize,
                               k_bits: u8,
                               group_chunks: usize,
@@ -2861,8 +2861,8 @@ mod tests {
          -> LinearWeight {
             let chunks = cols / 4;
             let ng = chunks / group_chunks;
-            let pairs = make_oct15_pairs(rows, chunks, k_bits, seed);
-            let base_sc = if k_bits == K_BITS_C2G_O15 { 0.002 } else { 0.001 };
+            let pairs = make_etwist_pairs(rows, chunks, k_bits, seed);
+            let base_sc = if k_bits == K_BITS_E2 { 0.002 } else { 0.001 };
             let scales: Vec<f64> = (0..rows * ng)
                 .map(|i| {
                     if pow2_scales {
@@ -2876,7 +2876,7 @@ mod tests {
                     }
                 })
                 .collect();
-            let mat = HTwistGroupedDotMatrix::from_oct15_glued_pairs(
+            let mat = HTwistGroupedDotMatrix::from_etwist_glued_pairs(
                 &pairs,
                 rows,
                 chunks,
@@ -2900,12 +2900,12 @@ mod tests {
         };
 
         // 1. Matrix-level CPU scalar vs CPU NEON sdot vs CPU AMX prefill parity (G128 and G32)
-        for (label, k_bits) in [("Td-C2g-O15", K_BITS_C2G_O15), ("Td-C3g-O15", K_BITS_C3G_O15)] {
+        for (label, k_bits) in [("Td-e2", K_BITS_E2), ("Td-e3", K_BITS_E3)] {
             for &gc in &[32usize, 8usize] {
                 let rows = 128usize;
                 let cols = 512usize;
                 let LinearWeight::HTwistDot { mat: lyr, .. } =
-                    make_oct15_lin(rows, cols, k_bits, gc, 0xA015 + gc as u64, None, false)
+                    make_etwist_lin(rows, cols, k_bits, gc, 0xA015 + gc as u64, None, false)
                 else {
                     unreachable!()
                 };
@@ -2975,7 +2975,7 @@ mod tests {
                     .map(|(a, b)| (a - b).abs())
                     .fold(0.0f32, f32::max);
                 eprintln!(
-                    "Oct1.5 {label} (gc={gc}) matrix parity: scalar_vs_neon_i64=EXACT scalar_vs_neon_a8={max_neon:.2e} scalar_vs_amx_b16={max_amx:.2e}"
+                    "E-Twist {label} (gc={gc}) matrix parity: scalar_vs_neon_i64=EXACT scalar_vs_neon_a8={max_neon:.2e} scalar_vs_amx_b16={max_amx:.2e}"
                 );
                 assert!(
                     max_neon < 1e-4 && max_amx < 1e-4,
@@ -3029,8 +3029,8 @@ mod tests {
         let bf16_dense = RuntimeModel::new_synthetic(dense_cfg.clone(), 64, QuantProfile::Bf16, 0x015D);
         let bf16_moe = RuntimeModel::new_synthetic(moe_cfg.clone(), 64, QuantProfile::Bf16, 0x015E);
 
-        for (label, k_bits) in [("Td-C2g-O15", K_BITS_C2G_O15), ("Td-C3g-O15", K_BITS_C3G_O15)] {
-            // 2a. Dense model (all projections + tied lm_head/embed in Oct1.5)
+        for (label, k_bits) in [("Td-e2", K_BITS_E2), ("Td-e3", K_BITS_E3)] {
+            // 2a. Dense model (all projections + tied lm_head/embed in E-Twist)
             let mut dmodel = bf16_dense.quantize_from_bf16(QuantProfile::H2Dot, 2);
             dmodel.set_act_qmax(127);
             for (li, layer) in dmodel.layers.iter_mut().enumerate() {
@@ -3041,22 +3041,22 @@ mod tests {
                 };
                 let q_r = rht(&layer.q_proj);
                 let o_r = rht(&layer.o_proj);
-                layer.q_proj = make_oct15_lin(dense_cfg.hidden_size, dense_cfg.hidden_size, k_bits, 32, s + 1, q_r.as_deref(), false);
-                layer.k_proj = make_oct15_lin(dense_cfg.num_key_value_heads * dense_cfg.head_dim, dense_cfg.hidden_size, k_bits, 32, s + 2, q_r.as_deref(), false);
-                layer.v_proj = make_oct15_lin(dense_cfg.num_key_value_heads * dense_cfg.head_dim, dense_cfg.hidden_size, k_bits, 32, s + 3, q_r.as_deref(), false);
-                layer.o_proj = make_oct15_lin(dense_cfg.hidden_size, dense_cfg.hidden_size, k_bits, 32, s + 4, o_r.as_deref(), false);
+                layer.q_proj = make_etwist_lin(dense_cfg.hidden_size, dense_cfg.hidden_size, k_bits, 32, s + 1, q_r.as_deref(), false);
+                layer.k_proj = make_etwist_lin(dense_cfg.num_key_value_heads * dense_cfg.head_dim, dense_cfg.hidden_size, k_bits, 32, s + 2, q_r.as_deref(), false);
+                layer.v_proj = make_etwist_lin(dense_cfg.num_key_value_heads * dense_cfg.head_dim, dense_cfg.hidden_size, k_bits, 32, s + 3, q_r.as_deref(), false);
+                layer.o_proj = make_etwist_lin(dense_cfg.hidden_size, dense_cfg.hidden_size, k_bits, 32, s + 4, o_r.as_deref(), false);
                 if let LayerMlp::Dense { gate_proj, up_proj, down_proj } = &mut layer.mlp {
                     let g_r = rht(gate_proj);
                     let d_r = rht(down_proj);
-                    *gate_proj = make_oct15_lin(dense_cfg.intermediate_size, dense_cfg.hidden_size, k_bits, 32, s + 5, g_r.as_deref(), false);
-                    *up_proj = make_oct15_lin(dense_cfg.intermediate_size, dense_cfg.hidden_size, k_bits, 32, s + 6, g_r.as_deref(), false);
-                    *down_proj = make_oct15_lin(dense_cfg.hidden_size, dense_cfg.intermediate_size, k_bits, 32, s + 7, d_r.as_deref(), false);
+                    *gate_proj = make_etwist_lin(dense_cfg.intermediate_size, dense_cfg.hidden_size, k_bits, 32, s + 5, g_r.as_deref(), false);
+                    *up_proj = make_etwist_lin(dense_cfg.intermediate_size, dense_cfg.hidden_size, k_bits, 32, s + 6, g_r.as_deref(), false);
+                    *down_proj = make_etwist_lin(dense_cfg.hidden_size, dense_cfg.intermediate_size, k_bits, 32, s + 7, d_r.as_deref(), false);
                 }
             }
-            // Replace tied lm_head with Oct1.5 (exercises twindragon_embed_htwist!)
-            dmodel.lm_head = make_oct15_lin(dense_cfg.vocab_size, dense_cfg.hidden_size, k_bits, 32, 0x9999, None, false);
+            // Replace tied lm_head with E-Twist (exercises twindragon_embed_htwist!)
+            dmodel.lm_head = make_etwist_lin(dense_cfg.vocab_size, dense_cfg.hidden_size, k_bits, 32, 0x9999, None, false);
 
-            // 2b. MoE model (o_proj + all experts gate/up/down in Oct1.5)
+            // 2b. MoE model (o_proj + all experts gate/up/down in E-Twist)
             let mut mmodel = bf16_moe.quantize_from_bf16(QuantProfile::MoeH2, 2);
             mmodel.set_act_qmax(127);
             for (li, layer) in mmodel.layers.iter_mut().enumerate() {
@@ -3064,7 +3064,7 @@ mod tests {
                     LinearWeight::HTwistDot { mat, .. } => mat.rht_signs.clone(),
                     _ => None,
                 };
-                layer.o_proj = make_oct15_lin(moe_cfg.hidden_size, moe_cfg.hidden_size, k_bits, 32, 0x100 + li as u64, o_r.as_deref(), false);
+                layer.o_proj = make_etwist_lin(moe_cfg.hidden_size, moe_cfg.hidden_size, k_bits, 32, 0x100 + li as u64, o_r.as_deref(), false);
                 if let LayerMlp::Moe(ref mut moe) = layer.mlp {
                     let gu_r = match &moe.experts[0].gate_proj {
                         LinearWeight::HTwistDot { mat, .. } => mat.rht_signs.clone(),
@@ -3076,9 +3076,9 @@ mod tests {
                             _ => None,
                         };
                         let s = ((li as u64 + 1) << 16) | (ei as u64);
-                        exp.gate_proj = make_oct15_lin(moe_cfg.moe_intermediate_size, moe_cfg.hidden_size, k_bits, 32, s + 1, gu_r.as_deref(), false);
-                        exp.up_proj = make_oct15_lin(moe_cfg.moe_intermediate_size, moe_cfg.hidden_size, k_bits, 32, s + 2, gu_r.as_deref(), false);
-                        exp.down_proj = make_oct15_lin(moe_cfg.hidden_size, moe_cfg.moe_intermediate_size, k_bits, 32, s + 3, dn_r.as_deref(), false);
+                        exp.gate_proj = make_etwist_lin(moe_cfg.moe_intermediate_size, moe_cfg.hidden_size, k_bits, 32, s + 1, gu_r.as_deref(), false);
+                        exp.up_proj = make_etwist_lin(moe_cfg.moe_intermediate_size, moe_cfg.hidden_size, k_bits, 32, s + 2, gu_r.as_deref(), false);
+                        exp.down_proj = make_etwist_lin(moe_cfg.hidden_size, moe_cfg.moe_intermediate_size, k_bits, 32, s + 3, dn_r.as_deref(), false);
                     }
                 }
             }
@@ -3160,7 +3160,7 @@ mod tests {
                 let c_step = cosine(&cpu_step, &gpu_step);
                 let max_logit = cpu_step.iter().fold(0.0f32, |m, &v| m.max(v.abs()));
                 eprintln!(
-                    "Oct1.5 {label} {kind} CPU vs Metal (max|logit|={max_logit:.3}): fresh_d1={d_fresh1:.2e}(cos={c_fresh1:.6}) fresh_s2={d_fresh2:.2e}(cos={c_fresh2:.6}) fresh_s4={d_fresh4:.2e}(cos={c_fresh4:.6}) | prefill12={d_long:.2e}(cos={c_long:.6}) small4={d_small:.2e}(cos={c_small:.6}) decode1={d_step:.2e}(cos={c_step:.6})"
+                    "E-Twist {label} {kind} CPU vs Metal (max|logit|={max_logit:.3}): fresh_d1={d_fresh1:.2e}(cos={c_fresh1:.6}) fresh_s2={d_fresh2:.2e}(cos={c_fresh2:.6}) fresh_s4={d_fresh4:.2e}(cos={c_fresh4:.6}) | prefill12={d_long:.2e}(cos={c_long:.6}) small4={d_small:.2e}(cos={c_small:.6}) decode1={d_step:.2e}(cos={c_step:.6})"
                 );
                 assert!(
                     d_fresh1 < 1e-3,
@@ -3200,18 +3200,18 @@ mod tests {
                 };
                 let q_r = rht(&layer.q_proj);
                 let o_r = rht(&layer.o_proj);
-                layer.q_proj = make_oct15_lin(l1_cfg.hidden_size, l1_cfg.hidden_size, k_bits, 32, 0x701, q_r.as_deref(), false);
-                layer.k_proj = make_oct15_lin(l1_cfg.num_key_value_heads * l1_cfg.head_dim, l1_cfg.hidden_size, k_bits, 32, 0x702, q_r.as_deref(), false);
-                layer.v_proj = make_oct15_lin(l1_cfg.num_key_value_heads * l1_cfg.head_dim, l1_cfg.hidden_size, k_bits, 32, 0x703, q_r.as_deref(), false);
-                layer.o_proj = make_oct15_lin(l1_cfg.hidden_size, l1_cfg.hidden_size, k_bits, 32, 0x704, o_r.as_deref(), false);
+                layer.q_proj = make_etwist_lin(l1_cfg.hidden_size, l1_cfg.hidden_size, k_bits, 32, 0x701, q_r.as_deref(), false);
+                layer.k_proj = make_etwist_lin(l1_cfg.num_key_value_heads * l1_cfg.head_dim, l1_cfg.hidden_size, k_bits, 32, 0x702, q_r.as_deref(), false);
+                layer.v_proj = make_etwist_lin(l1_cfg.num_key_value_heads * l1_cfg.head_dim, l1_cfg.hidden_size, k_bits, 32, 0x703, q_r.as_deref(), false);
+                layer.o_proj = make_etwist_lin(l1_cfg.hidden_size, l1_cfg.hidden_size, k_bits, 32, 0x704, o_r.as_deref(), false);
                 if let LayerMlp::Dense { gate_proj, up_proj, down_proj } = &mut layer.mlp {
                     let g_r = rht(gate_proj);
                     let d_r = rht(down_proj);
-                    *gate_proj = make_oct15_lin(l1_cfg.intermediate_size, l1_cfg.hidden_size, k_bits, 32, 0x705, g_r.as_deref(), false);
-                    *up_proj = make_oct15_lin(l1_cfg.intermediate_size, l1_cfg.hidden_size, k_bits, 32, 0x706, g_r.as_deref(), false);
-                    *down_proj = make_oct15_lin(l1_cfg.hidden_size, l1_cfg.intermediate_size, k_bits, 32, 0x707, d_r.as_deref(), false);
+                    *gate_proj = make_etwist_lin(l1_cfg.intermediate_size, l1_cfg.hidden_size, k_bits, 32, 0x705, g_r.as_deref(), false);
+                    *up_proj = make_etwist_lin(l1_cfg.intermediate_size, l1_cfg.hidden_size, k_bits, 32, 0x706, g_r.as_deref(), false);
+                    *down_proj = make_etwist_lin(l1_cfg.hidden_size, l1_cfg.intermediate_size, k_bits, 32, 0x707, d_r.as_deref(), false);
                 }
-                l1.lm_head = make_oct15_lin(l1_cfg.vocab_size, l1_cfg.hidden_size, k_bits, 32, 0x708, None, false);
+                l1.lm_head = make_etwist_lin(l1_cfg.vocab_size, l1_cfg.hidden_size, k_bits, 32, 0x708, None, false);
 
                 let prompt40: Vec<u32> = (0..40u32).map(|i| (i * 11 + 3) % (l1_cfg.vocab_size as u32)).collect();
                 for (tag, pr) in [("prefill12", prompt_long.as_slice()), ("prefill40", prompt40.as_slice())] {
@@ -3226,12 +3226,12 @@ mod tests {
                     rt_l1.prefill(pr, 0, &mut gpu_l1);
                     let d = sc_c.logits.iter().zip(gpu_l1.iter()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
                     let c = cosine(&sc_c.logits, &gpu_l1);
-                    eprintln!("Oct1.5 {label} 1L-Dense {tag} CPU vs Metal: max_diff={d:.2e} (cos={c:.6})");
+                    eprintln!("E-Twist {label} 1L-Dense {tag} CPU vs Metal: max_diff={d:.2e} (cos={c:.6})");
                     assert!(c > 0.9995 && d < 1e-2, "{label} 1L-Dense {tag} parity failed: d={d:e} cos={c}");
                 }
             }
 
-            // 2c. Deterministic pow2-i64 bit-exact check (exercises twindragon_det_matvec_pow2_i64 with Oct1.5!)
+            // 2c. Deterministic pow2-i64 bit-exact check (exercises twindragon_det_matvec_pow2_i64 with E-Twist!)
             #[cfg(any(target_os = "macos", twindragon_cuda))]
             {
                 use crate::GpuRuntime;
@@ -3242,12 +3242,12 @@ mod tests {
                 let mut det_m = bf16_det.quantize_from_bf16_pow2(QuantProfile::H4DotA7, 2);
                 det_m.set_act_qmax(127);
                 let layer = &mut det_m.layers[0];
-                layer.q_proj = make_oct15_lin(det_cfg.hidden_size, det_cfg.hidden_size, k_bits, 32, 0x501, None, true);
-                layer.o_proj = make_oct15_lin(det_cfg.hidden_size, det_cfg.hidden_size, k_bits, 32, 0x502, None, true);
+                layer.q_proj = make_etwist_lin(det_cfg.hidden_size, det_cfg.hidden_size, k_bits, 32, 0x501, None, true);
+                layer.o_proj = make_etwist_lin(det_cfg.hidden_size, det_cfg.hidden_size, k_bits, 32, 0x502, None, true);
                 if let LayerMlp::Dense { gate_proj, up_proj, down_proj } = &mut layer.mlp {
-                    *gate_proj = make_oct15_lin(det_cfg.intermediate_size, det_cfg.hidden_size, k_bits, 32, 0x503, None, true);
-                    *up_proj = make_oct15_lin(det_cfg.intermediate_size, det_cfg.hidden_size, k_bits, 32, 0x504, None, true);
-                    *down_proj = make_oct15_lin(det_cfg.hidden_size, det_cfg.intermediate_size, k_bits, 32, 0x505, None, true);
+                    *gate_proj = make_etwist_lin(det_cfg.intermediate_size, det_cfg.hidden_size, k_bits, 32, 0x503, None, true);
+                    *up_proj = make_etwist_lin(det_cfg.intermediate_size, det_cfg.hidden_size, k_bits, 32, 0x504, None, true);
+                    *down_proj = make_etwist_lin(det_cfg.hidden_size, det_cfg.intermediate_size, k_bits, 32, 0x505, None, true);
                 }
                 let mut kv_cpu = KvCache::new(&det_cfg, 64, KvPrecision::F16);
                 let mut sc_cpu = DecodeScratch::new(&det_cfg, 64);
@@ -3267,7 +3267,7 @@ mod tests {
                     .zip(gpu_det.iter())
                     .filter(|(a, b)| a.to_bits() != b.to_bits())
                     .count();
-                eprintln!("Oct1.5 {label} det_mode=2 CPU vs Metal bit_mismatches={bit_mismatches}");
+                eprintln!("E-Twist {label} det_mode=2 CPU vs Metal bit_mismatches={bit_mismatches}");
                 assert_eq!(bit_mismatches, 0, "{label} det_mode=2 CPU vs Metal mismatch");
             }
         }
@@ -3275,9 +3275,9 @@ mod tests {
 
     #[test]
     #[ignore]
-    fn bench_oct15_c2g_c3g_vs_htwist_local_mac() {
+    fn bench_etwist_e2_e3_vs_htwist_local_mac() {
         use twindragon_core::{
-            pack_oct15_c2g_pair, pack_oct15_c3g_pair, K_BITS_C2G_O15, K_BITS_C3G_O15, K_BITS_F24,
+            pack_etwist_e2_pair, pack_etwist_e3_pair, K_BITS_E2, K_BITS_E3, K_BITS_F24,
             K_BITS_F600,
         };
         use twindragon_kernels::{
@@ -3304,21 +3304,21 @@ mod tests {
                 let mod_n = if k_bits == K_BITS_F24 { 64usize } else { 256usize };
                 let idx: Vec<u8> = (0..r * ch).map(|i| ((i * 17 + 3) % mod_n) as u8).collect();
                 HTwistGroupedDotMatrix::from_polytope_indices(&idx, r, ch, k_bits, gc, &sc, None, 0)
-            } else if k_bits == K_BITS_C2G_O15 || k_bits == K_BITS_C3G_O15 {
+            } else if k_bits == K_BITS_E2 || k_bits == K_BITS_E3 {
                 let n_pairs = r * (ch / 2);
                 let pairs: Vec<u32> = (0..n_pairs)
                     .map(|i| {
                         let h0 = ((i * 17 + 3) % 121) as u8;
                         let h1 = ((i * 31 + 7) % 121) as u8;
                         let d0 = (i & 3) as u8;
-                        if k_bits == K_BITS_C2G_O15 {
-                            pack_oct15_c2g_pair(h0, h1, d0, ((i >> 2) & 3) as u8, ((i >> 4) & 3) as u8)
+                        if k_bits == K_BITS_E2 {
+                            pack_etwist_e2_pair(h0, h1, d0, ((i >> 2) & 3) as u8, ((i >> 4) & 3) as u8)
                         } else {
-                            pack_oct15_c3g_pair(h0, h1, d0, ((i >> 2) & 15) as u8, ((i >> 6) & 15) as u8)
+                            pack_etwist_e3_pair(h0, h1, d0, ((i >> 2) & 15) as u8, ((i >> 6) & 15) as u8)
                         }
                     })
                     .collect();
-                HTwistGroupedDotMatrix::from_oct15_glued_pairs(&pairs, r, ch, k_bits, gc, &sc, None, 0)
+                HTwistGroupedDotMatrix::from_etwist_glued_pairs(&pairs, r, ch, k_bits, gc, &sc, None, 0)
             } else {
                 let syms: Vec<twindragon_core::HTwistSymbol> = (0..r * ch)
                     .map(|i| {
@@ -3335,8 +3335,8 @@ mod tests {
             ("F24 (1.63 bpw)", K_BITS_F24),
             ("F600 (2.13 bpw)", K_BITS_F600),
             ("H2 (2.38 bpw)", 2u8),
-            ("Td-C2g-O15 (2.63)", K_BITS_C2G_O15),
-            ("Td-C3g-O15 (3.13)", K_BITS_C3G_O15),
+            ("Td-e2 (2.63)", K_BITS_E2),
+            ("Td-e3 (3.13)", K_BITS_E3),
             ("H3 (3.38 bpw)", 3u8),
             ("H4 (4.38 bpw)", 4u8),
         ] {
@@ -3412,8 +3412,8 @@ mod tests {
             for (name, k) in [
                 ("F600 (2.13 bpw)", K_BITS_F600),
                 ("H2 (2.38 bpw)", 2u8),
-                ("Td-C2g-O15 (2.63)", K_BITS_C2G_O15),
-                ("Td-C3g-O15 (3.13)", K_BITS_C3G_O15),
+                ("Td-e2 (2.63)", K_BITS_E2),
+                ("Td-e3 (3.13)", K_BITS_E3),
                 ("H3 (3.38 bpw)", 3u8),
                 ("H4 (4.38 bpw)", 4u8),
             ] {
@@ -3484,8 +3484,8 @@ mod tests {
             for (name, k) in [
                 ("moe-f600 (F600)", K_BITS_F600),
                 ("moe-h2 (H2)", 2u8),
-                ("moe-c2g (Td-C2g)", K_BITS_C2G_O15),
-                ("moe-c3g (Td-C3g)", K_BITS_C3G_O15),
+                ("moe-e2 (Td-e2)", K_BITS_E2),
+                ("moe-e3 (Td-e3)", K_BITS_E3),
                 ("moe-h3 (H3)", 3u8),
                 ("moe-h4 (H4)", 4u8),
             ] {
@@ -3532,7 +3532,7 @@ mod tests {
     }
 
     #[test]
-    fn verify_oct15_quant_profile_gguf_and_fspr_roundtrip() {
+    fn verify_etwist_quant_profile_gguf_and_fspr_roundtrip() {
         use crate::engine::{LinearWeight, NestedCpuMode};
         use crate::format::save_fspr;
         use crate::gguf::{load_checkpoint, save_gguf};
@@ -3567,10 +3567,10 @@ mod tests {
         let tmp = std::env::temp_dir();
 
         let cases: [(&str, &RuntimeModel, QuantProfile); 4] = [
-            ("c2g-o15", &bf16_dense, QuantProfile::C2gO15Dot),
-            ("c3g-o15", &bf16_dense, QuantProfile::C3gO15Dot),
-            ("moe-c2g-o15", &bf16_moe, QuantProfile::MoeC2gO15),
-            ("moe-c3g-o15", &bf16_moe, QuantProfile::MoeC3gO15),
+            ("e2", &bf16_dense, QuantProfile::E2Dot),
+            ("e3", &bf16_dense, QuantProfile::E3Dot),
+            ("moe-e2", &bf16_moe, QuantProfile::MoeE2),
+            ("moe-e3", &bf16_moe, QuantProfile::MoeE3),
         ];
         let prompt = [3u32, 17, 42, 7];
         for (name, src, prof) in cases {
@@ -3623,10 +3623,10 @@ mod tests {
             let (pos_ref, _) = model.prefill(&prompt, 0, &mut kv_ref, &mut sc_ref, 2);
             model.step_token(11, pos_ref, &mut kv_ref, &mut sc_ref, true, 2);
 
-            let fspr_path = tmp.join(format!("twindragon_oct15_rt_{name}.fspr"));
-            let gguf_path = tmp.join(format!("twindragon_oct15_rt_{name}.gguf"));
-            save_fspr(&model, &fspr_path).expect("save_fspr oct15");
-            save_gguf(&model, &gguf_path, None, None).expect("save_gguf oct15");
+            let fspr_path = tmp.join(format!("twindragon_etwist_rt_{name}.fspr"));
+            let gguf_path = tmp.join(format!("twindragon_etwist_rt_{name}.gguf"));
+            save_fspr(&model, &fspr_path).expect("save_fspr etwist");
+            save_gguf(&model, &gguf_path, None, None).expect("save_gguf etwist");
 
             for (fmt, path) in [("fspr", &fspr_path), ("gguf", &gguf_path)] {
                 let (loaded, _, _) = load_checkpoint(path, 32)

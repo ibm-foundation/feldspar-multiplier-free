@@ -8,16 +8,16 @@ Benchmark Suite on Modal.com (`feldspar-moe-cache`).
 
 Runs in parallel across Modal containers:
   1. Full end-to-end 100% in-codebook `Qwen/Qwen3-1.7B` (`/cache/hf/qwen3-1.7b`, already cached!)
-     across `td-c0`, `td-c2g`, `td-c3g`, `td-c4g-i8` vs exact BF16 on WikiText-2
+     across `td-d0w`, `td-e2w`, `td-e3w`, `td-e4w` vs exact BF16 on WikiText-2
      (`/cache/wikitext-2-raw/wiki.test.raw`):
        - Exact WikiText-2 NLL / PPL, KL(BF16 || Coded), Top-1 agreement
        - Side-by-side greedy text generation (BF16 vs 100% zero-float in-codebook)
        - Saves reusable `.fsc3` checkpoints to `/cache/fsc3/` for M3 Max NEON benchmarking!
   2. Real `Qwen/Qwen3-30B-A3B` (`/cache/hf/qwen3-30b-a3b` + `/cache/hessians/qwen3-30b-a3b_mixed_128x2048`)
-     layer & expert `Fspec3` profile ladder (`Td-C0`..`Td-C4g-I8`, 4-state DP E8-glue Block-4 LDLQ).
+     layer & expert `Fspec3` profile ladder (`Td-d0w`..`Td-e4w`, 4-state DP E8-glue Block-4 LDLQ).
 
 Usage:
-  uvx modal run scripts/modal_coded_qwen_bench.py --profiles td-c0,td-c2g,td-c3g,td-c4g-i8
+  uvx modal run scripts/modal_coded_qwen_bench.py --profiles td-d0w,td-e2w,td-e3w,td-e4w
 """
 
 from __future__ import annotations
@@ -165,7 +165,7 @@ def run_qwen3_1_7b_profile(
 
 @app.local_entrypoint()
 def main(
-    profiles: str = "td-c0,td-c2g,td-c3g,td-c4g-i8",
+    profiles: str = "td-d0w,td-e2w,td-e3w,td-e4w",
     use_gptq: bool = True,
     terms: int = 3,
     kv_tail: int = 2,
@@ -182,8 +182,8 @@ def main(
         run_qwen3_1_7b_profile.spawn(
             profile=p,
             use_gptq=use_gptq,
-            terms=(2 if p == "td-c0" else (4 if "c4" in p else terms)),
-            kv_tail=(0 if p == "td-c0" else kv_tail),
+            terms=(2 if p == "td-d0w" else (4 if "c4" in p else terms)),
+            kv_tail=(0 if p == "td-d0w" else kv_tail),
             calib_tokens=calib_tokens,
             eval_tokens=eval_tokens,
             gen_tokens=gen_tokens,

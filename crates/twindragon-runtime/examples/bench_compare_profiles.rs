@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Head-to-head comparison of Existing Twindragon `H-Twist` profiles (`H2`, `H3`, `H4`)
-//! vs Imported Feldspar `Fspec3` profiles (`Td-C0`, `Td-C1g`, `Td-C2g`, `Td-C3g`, `Td-C4g-I8`)
+//! vs Imported Feldspar `Fspec3` profiles (`Td-d0w`, `Td-e1w`, `Td-e2w`, `Td-e3w`, `Td-e4w`)
 //! on real `Inkling-2-Mini` and `Qwen4-35B-A3B` weights (Apple M3 Max, 10T).
 
 use std::path::Path;
@@ -252,7 +252,7 @@ fn compare_matrix(label: &str, w_f32: &[f32], rows: usize, cols: usize, threads:
             );
         }
     }
-    println!("  (Note: Fspec3 0-mul NEON column shows '1-term / k-term' GMAC/s; k = 2 for C0, 3 for C1g..C3g, 4 for C4g-I8)");
+    println!("  (Note: Fspec3 0-mul NEON column shows '1-term / k-term' GMAC/s; k = 2 for d0w, 3 for e1w..e3w, 4 for e4w)");
 }
 
 fn main() -> Result<(), String> {

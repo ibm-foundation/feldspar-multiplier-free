@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-H100 GPU-Accelerated `Oct1.5 (120h)` 4-State DP E8-Glue Block-4 LDLQ (`G128 + RHT64`)
+H100 GPU-Accelerated `E-Twist (120h)` 4-State DP E8-Glue Block-4 LDLQ (`G128 + RHT64`)
 Head-to-Head Benchmark vs Existing Twindragon `H2/H3/H4-Twist` on Modal (`feldspar-moe-cache`).
 
 Supports:
@@ -12,16 +12,16 @@ Supports:
       2. Quantizes & evaluates WikiText-2 full test PPL + KL(BF16||Q) + Top-1 across:
          - BF16 baseline
          - Existing Twindragon `H2-Twist` (2.38), `H3-Twist` (3.38), `H4-Twist` (4.38) [G128+RHT64+LDLQ]
-         - New zero-redundancy `Td-C0-O15` (1.88), `Td-C2g-O15` (2.62), `Td-C3g-O15` (3.12), `Td-C4g-O15` (3.62)
+         - New zero-redundancy `Td-d0` (1.88), `Td-e2` (2.62), `Td-e3` (3.12), `Td-e4` (3.62)
            [G128+RHT64 + 4-state DP E8-glue Block-4 LDLQ]
-      3. Exports `Td-C3g-O15` & `Td-C4g-O15` directly to `.fsc3` v4 and verifies 100% zero-float
+      3. Exports `Td-e3` & `Td-e4` directly to `.fsc3` v4 and verifies 100% zero-float
          end-to-end Rust `twindragon-runtime coded-bench` (WikiText-2 PPL + coherent greedy generation)!
   - `qwen3-30b-a3b` (`/cache/hf/qwen3-30b-a3b` + cached `/cache/hessians/qwen3-30b-a3b_mixed_128x2048`):
       Runs the exact same H100 GPU head-to-head across all 48 layers (attention + 128 experts/layer)!
 
 Usage:
-  uvx modal run scripts/modal_coded_oct15_h100.py --model qwen3-1.7b
-  uvx modal run scripts/modal_coded_oct15_h100.py --model qwen3-30b-a3b
+  uvx modal run scripts/modal_coded_etwist_h100.py --model qwen3-1.7b
+  uvx modal run scripts/modal_coded_etwist_h100.py --model qwen3-30b-a3b
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from typing import Dict, List, Optional, Tuple
 
 import modal
 
-APP_NAME = "twindragon-coded-oct15-h100"
+APP_NAME = "twindragon-coded-etwist-h100"
 VOLUME_NAME = "feldspar-moe-cache"
 CACHE_DIR = "/cache"
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -86,7 +86,7 @@ vol = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 
 
 # ============================================================================
-# Exact Hurwitz / Oct1.5 Codebook + `.fsc3` v4 Writer (bit-exact with Rust!)
+# Exact Hurwitz / E-Twist Codebook + `.fsc3` v4 Writer (bit-exact with Rust!)
 # ============================================================================
 
 def _build_units_24_and_digits():
@@ -120,9 +120,9 @@ def _mul_beta_pow(q, p):
     return q
 
 
-def build_oct15_codebook_gpu(tail_len: int, glued: bool, device):
+def build_etwist_codebook_gpu(tail_len: int, glued: bool, device):
     """
-    Build deduplicated `Oct1.5 (120h)` codebook on GPU (`o <= 1 || (o == 2 && twist == 0)`),
+    Build deduplicated `E-Twist (120h)` codebook on GPU (`o <= 1 || (o == 2 && twist == 0)`),
     preserving canonical Rust `d_0 == 0` / lowest-octave ordering.
 
     Returns:
@@ -149,7 +149,7 @@ def build_oct15_codebook_gpu(tail_len: int, glued: bool, device):
     for octave in range(3):
         for twist in range(2):
             if octave == 2 and twist == 1:
-                continue  # Oct1.5: 120 heads (o <= 1 or (o == 2 && t == 0))
+                continue  # E-Twist: 120 heads (o <= 1 or (o == 2 && t == 0))
             for unit in range(24):
                 lead = _mul_beta_pow(units[unit], twist + tail_len)
                 if tail_len == 0:
@@ -298,7 +298,7 @@ def _write_coded_linear_v4(f, rows: int, chunks: int, group_chunks: int, tail_le
 
 
 # ============================================================================
-# GPU-Vectorized `Oct1.5` 4-State DP E8-Glue Block-4 LDLQ (`G128 + RHT64`)
+# GPU-Vectorized `E-Twist` 4-State DP E8-Glue Block-4 LDLQ (`G128 + RHT64`)
 # ============================================================================
 
 def _rht64_signs_torch(cols: int, device):
@@ -342,7 +342,7 @@ def _transform_hessian_rht64_torch(h: "torch.Tensor", signs: "torch.Tensor", h64
     return hb.reshape(k, k).to(torch.float64)
 
 
-def prepare_oct15_ld_gpu(hessian: "torch.Tensor", use_rht64: bool, damp_ratio: float = 0.05):
+def prepare_etwist_ld_gpu(hessian: "torch.Tensor", use_rht64: bool, damp_ratio: float = 0.05):
     """Factorize `R H R^T = L D L^T` once on GPU and also return `(l_blk, d_blk, h_rot, h_reg)`."""
     import torch
     sys.path.insert(0, "/workspace/twindragon/python")
@@ -366,7 +366,7 @@ def prepare_oct15_ld_gpu(hessian: "torch.Tensor", use_rht64: bool, damp_ratio: f
     return l_blk[0].to(torch.float32), d_blk[0].to(torch.float32), h_sym, h_reg
 
 
-def _solve_gxg_h_scales_oct15_gpu(
+def _solve_gxg_h_scales_etwist_gpu(
     w_target: "torch.Tensor",   # [R, C]
     q_int: "torch.Tensor",      # [R, C]
     h_reg: "torch.Tensor",      # [C, C]
@@ -399,7 +399,7 @@ def _solve_gxg_h_scales_oct15_gpu(
     return torch.where(ok, torch.clamp(s_raw, min=1e-7), fallback_scales)
 
 
-def _flow_oct15_null_gauge_gpu(
+def _flow_etwist_null_gauge_gpu(
     w_rot: "torch.Tensor",        # [R, C]
     h_sym: "torch.Tensor",        # [C, C]
     scales_init: "torch.Tensor",  # [R, G]
@@ -413,7 +413,7 @@ def _flow_oct15_null_gauge_gpu(
     max_norm_ratio: float = 1.6,
 ) -> "torch.Tensor":
     """
-    Null-Space Fiber Gauge Descent for `Oct1.5` codebooks:
+    Null-Space Fiber Gauge Descent for `E-Twist` codebooks:
     Flows `z` along `P_N(μ) = μ (H_rot + μ I)^{-1}` toward soft codebook vertices `q_soft(z)`
     while keeping `z H_rot ≈ w_rot H_rot` invariant!
     """
@@ -463,7 +463,7 @@ def _flow_oct15_null_gauge_gpu(
     return z
 
 
-def _cd_oct15_glued_gpu(
+def _cd_etwist_glued_gpu(
     w_target: "torch.Tensor",   # [R, C]
     wq_all: "torch.Tensor",     # [R, chunks, 4] (modified in-place)
     scales: "torch.Tensor",     # [R, G]
@@ -489,7 +489,7 @@ def _cd_oct15_glued_gpu(
 
     q_int = wq_all.reshape(rows, cols)
     # Exact GxG coupled H-scale solve first (monotonic guard vs current scales)
-    s_gxg = _solve_gxg_h_scales_oct15_gpu(w_target, q_int, h_reg, group_size, scales)
+    s_gxg = _solve_gxg_h_scales_etwist_gpu(w_target, q_int, h_reg, group_size, scales)
     wh_cur = q_int * scales.repeat_interleave(group_size, dim=-1)
     wh_gxg = q_int * s_gxg.repeat_interleave(group_size, dim=-1)
     keep = _row_loss(wh_gxg) < _row_loss(wh_cur)
@@ -592,7 +592,7 @@ def _cd_oct15_glued_gpu(
 
         # Monotonic GxG H-scale re-solve after each CD sweep
         q_int = wq_all.reshape(rows, cols)
-        new_sc = _solve_gxg_h_scales_oct15_gpu(w_target, q_int, h_reg, group_size, scales)
+        new_sc = _solve_gxg_h_scales_etwist_gpu(w_target, q_int, h_reg, group_size, scales)
         new_wh = q_int * new_sc.repeat_interleave(group_size, dim=-1)
         keep = _row_loss(new_wh) < _row_loss(w_hat)
         scales = torch.where(keep.unsqueeze(-1), new_sc, scales)
@@ -629,7 +629,7 @@ def _nearest_euclid_gpu(t: "torch.Tensor", c_vecs: "torch.Tensor", c_sq: "torch.
     return idx, c_vecs[idx], min_val + t_term
 
 
-def quantize_fspec3_oct15_gpu(
+def quantize_fspec3_etwist_gpu(
     w_bf16: "torch.Tensor",
     hessian: Optional["torch.Tensor"],
     tail_len: int,
@@ -646,7 +646,7 @@ def quantize_fspec3_oct15_gpu(
     cd_sweeps: int = 1,
 ):
     """
-    GPU-vectorized `Oct1.5 (120h)` quantization with `G128 + RHT64` + 4-state DP E8-glue Block-4 LDLQ!
+    GPU-vectorized `E-Twist (120h)` quantization with `G128 + RHT64` + 4-state DP E8-glue Block-4 LDLQ!
     Returns `(w_hat_orig_space [R, C] float32, group_scales [R, G] float32, meta_opt [R, chunks, 8] uint8)`.
     """
     import numpy as np
@@ -670,7 +670,7 @@ def quantize_fspec3_oct15_gpu(
     else:
         w_rot = w
     if prepared_ld is None and hessian is not None:
-        prepared_ld = prepare_oct15_ld_gpu(hessian, use_rht64=use_rht64, damp_ratio=damp_ratio)
+        prepared_ld = prepare_etwist_ld_gpu(hessian, use_rht64=use_rht64, damp_ratio=damp_ratio)
 
     # 1. Calibrate per-(row, group) continuous scales on GPU (coarse pow2 sweep + coordinate descent)
     wg = w_rot.view(rows, num_groups, group_size)
@@ -838,15 +838,15 @@ def quantize_fspec3_oct15_gpu(
             q_out = wq_a * sc_c.unsqueeze(-1)
         else:
             # Stage 1: exact GxG H-scales + strictly monotonic 8D E8-glue CD on Candidate A
-            wq_a, sc_a, wh_a, loss_a = _cd_oct15_glued_gpu(
+            wq_a, sc_a, wh_a, loss_a = _cd_etwist_glued_gpu(
                 w_rot, wq_a, sc_a, h_reg, b_vecs, glued, group_size, cd_sweeps=cd_sweeps
             )
             # Stage 2: Null-Space Fiber Gauge Descent -> LDLQ on fiber-shifted seed z -> GxG + CD against TRUE w_rot!
-            z_seed = _flow_oct15_null_gauge_gpu(
+            z_seed = _flow_etwist_null_gauge_gpu(
                 w_rot, h_sym, scales, b_vecs[0], group_size, steps=gauge_steps
             )
             wq_b, sc_b, _ = _run_ldlq_pass(z_seed, scales, want_meta=False)
-            wq_b, sc_b, wh_b, loss_b = _cd_oct15_glued_gpu(
+            wq_b, sc_b, wh_b, loss_b = _cd_etwist_glued_gpu(
                 w_rot, wq_b, sc_b, h_reg, b_vecs, glued, group_size, cd_sweeps=cd_sweeps
             )
             # Per-row strictly monotonic best of Candidate A vs Candidate B in exact e^T H_reg e!
@@ -926,8 +926,8 @@ def quantize_fspec3_oct15_gpu(
     timeout=3600,
 )
 def run_qwen3_1_7b_h100(
-    profiles: str = "h2,h3,h4,c0-o15,c2g-o15,c3g-o15,c4g-o15",
-    export_fsc3: str = "c3g-o15,c4g-o15",
+    profiles: str = "h2,h3,h4,d0,e2,e3,e4",
+    export_fsc3: str = "e3,e4",
     use_gauge: bool = False,
     gauge_steps: int = 40,
     cd_sweeps: int = 1,
@@ -1074,11 +1074,11 @@ def run_qwen3_1_7b_h100(
         tq = time.time()
         is_htwist = prof in ("h2", "h3", "h4")
         oct_spec = {
-            "c0-o15": (0, False, 1.88, 1.85),
-            "c1g-o15": (1, True, 2.12, 2.10),
-            "c2g-o15": (2, True, 2.62, 2.54),
-            "c3g-o15": (3, True, 3.12, 3.05),
-            "c4g-o15": (4, True, 3.62, 3.54),
+            "d0": (0, False, 1.88, 1.85),
+            "e1": (1, True, 2.12, 2.10),
+            "e2": (2, True, 2.62, 2.54),
+            "e3": (3, True, 3.12, 3.05),
+            "e4": (4, True, 3.62, 3.54),
         }
         want_export = (not is_htwist) and (prof in export_set)
         exported_layers = [] if want_export else None
@@ -1086,7 +1086,7 @@ def run_qwen3_1_7b_h100(
         if not is_htwist:
             t_len, glued, f_bpw, e_bpw = oct_spec[prof]
             if (t_len, glued) not in cb_cache:
-                cb_cache[(t_len, glued)] = build_oct15_codebook_gpu(t_len, glued, device)
+                cb_cache[(t_len, glued)] = build_etwist_codebook_gpu(t_len, glued, device)
             cb_gpu = cb_cache[(t_len, glued)]
         else:
             k_bits = int(prof[1])
@@ -1156,7 +1156,7 @@ def run_qwen3_1_7b_h100(
                             hm, rht_block_size=64, rht_seed=0xF31D0003, damp_ratio=0.05, compute_dtype=torch.float32
                         )
                     else:
-                        prep_cache[hk] = prepare_oct15_ld_gpu(
+                        prep_cache[hk] = prepare_etwist_ld_gpu(
                             hm, use_rht64=True, damp_ratio=0.05
                         )
                 projs = [
@@ -1184,7 +1184,7 @@ def run_qwen3_1_7b_h100(
                         )
                         w_hat = torch.as_tensor(res.w_dequant, device=device, dtype=torch.float32)
                     else:
-                        w_hat, sc_rg, meta_rc = quantize_fspec3_oct15_gpu(
+                        w_hat, sc_rg, meta_rc = quantize_fspec3_etwist_gpu(
                             w_orig,
                             None,
                             tail_len=t_len,
@@ -1226,14 +1226,14 @@ def run_qwen3_1_7b_h100(
 
         rust_out = ""
         if want_export:
-            # Quantize tied embed_tokens / lm_head with Oct1.5 RowFloat RTN (matches `.fsc3` v4 tied format!)
+            # Quantize tied embed_tokens / lm_head with E-Twist RowFloat RTN (matches `.fsc3` v4 tied format!)
             print(f"  Exporting {prof} to .fsc3 v4 + verifying 100% zero-float Rust coded-bench...", flush=True)
             emb_w = orig_sd["model.embed_tokens.weight"].to(device)
-            # Use C4g-O15 (3.5 bpw) for tied embeddings/lm_head if prof is C3g/C4g, or prof itself
+            # Use E4-Twist (3.5 bpw) for tied embeddings/lm_head if prof is e3/e4, or prof itself
             emb_t, emb_g = (4, True) if t_len >= 3 else (t_len, glued)
             if (emb_t, emb_g) not in cb_cache:
-                cb_cache[(emb_t, emb_g)] = build_oct15_codebook_gpu(emb_t, emb_g, device)
-            _, emb_sc, emb_meta = quantize_fspec3_oct15_gpu(
+                cb_cache[(emb_t, emb_g)] = build_etwist_codebook_gpu(emb_t, emb_g, device)
+            _, emb_sc, emb_meta = quantize_fspec3_etwist_gpu(
                 emb_w, None, tail_len=emb_t, glued=emb_g, group_size=emb_w.shape[1],
                 use_rht64=False, codebook_gpu=cb_cache[(emb_t, emb_g)], scale_iters=2, return_meta=True
             )
@@ -1329,7 +1329,7 @@ def _nearest_metric4_batch_gpu(t: "torch.Tensor", d4: "torch.Tensor", c_vecs: "t
     return c_vecs[idx], min_val + t_term
 
 
-def quantize_fspec3_oct15_batch_gpu(
+def quantize_fspec3_etwist_batch_gpu(
     w_bf16: "torch.Tensor",
     hessians: "torch.Tensor",
     tail_len: int,
@@ -1341,7 +1341,7 @@ def quantize_fspec3_oct15_batch_gpu(
     scale_iters: int = 2,
 ):
     """
-    Batched GPU `Oct1.5 (120h)` `G128 + RHT64` + 4-state E8-glue Block-4 LDLQ for `[B, R, C]` MoE experts!
+    Batched GPU `E-Twist (120h)` `G128 + RHT64` + 4-state E8-glue Block-4 LDLQ for `[B, R, C]` MoE experts!
     """
     import torch
     sys.path.insert(0, "/workspace/twindragon/python")
@@ -1522,7 +1522,7 @@ def quantize_fspec3_oct15_batch_gpu(
     timeout=3600,
 )
 def run_qwen3_30b_h100(
-    profiles: str = "h2,h3,c2g-o15,c3g-o15,c4g-o15",
+    profiles: str = "h2,h3,e2,e3,e4",
     eval_chunks: int = 32,
     eval_seqlen: int = 2048,
 ) -> dict:
@@ -1582,10 +1582,10 @@ def run_qwen3_30b_h100(
 
     prof_list = [p.strip().lower() for p in profiles.split(",") if p.strip()]
     oct_spec = {
-        "c0-o15": (0, False, 1.88, 1.85),
-        "c2g-o15": (2, True, 2.62, 2.54),
-        "c3g-o15": (3, True, 3.12, 3.05),
-        "c4g-o15": (4, True, 3.62, 3.54),
+        "d0": (0, False, 1.88, 1.85),
+        "e2": (2, True, 2.62, 2.54),
+        "e3": (3, True, 3.12, 3.05),
+        "e4": (4, True, 3.62, 3.54),
     }
     cb_cache = {}
     results = []
@@ -1602,7 +1602,7 @@ def run_qwen3_30b_h100(
         if not is_htwist:
             t_len, glued, f_bpw, e_bpw = oct_spec[prof]
             if (t_len, glued) not in cb_cache:
-                cb_cache[(t_len, glued)] = build_oct15_codebook_gpu(t_len, glued, device)
+                cb_cache[(t_len, glued)] = build_etwist_codebook_gpu(t_len, glued, device)
             cb_gpu = cb_cache[(t_len, glued)]
         else:
             k_bits = int(prof[1])
@@ -1638,15 +1638,15 @@ def run_qwen3_30b_h100(
                         mod.weight.data.copy_(torch.as_tensor(res.w_dequant, dtype=torch.bfloat16).cpu())
                     del ph_a, ph_o
                 else:
-                    ld_a = prepare_oct15_ld_gpu(h_attn, use_rht64=True, damp_ratio=0.05)
-                    ld_o = prepare_oct15_ld_gpu(h_o, use_rht64=True, damp_ratio=0.05)
+                    ld_a = prepare_etwist_ld_gpu(h_attn, use_rht64=True, damp_ratio=0.05)
+                    ld_o = prepare_etwist_ld_gpu(h_o, use_rht64=True, damp_ratio=0.05)
                     for mod, ld in [
                         (layer.self_attn.q_proj, ld_a),
                         (layer.self_attn.k_proj, ld_a),
                         (layer.self_attn.v_proj, ld_a),
                         (layer.self_attn.o_proj, ld_o),
                     ]:
-                        wh, _, _ = quantize_fspec3_oct15_gpu(mod.weight.data.to(device), None, tail_len=t_len, glued=glued, group_size=128, use_rht64=True, codebook_gpu=cb_gpu, damp_ratio=0.05, scale_iters=2, return_meta=False, prepared_ld=ld)
+                        wh, _, _ = quantize_fspec3_etwist_gpu(mod.weight.data.to(device), None, tail_len=t_len, glued=glued, group_size=128, use_rht64=True, codebook_gpu=cb_gpu, damp_ratio=0.05, scale_iters=2, return_meta=False, prepared_ld=ld)
                         mod.weight.data.copy_(wh.to(torch.bfloat16).cpu())
                     del ld_a, ld_o
 
@@ -1684,8 +1684,8 @@ def run_qwen3_30b_h100(
                         q_dn_b = torch.stack([torch.as_tensor(r.w_dequant, dtype=torch.bfloat16) for r in res_dn], dim=0)
                         del prep_dn, res_dn
                     else:
-                        q_gu_b = quantize_fspec3_oct15_batch_gpu(w_gu_b, h_gu_b, tail_len=t_len, glued=glued, group_size=128, use_rht64=True, codebook_gpu=cb_gpu, damp_ratio=0.05, scale_iters=2).to(torch.bfloat16).cpu()
-                        q_dn_b = quantize_fspec3_oct15_batch_gpu(w_dn_b, h_dn_b, tail_len=t_len, glued=glued, group_size=128, use_rht64=True, codebook_gpu=cb_gpu, damp_ratio=0.05, scale_iters=2).to(torch.bfloat16).cpu()
+                        q_gu_b = quantize_fspec3_etwist_batch_gpu(w_gu_b, h_gu_b, tail_len=t_len, glued=glued, group_size=128, use_rht64=True, codebook_gpu=cb_gpu, damp_ratio=0.05, scale_iters=2).to(torch.bfloat16).cpu()
+                        q_dn_b = quantize_fspec3_etwist_batch_gpu(w_dn_b, h_dn_b, tail_len=t_len, glued=glued, group_size=128, use_rht64=True, codebook_gpu=cb_gpu, damp_ratio=0.05, scale_iters=2).to(torch.bfloat16).cpu()
 
                     if is_fused:
                         experts.gate_up_proj.data[e0:e1].copy_(q_gu_b)
@@ -1723,7 +1723,7 @@ def main(
     cd_sweeps: int = 1,
 ):
     if model == "qwen3-1.7b":
-        profs = [p.strip() for p in (profiles or "h2,h3,h4,c0-o15,c2g-o15,c3g-o15,c4g-o15").split(",") if p.strip()]
+        profs = [p.strip() for p in (profiles or "h2,h3,h4,d0,e2,e3,e4").split(",") if p.strip()]
         exp_str = export if export != "none" else ""
         print(f"Spawning {len(profs)} parallel H100 containers for Qwen3-1.7B (gauge={gauge}, steps={gauge_steps}, cd={cd_sweeps}): {profs}", flush=True)
         handles = [
@@ -1743,7 +1743,7 @@ def main(
             "results": [r for item in all_res for r in item["results"]],
         }
     elif model == "qwen3-30b-a3b":
-        profs = [p.strip() for p in (profiles or "h2,h3,c2g-o15,c3g-o15,c4g-o15").split(",") if p.strip()]
+        profs = [p.strip() for p in (profiles or "h2,h3,e2,e3,e4").split(",") if p.strip()]
         print(f"Spawning {len(profs)} parallel H100 containers for Qwen3-30B-A3B: {profs}", flush=True)
         handles = [run_qwen3_30b_h100.spawn(profiles=p) for p in profs]
         all_res = [h.get() for h in handles]

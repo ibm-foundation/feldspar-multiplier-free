@@ -17,9 +17,9 @@
 use crate::json::parse_json;
 use crate::safetensors::{bf16_to_f32, f32_to_bf16, SafetensorsReader};
 use twindragon_core::{
-    pack_oct15_c2g_pair, pack_oct15_c2g_symbols, pack_oct15_c3g_pair, pack_oct15_c3g_symbols,
+    pack_etwist_e2_pair, pack_etwist_e2_symbols, pack_etwist_e3_pair, pack_etwist_e3_symbols,
     generate_rht_signs, generate_rht_signs_from_mask64, Fspec3Profile, HTwistSymbol, F24_LUT, F600_LUT,
-    K_BITS_C2G_O15, K_BITS_C3G_O15, K_BITS_F24, K_BITS_F600, TD_RHT64_SIGN_MASK,
+    K_BITS_E2, K_BITS_E3, K_BITS_F24, K_BITS_F600, TD_RHT64_SIGN_MASK,
 };
 use twindragon_kernels::q4k_baseline::{f16_to_f32, f32_to_f16};
 use twindragon_kernels::{
@@ -1067,14 +1067,14 @@ pub enum QuantProfile {
     MoeTd24,
     /// MoE Twindragon-600 (Attention/Shared/Head at H5-Twist, routed experts at `2.125 bpw`).
     MoeTd600,
-    /// Dense Feldspar `Td-C2g-O15` (`2.625 bpw` body, `80 B/256w`, E8-glued Oct1.5 T=2, H5 lm_head).
-    C2gO15Dot,
-    /// Dense Feldspar `Td-C3g-O15` (`3.125 bpw` body, `96 B/256w`, E8-glued Oct1.5 T=3, H5 lm_head).
-    C3gO15Dot,
-    /// MoE Feldspar `Td-C2g-O15` (Attention/Shared/Head at H5-Twist, routed experts at `Td-C2g-O15` `2.625 bpw`).
-    MoeC2gO15,
-    /// MoE Feldspar `Td-C3g-O15` (Attention/Shared/Head at H5-Twist, routed experts at `Td-C3g-O15` `3.125 bpw`).
-    MoeC3gO15,
+    /// Dense Feldspar `Td-e2` (`2.625 bpw` body, `80 B/256w`, E-Twist T=2, H5 lm_head).
+    E2Dot,
+    /// Dense Feldspar `Td-e3` (`3.125 bpw` body, `96 B/256w`, E-Twist T=3, H5 lm_head).
+    E3Dot,
+    /// MoE Feldspar `Td-e2` (Attention/Shared/Head at H5-Twist, routed experts at `Td-e2` `2.625 bpw`).
+    MoeE2,
+    /// MoE Feldspar `Td-e3` (Attention/Shared/Head at H5-Twist, routed experts at `Td-e3` `3.125 bpw`).
+    MoeE3,
 }
 
 impl QuantProfile {
@@ -1123,12 +1123,12 @@ impl QuantProfile {
             "td600" | "f600" => Ok(Self::Td600),
             "moe-td24" | "moe-f24" => Ok(Self::MoeTd24),
             "moe-td600" | "moe-f600" => Ok(Self::MoeTd600),
-            "c2g-o15" => Ok(Self::C2gO15Dot),
-            "c3g-o15" => Ok(Self::C3gO15Dot),
-            "moe-c2g-o15" => Ok(Self::MoeC2gO15),
-            "moe-c3g-o15" => Ok(Self::MoeC3gO15),
+            "e2" | "c2g-o15" => Ok(Self::E2Dot),
+            "e3" | "c3g-o15" => Ok(Self::E3Dot),
+            "moe-e2" | "moe-c2g-o15" => Ok(Self::MoeE2),
+            "moe-e3" | "moe-c3g-o15" => Ok(Self::MoeE3),
             other => Err(format!(
-                "unknown profile '{other}' (expected: bf16, q4km, h4-dot, h4-dot-a8, h4-dot-m, h45-dot, h45p-dot, h5-dot, h4-nested, h3-dot, h23-dot, h2-dot, h1-dot, td24, td600, moe-td24, moe-td600, moe-h2, moe-h12, moe-h1, c2g-o15, c3g-o15, moe-c2g-o15, moe-c3g-o15, moe-h4, moe-h4-nested, moe-h34, moe-h3, moe-h3-g32, moe-h23, moe-h34-a4, moe-h23-a4, h4-0mul, h4-0mul-a8, h3-0mul, h2-0mul)"
+                "unknown profile '{other}' (expected: bf16, q4km, h4-dot, h4-dot-a8, h4-dot-m, h45-dot, h45p-dot, h5-dot, h4-nested, h3-dot, h23-dot, h2-dot, h1-dot, td24, td600, moe-td24, moe-td600, moe-h2, moe-h12, moe-h1, e2, e3, moe-e2, moe-e3, moe-h4, moe-h4-nested, moe-h34, moe-h3, moe-h3-g32, moe-h23, moe-h34-a4, moe-h23-a4, h4-0mul, h4-0mul-a8, h3-0mul, h2-0mul)"
             )),
         }
     }
@@ -1169,10 +1169,10 @@ impl QuantProfile {
             Self::Td600 => "Twindragon-600 (2.125b)",
             Self::MoeTd24 => "Twindragon MoE Twindragon-24 (1.625b experts)",
             Self::MoeTd600 => "Twindragon MoE Twindragon-600 (2.125b experts)",
-            Self::C2gO15Dot => "Twindragon Td-C2g-O15 (Oct1.5, 2.625b)",
-            Self::C3gO15Dot => "Twindragon Td-C3g-O15 (Oct1.5, 3.125b)",
-            Self::MoeC2gO15 => "Twindragon MoE Td-C2g-O15 (2.625b experts)",
-            Self::MoeC3gO15 => "Twindragon MoE Td-C3g-O15 (3.125b experts)",
+            Self::E2Dot => "Twindragon Td-e2 (E-Twist, 2.625b)",
+            Self::E3Dot => "Twindragon Td-e3 (E-Twist, 3.125b)",
+            Self::MoeE2 => "Twindragon MoE Td-e2 (2.625b experts)",
+            Self::MoeE3 => "Twindragon MoE Td-e3 (3.125b experts)",
         }
     }
 }
@@ -2767,7 +2767,7 @@ impl RuntimeModel {
         }
     }
 
-    fn quantize_bf16_oct15_impl(
+    fn quantize_bf16_etwist_impl(
         w: &LinearWeight,
         k_bits: u8,
         qmax: i32,
@@ -2780,20 +2780,20 @@ impl RuntimeModel {
         let rows = w.rows();
         let cols = w.cols();
         if cols % 256 != 0 {
-            let fallback_k = if k_bits == K_BITS_C2G_O15 { 2 } else { 3 };
+            let fallback_k = if k_bits == K_BITS_E2 { 2 } else { 3 };
             return Self::quantize_bf16_htwist_impl(
                 w, fallback_k, true, qmax, 128, seed, allow_rht, canonical_rht64, None, num_threads, use_pow2,
             );
         }
         let w_f64: Vec<f64> = match w {
             LinearWeight::Bf16 { data, .. } => data.iter().map(|&b| bf16_to_f32(b) as f64).collect(),
-            _ => panic!("quantize_bf16_oct15 requires Bf16 source weight"),
+            _ => panic!("quantize_bf16_etwist requires Bf16 source weight"),
         };
         let rht_bs = if allow_rht && cols % 64 == 0 { 64 } else { 0 };
-        let fprofile = if k_bits == K_BITS_C2G_O15 {
-            Fspec3Profile::C2gOct15
+        let fprofile = if k_bits == K_BITS_E2 {
+            Fspec3Profile::E2
         } else {
-            Fspec3Profile::C3gOct15
+            Fspec3Profile::E3
         };
         let mut cfg = Fspec3PtqConfig::new(fprofile);
         cfg.scale_mode = if use_pow2 {
@@ -2818,10 +2818,10 @@ impl RuntimeModel {
         for r in 0..rows {
             let row_syms = &layer.symbols[r * chunks..(r + 1) * chunks];
             for p in 0..pairs_per_row {
-                let packed = if k_bits == K_BITS_C2G_O15 {
-                    pack_oct15_c2g_symbols(row_syms[2 * p], row_syms[2 * p + 1])
+                let packed = if k_bits == K_BITS_E2 {
+                    pack_etwist_e2_symbols(row_syms[2 * p], row_syms[2 * p + 1])
                 } else {
-                    pack_oct15_c3g_symbols(row_syms[2 * p], row_syms[2 * p + 1])
+                    pack_etwist_e3_symbols(row_syms[2 * p], row_syms[2 * p + 1])
                 };
                 pairs.push(packed);
             }
@@ -2836,7 +2836,7 @@ impl RuntimeModel {
                 .collect()
         };
         LinearWeight::HTwistDot {
-            mat: HTwistGroupedDotMatrix::from_oct15_glued_pairs(
+            mat: HTwistGroupedDotMatrix::from_etwist_glued_pairs(
                 &pairs,
                 rows,
                 chunks,
@@ -3113,21 +3113,21 @@ impl RuntimeModel {
             QuantProfile::MoeTd600 => {
                 if is_expert_gu || is_expert_down { (K_BITS_F600, true, 63, 128) } else { (5, true, 63, 128) }
             }
-            QuantProfile::C2gO15Dot => (K_BITS_C2G_O15, true, 63, 128),
-            QuantProfile::C3gO15Dot => (K_BITS_C3G_O15, true, 63, 128),
-            QuantProfile::MoeC2gO15 => {
-                if is_expert_gu || is_expert_down { (K_BITS_C2G_O15, true, 63, 128) } else { (5, true, 63, 128) }
+            QuantProfile::E2Dot => (K_BITS_E2, true, 63, 128),
+            QuantProfile::E3Dot => (K_BITS_E3, true, 63, 128),
+            QuantProfile::MoeE2 => {
+                if is_expert_gu || is_expert_down { (K_BITS_E2, true, 63, 128) } else { (5, true, 63, 128) }
             }
-            QuantProfile::MoeC3gO15 => {
-                if is_expert_gu || is_expert_down { (K_BITS_C3G_O15, true, 63, 128) } else { (5, true, 63, 128) }
+            QuantProfile::MoeE3 => {
+                if is_expert_gu || is_expert_down { (K_BITS_E3, true, 63, 128) } else { (5, true, 63, 128) }
             }
             QuantProfile::Bf16 | QuantProfile::Q4KM => unreachable!(),
         };
         if k_bits == K_BITS_F24 || k_bits == K_BITS_F600 {
             return Self::quantize_bf16_polytope_impl(w, k_bits, qmax, seed, canonical_rht64, imatrix, num_threads);
         }
-        if k_bits == K_BITS_C2G_O15 || k_bits == K_BITS_C3G_O15 {
-            return Self::quantize_bf16_oct15_impl(
+        if k_bits == K_BITS_E2 || k_bits == K_BITS_E3 {
+            return Self::quantize_bf16_etwist_impl(
                 w,
                 k_bits,
                 qmax,
@@ -3559,8 +3559,8 @@ impl RuntimeModel {
             | QuantProfile::MoeH23A4
             | QuantProfile::MoeTd24
             | QuantProfile::MoeTd600
-            | QuantProfile::MoeC2gO15
-            | QuantProfile::MoeC3gO15 => Self::quantize_bf16_linear_impl(
+            | QuantProfile::MoeE2
+            | QuantProfile::MoeE3 => Self::quantize_bf16_linear_impl(
                 lm_head, profile, true, false, false, 0, allow_rht, canonical_rht64, imatrix, num_threads, use_pow2,
             ),
             QuantProfile::H3Dot
@@ -3571,8 +3571,8 @@ impl RuntimeModel {
             | QuantProfile::H1Dot
             | QuantProfile::Td24
             | QuantProfile::Td600
-            | QuantProfile::C2gO15Dot
-            | QuantProfile::C3gO15Dot => Self::quantize_bf16_htwist_impl(
+            | QuantProfile::E2Dot
+            | QuantProfile::E3Dot => Self::quantize_bf16_htwist_impl(
                 lm_head,
                 5,
                 true,
@@ -3734,10 +3734,10 @@ impl RuntimeModel {
                 | QuantProfile::Td600
                 | QuantProfile::MoeTd24
                 | QuantProfile::MoeTd600
-                | QuantProfile::C2gO15Dot
-                | QuantProfile::C3gO15Dot
-                | QuantProfile::MoeC2gO15
-                | QuantProfile::MoeC3gO15 => {
+                | QuantProfile::E2Dot
+                | QuantProfile::E3Dot
+                | QuantProfile::MoeE2
+                | QuantProfile::MoeE3 => {
                     let (k_bits, use_dot, qmax, grp_ch) = match profile {
                         QuantProfile::H4DotA7 => (4u8, true, 63, 32usize),
                         QuantProfile::H4DotA8 => (4, true, 127, 32),
@@ -3771,10 +3771,10 @@ impl RuntimeModel {
                         QuantProfile::Td600 => (K_BITS_F600, true, 63, 32),
                         QuantProfile::MoeTd24 => (if is_sensitive { 5 } else { K_BITS_F24 }, true, 63, 32),
                         QuantProfile::MoeTd600 => (if is_sensitive { 5 } else { K_BITS_F600 }, true, 63, 32),
-                        QuantProfile::C2gO15Dot => (K_BITS_C2G_O15, true, 63, 32),
-                        QuantProfile::C3gO15Dot => (K_BITS_C3G_O15, true, 63, 32),
-                        QuantProfile::MoeC2gO15 => (if is_sensitive { 5 } else { K_BITS_C2G_O15 }, true, 63, 32),
-                        QuantProfile::MoeC3gO15 => (if is_sensitive { 5 } else { K_BITS_C3G_O15 }, true, 63, 32),
+                        QuantProfile::E2Dot => (K_BITS_E2, true, 63, 32),
+                        QuantProfile::E3Dot => (K_BITS_E3, true, 63, 32),
+                        QuantProfile::MoeE2 => (if is_sensitive { 5 } else { K_BITS_E2 }, true, 63, 32),
+                        QuantProfile::MoeE3 => (if is_sensitive { 5 } else { K_BITS_E3 }, true, 63, 32),
                         _ => unreachable!(),
                     };
                     let chunks = cols / 4;
@@ -3792,7 +3792,7 @@ impl RuntimeModel {
                             qmax,
                         };
                     }
-                    if k_bits == K_BITS_C2G_O15 || k_bits == K_BITS_C3G_O15 {
+                    if k_bits == K_BITS_E2 || k_bits == K_BITS_E3 {
                         let pairs_per_row = chunks / 2;
                         let mut pairs = Vec::with_capacity(rows * pairs_per_row);
                         for _ in 0..(rows * pairs_per_row) {
@@ -3800,17 +3800,17 @@ impl RuntimeModel {
                             let h0 = (r % 121) as u8;
                             let h1 = ((r >> 8) % 121) as u8;
                             let d0 = ((r >> 16) & 3) as u8;
-                            let p = if k_bits == K_BITS_C2G_O15 {
-                                pack_oct15_c2g_pair(h0, h1, d0, ((r >> 18) & 3) as u8, ((r >> 20) & 3) as u8)
+                            let p = if k_bits == K_BITS_E2 {
+                                pack_etwist_e2_pair(h0, h1, d0, ((r >> 18) & 3) as u8, ((r >> 20) & 3) as u8)
                             } else {
-                                pack_oct15_c3g_pair(h0, h1, d0, ((r >> 18) & 15) as u8, ((r >> 22) & 15) as u8)
+                                pack_etwist_e3_pair(h0, h1, d0, ((r >> 18) & 15) as u8, ((r >> 22) & 15) as u8)
                             };
                             pairs.push(p);
                         }
                         let s_f16 = f16_to_f32(f32_to_f16(0.0015)) as f64;
                         let scales = vec![s_f16; rows * num_groups];
                         return LinearWeight::HTwistDot {
-                            mat: HTwistGroupedDotMatrix::from_oct15_glued_pairs(
+                            mat: HTwistGroupedDotMatrix::from_etwist_glued_pairs(
                                 &pairs, rows, chunks, k_bits, group_chunks, &scales, None, 0,
                             ),
                             qmax,

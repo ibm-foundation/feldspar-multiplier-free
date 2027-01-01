@@ -5,7 +5,7 @@
 """
 Pure Arithmetic Tensor Geometry (ATG) Gauge Descent & Gauge-Fiber Flow — ZERO HESSIANS, ZERO LDLQ!
 
-Tests David's core pure-ATG hypothesis on `Qwen/Qwen3-1.7B` (`Td-C2g-O15` 2.625 bpw FP16 scales
+Tests David's core pure-ATG hypothesis on `Qwen/Qwen3-1.7B` (`Td-e2` 2.625 bpw FP16 scales
 and strict 0-mul `GroupPow2` 2.56 bpw `2^e` scales):
 
   Exact Architectural Continuous Gauge Group G_arch (ZERO extra runtime FLOPs!):
@@ -20,18 +20,18 @@ and strict 0-mul `GroupPow2` 2.56 bpw `2^e` scales):
     - Canonical RHT-64 on down_proj input only (the 6 other projections need ZERO runtime RHT!).
 
   Conditions compared head-to-head (all ZERO Hessians, ZERO LDLQ):
-    0. Baseline RTN + RHT-64 (fixed RHT-64, nearest-neighbor Oct1.5)
+    0. Baseline RTN + RHT-64 (fixed RHT-64, nearest-neighbor E-Twist)
     1. Exact Hadamard Gauge Init (H_2048 residual + H_128 V<->O, zero optimization)
     2. Level 1 — Pure Data-Free ATG Gauge Descent (ZERO data, ZERO Hessians):
          Exact Riemannian / Danskin envelope gradient descent on lattice distance
          L_geom(g) = sum_l ||U_l(g) - Pi_L(U_l(g))||_F^2 / ||U_l(g)||_F^2
     3. Level 2a — Pure ATG Gauge-Fiber Flow (Global Forward-KL + Exact G_arch + Scales,
-         with periodic discrete Oct1.5 code re-snapping across Voronoi/E8-glue boundaries!)
+         with periodic discrete E-Twist code re-snapping across Voronoi/E8-glue boundaries!)
     4. Level 2b — Ablation: Same Global Forward-KL with Codes FROZEN after Level 1
          (isolates pure continuous scale/gauge polishing vs true discrete fiber crossing!)
 
 Usage:
-  uvx modal run scripts/modal_pure_atg_gauge_h100.py --profile c2g-o15 --modes fp16,pow2
+  uvx modal run scripts/modal_pure_atg_gauge_h100.py --profile e2 --modes fp16,pow2
 """
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ vol = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 
 
 # ============================================================================
-# Exact Oct1.5 Codebook & Ultra-Fast Batched E8-Glued Projection Pi_L(U)
+# Exact E-Twist Codebook & Ultra-Fast Batched E8-Glued Projection Pi_L(U)
 # ============================================================================
 
 def _build_units_24_and_digits():
@@ -103,8 +103,8 @@ def _mul_beta_pow(q, p):
     return q
 
 
-def build_oct15_codebook_gpu(tail_len: int, device):
-    """Exact 4-bucket deduplicated E8-glued Oct1.5 (120h) codebook on GPU."""
+def build_etwist_codebook_gpu(tail_len: int, device):
+    """Exact 4-bucket deduplicated E-Twist (120h) codebook on GPU."""
     import torch
 
     units, digits = _build_units_24_and_digits()
@@ -177,7 +177,7 @@ def _round_fp16(s: "torch.Tensor") -> "torch.Tensor":
     return torch.clamp(s, min=1e-7).to(torch.float16).to(torch.float32)
 
 
-def project_oct15_e8_rtn_gpu(
+def project_etwist_e8_rtn_gpu(
     u: "torch.Tensor",         # [R, C] fp32
     vecs_f32: list,
     norms_sq: list,
@@ -189,7 +189,7 @@ def project_oct15_e8_rtn_gpu(
     init_scales: Optional["torch.Tensor"] = None,
 ) -> Tuple["torch.Tensor", "torch.Tensor", "torch.Tensor"]:
     """
-    Exact batched E8-glued Oct1.5 nearest-neighbor projection Pi_L(U) (ZERO Hessians, ZERO LDLQ!).
+    Exact batched E-Twist nearest-neighbor projection Pi_L(U) (ZERO Hessians, ZERO LDLQ!).
     Returns (q_int [R, C] fp32 exact integers, scales [R, G] fp32 rounded to fp16/pow2, w_hat [R, C] fp32).
     """
     import torch
@@ -446,7 +446,7 @@ class ExactArchGauge(object):
 
 
 # ============================================================================
-# Shared Eval Helpers (Identical WT2 + 6-domain val6d as modal_atg_oct15_h100.py)
+# Shared Eval Helpers (Identical WT2 + 6-domain val6d as modal_atg_etwist_h100.py)
 # ============================================================================
 
 def load_wt2_and_cal6p(tokenizer):
@@ -513,7 +513,7 @@ def quantize_all_layers_from_gauge(
     prev_q_int: Optional[List[Dict[str, "torch.Tensor"]]] = None,
     prev_scales: Optional[List[Dict[str, "torch.Tensor"]]] = None,
 ):
-    """Project every layer U_l(g) onto exact Oct1.5 E8-glued lattice; returns q_ints, scales, w_hats, w_sqnr_db, flip_pct."""
+    """Project every layer U_l(g) onto exact E-Twist E8-glued lattice; returns q_ints, scales, w_hats, w_sqnr_db, flip_pct."""
     import torch
 
     with torch.no_grad():
@@ -531,7 +531,7 @@ def quantize_all_layers_from_gauge(
             for name in ("q", "k", "v", "o", "gate", "up", "down"):
                 u = uw[name]
                 init_s = prev_scales[l][name] if prev_scales is not None else None
-                qi, sc, wh = project_oct15_e8_rtn_gpu(
+                qi, sc, wh = project_etwist_e8_rtn_gpu(
                     u, vecs_f32, norms_sq, vecs_f16_t, norms_f16,
                     group_size=group_size, pow2_scales=pow2_scales,
                     n_scale_iters=n_scale_iters, init_scales=init_s,
@@ -631,7 +631,7 @@ def resnap_codes_preserving_kl_scales(
     """
     KL-preserving discrete fiber crossing:
     Holds the KL-learned scales `cur_scales` FIXED (snapped to fp16 or pow2) and finds the exact
-    nearest E8-glued Oct1.5 discrete code Q_new = argmin ||U(g)/s_KL - q||^2!
+    nearest E-Twist discrete code Q_new = argmin ||U(g)/s_KL - q||^2!
     Zero KL spike on re-snap!
     """
     import torch
@@ -760,7 +760,7 @@ def run_level2_atg_gauge_fiber_kl(
 
     live = {"r_res": None, "r_res_t": None, "r_v": None, "train_gauge": False}
 
-    class LazyGaugeOct15Linear(nn.Module):
+    class LazyGaugeETwistLinear(nn.Module):
         def __init__(self, layer_idx: int, proj_name: str):
             super().__init__()
             self.l = layer_idx
@@ -855,13 +855,13 @@ def run_level2_atg_gauge_fiber_kl(
         ))
         blk.input_layernorm = LazyGaugeRmsNorm(float(getattr(blk.input_layernorm, "variance_epsilon", 1e-6)), "in", l)
         blk.post_attention_layernorm = LazyGaugeRmsNorm(float(getattr(blk.post_attention_layernorm, "variance_epsilon", 1e-6)), "post", l)
-        blk.self_attn.q_proj = LazyGaugeOct15Linear(l, "q")
-        blk.self_attn.k_proj = LazyGaugeOct15Linear(l, "k")
-        blk.self_attn.v_proj = LazyGaugeOct15Linear(l, "v")
-        blk.self_attn.o_proj = LazyGaugeOct15Linear(l, "o")
-        blk.mlp.gate_proj = LazyGaugeOct15Linear(l, "gate")
-        blk.mlp.up_proj = LazyGaugeOct15Linear(l, "up")
-        blk.mlp.down_proj = LazyGaugeOct15Linear(l, "down")
+        blk.self_attn.q_proj = LazyGaugeETwistLinear(l, "q")
+        blk.self_attn.k_proj = LazyGaugeETwistLinear(l, "k")
+        blk.self_attn.v_proj = LazyGaugeETwistLinear(l, "v")
+        blk.self_attn.o_proj = LazyGaugeETwistLinear(l, "o")
+        blk.mlp.gate_proj = LazyGaugeETwistLinear(l, "gate")
+        blk.mlp.up_proj = LazyGaugeETwistLinear(l, "up")
+        blk.mlp.down_proj = LazyGaugeETwistLinear(l, "down")
 
     def prep_forward_state(train_gauge: bool):
         r_res = cayley_so(m_res if train_gauge else m_res.detach(), gauge.r0_res)
@@ -1049,7 +1049,7 @@ def run_level2_atg_gauge_fiber_kl(
     volumes={CACHE_DIR: vol},
 )
 def run_pure_atg_gauge_1_7b(
-    profile: str = "c2g-o15",
+    profile: str = "e2",
     pow2_scales: bool = False,
     l1_steps: int = 30,
     l2_steps: int = 240,
@@ -1061,7 +1061,7 @@ def run_pure_atg_gauge_1_7b(
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     device = torch.device("cuda")
-    tail_len = {"c2g-o15": 2, "c3g-o15": 3}[profile]
+    tail_len = {"e2": 2, "e3": 3}[profile]
     mode_tag = "GroupPow2 (2^e 0-mul)" if pow2_scales else "FP16-G128"
     bpw_str = ("2.56/2.48" if pow2_scales else "2.62/2.54") if tail_len == 2 else ("3.06/2.99" if pow2_scales else "3.12/3.05")
     print(f"=== PURE ATG GAUGE DESCENT (ZERO HESSIANS, ZERO LDLQ) | {profile} | {mode_tag} ({bpw_str} bpw) ===", flush=True)
@@ -1079,7 +1079,7 @@ def run_pure_atg_gauge_1_7b(
     bf16_v6d = eval_ppl_kl_top1(model, val_pool, device, teacher=None)
     print(f"[BF16 Ref] WT2 PPL = {bf16_wt2:.3f} | Held-out val6d PPL = {bf16_v6d:.3f}", flush=True)
 
-    cb_tuple = build_oct15_codebook_gpu(tail_len, device)
+    cb_tuple = build_etwist_codebook_gpu(tail_len, device)
     h64 = _hadamard_torch(64, device)
     results = {"profile": profile, "mode": mode_tag, "bf16_wt2": bf16_wt2, "bf16_v6d": bf16_v6d, "conds": {}}
 
@@ -1101,7 +1101,7 @@ def run_pure_atg_gauge_1_7b(
                     w = mod.weight.detach().float()
                     signs = _rht64_signs_torch(w.shape[1], device)
                     w_rot = _apply_rht64_rows(w, signs, h64)
-                    _, _, wh_rot = project_oct15_e8_rtn_gpu(
+                    _, _, wh_rot = project_etwist_e8_rtn_gpu(
                         w_rot, vecs_f32, norms_sq, vecs_f16_t, norms_f16,
                         group_size=128, pow2_scales=pow2_scales, n_scale_iters=2,
                     )
@@ -1184,7 +1184,7 @@ def run_pure_atg_gauge_1_7b(
 
 @app.local_entrypoint()
 def main(
-    profile: str = "c2g-o15",
+    profile: str = "e2",
     modes: str = "fp16,pow2",
     l1_steps: int = 30,
     l2_steps: int = 240,

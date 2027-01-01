@@ -561,19 +561,19 @@ typedef struct {
 } block_td_h5;
 static_assert(sizeof(block_td_h5) == 2*sizeof(ggml_half) + 160 + 8, "wrong td_h5 block size/padding");
 
-// Td-C2g-O15 (Oct1.5, E8-glued pairs): 2.625 bpw (84 B / 256w)
+// Td-e2 (E-Twist, E8-glued pairs): 2.625 bpw (84 B / 256w)
 typedef struct {
     ggml_half d[2];       // group-128 scales
     uint8_t   qs[80];     // 32 x 20-bit pair codes (8 x 10 B packs)
-} block_td_c2g_o15;
-static_assert(sizeof(block_td_c2g_o15) == 2*sizeof(ggml_half) + 80, "wrong td_c2g_o15 block size/padding");
+} block_td_e2;
+static_assert(sizeof(block_td_e2) == 2*sizeof(ggml_half) + 80, "wrong td_e2 block size/padding");
 
-// Td-C3g-O15 (Oct1.5, E8-glued pairs): 3.125 bpw (100 B / 256w)
+// Td-e3 (E-Twist, E8-glued pairs): 3.125 bpw (100 B / 256w)
 typedef struct {
     ggml_half d[2];       // group-128 scales
     uint8_t   qs[96];     // 32 x 24-bit pair codes
-} block_td_c3g_o15;
-static_assert(sizeof(block_td_c3g_o15) == 2*sizeof(ggml_half) + 96, "wrong td_c3g_o15 block size/padding");
+} block_td_e3;
+static_assert(sizeof(block_td_e3) == 2*sizeof(ggml_half) + 96, "wrong td_e3 block size/padding");
 
 // Companion rotated INT8 activation block for Twindragon vec_dot (520 B / 256w)
 // Holds both the forward RHT-64 vector (qs) and its pre-computed Hurwitz adjoint
@@ -2082,8 +2082,8 @@ GGML_TABLE_BEGIN(uint32_t, td_f600_lut, 256)
     0x050505fbu, 0xfb0505fbu, 0x05fb05fbu, 0xfbfb05fbu, 0x0505fbfbu, 0xfb05fbfbu, 0x05fbfbfbu, 0xfbfbfbfbu,
 GGML_TABLE_END()
 
-// Oct1.5 head vectors for Td-C2g-O15: index h = 24*slot + unit, h >= 120 is zero
-GGML_TABLE_BEGIN(uint32_t, td_oct15_head_t2_lut, 128)
+// E-Twist head vectors for Td-e2: index h = 24*slot + unit, h >= 120 is zero
+GGML_TABLE_BEGIN(uint32_t, td_etwist_head_t2_lut, 128)
     0x00000400u, 0x000000fcu, 0x04000000u, 0x00fc0000u, 0x02fe02feu, 0x020202feu, 0xfefe02feu, 0xfe0202feu,
     0x02fe0202u, 0x02020202u, 0xfefe0202u, 0xfe020202u, 0x0000fc00u, 0x00000004u, 0xfc000000u, 0x00040000u,
     0xfe02fe02u, 0xfefefe02u, 0x0202fe02u, 0x02fefe02u, 0xfe02fefeu, 0xfefefefeu, 0x0202fefeu, 0x02fefefeu,
@@ -2102,8 +2102,8 @@ GGML_TABLE_BEGIN(uint32_t, td_oct15_head_t2_lut, 128)
     0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u,
 GGML_TABLE_END()
 
-// Oct1.5 tail vectors for Td-C2g-O15: index (slot << 4) | d0 | (d1 << 2)
-GGML_TABLE_BEGIN(uint32_t, td_oct15_tail_t2_lut, 96)
+// E-Twist tail vectors for Td-e2: index (slot << 4) | d0 | (d1 << 2)
+GGML_TABLE_BEGIN(uint32_t, td_etwist_tail_t2_lut, 96)
     0x00000000u, 0x00000002u, 0x01010101u, 0xff010101u, 0x0000fefeu, 0x0000fe00u, 0x0101ffffu, 0xff01ffffu,
     0xfe00fe00u, 0xfe00fe02u, 0xff01ff01u, 0xfd01ff01u, 0x00fefe00u, 0x00fefe02u, 0x01ffff01u, 0xffffff01u,
     0x00000000u, 0x0000fefeu, 0xfe00fe00u, 0x00fefe00u, 0x00000400u, 0x000002feu, 0xfe000200u, 0x00fe0200u,
@@ -2118,8 +2118,8 @@ GGML_TABLE_BEGIN(uint32_t, td_oct15_tail_t2_lut, 96)
     0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u,
 GGML_TABLE_END()
 
-// Oct1.5 head vectors for Td-C3g-O15: index h = 24*slot + unit, h >= 120 is zero
-GGML_TABLE_BEGIN(uint32_t, td_oct15_head_t3_lut, 128)
+// E-Twist head vectors for Td-e3: index h = 24*slot + unit, h >= 120 is zero
+GGML_TABLE_BEGIN(uint32_t, td_etwist_head_t3_lut, 128)
     0x0000fc04u, 0x00000404u, 0xfc040000u, 0x04040000u, 0x00040004u, 0xfc000004u, 0x04000004u, 0x00fc0004u,
     0x0004fc00u, 0xfc00fc00u, 0x0400fc00u, 0x00fcfc00u, 0x000004fcu, 0x0000fcfcu, 0x04fc0000u, 0xfcfc0000u,
     0x00fc00fcu, 0x040000fcu, 0xfc0000fcu, 0x000400fcu, 0x00fc0400u, 0x04000400u, 0xfc000400u, 0x00040400u,
@@ -2138,8 +2138,8 @@ GGML_TABLE_BEGIN(uint32_t, td_oct15_head_t3_lut, 128)
     0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u,
 GGML_TABLE_END()
 
-// Oct1.5 tail vectors for Td-C3g-O15: index (slot << 6) | d0 | (d1 << 2) | (d2 << 4)
-GGML_TABLE_BEGIN(uint32_t, td_oct15_tail_t3_lut, 384)
+// E-Twist tail vectors for Td-e3: index (slot << 6) | d0 | (d1 << 2) | (d2 << 4)
+GGML_TABLE_BEGIN(uint32_t, td_etwist_tail_t3_lut, 384)
     0x00000000u, 0x00000002u, 0x01010101u, 0xff010101u, 0x0000fefeu, 0x0000fe00u, 0x0101ffffu, 0xff01ffffu,
     0xfe00fe00u, 0xfe00fe02u, 0xff01ff01u, 0xfd01ff01u, 0x00fefe00u, 0x00fefe02u, 0x01ffff01u, 0xffffff01u,
     0x00000400u, 0x00000402u, 0x01010501u, 0xff010501u, 0x000002feu, 0x00000200u, 0x010103ffu, 0xff0103ffu,

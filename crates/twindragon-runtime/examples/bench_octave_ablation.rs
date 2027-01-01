@@ -106,8 +106,8 @@ impl OctCodebook {
         let oct_tag = match oct_mode {
             0 => "Oct0(48h)",
             1 => "Oct1(96h)",
-            15 => "Oct1.5(120h)",
-            _ => "Oct2(192h)",
+            15 => "E-Twist(120h)",
+            _ => "wide(192h)",
         };
         let name = format!(
             "C{}{}-{}",
@@ -391,6 +391,6 @@ fn main() -> Result<(), String> {
         println!("{:-<84}", "");
     }
     println!("  (*'vs H-Twist' shows delta at matched fixed_bpw / matched enum_bpw)");
-    let _ = (decode_v2_drop, Fspec3Profile::C0, Symbol::ZERO);
+    let _ = (decode_v2_drop, Fspec3Profile::D0Wide, Symbol::ZERO);
     Ok(())
 }

@@ -4,23 +4,23 @@
 
 """
 Full Hessian-Free ATG Functional-Fiber Flow vs. Plain STE-QAT vs. Hessian Seq-LDLQ SOTA
-on `Qwen/Qwen3-1.7B` (`Td-C2g-O15` 2.625 bpw FP16-G128 & 2.56 bpw strict 0-mul `GroupPow2` `2^e`).
+on `Qwen/Qwen3-1.7B` (`Td-e2` 2.625 bpw FP16-G128 & 2.56 bpw strict 0-mul `GroupPow2` `2^e`).
 
 ZERO Hessians, ZERO Cholesky, ZERO LDLQ!
 
 Compares head-to-head (exact same 240 steps, exact same 2x1024 tokens/step, exact same LRs):
   - Cond A (Plain STE-QAT Baseline): Fixed canonical RHT-64 + latent fiber dW + G128 scales
-    under global Forward-KL `KL(p_BF16 || p_Q)` with live every-step E8-glued Oct1.5 snapping.
+    under global Forward-KL `KL(p_BF16 || p_Q)` with live every-step E-Twist snapping.
   - Cond B (Full Hessian-Free ATG Functional-Fiber Flow):
     Exact Architectural Gauge G_arch (SO(2048) residual + 224x SO(128) V<->O + exact diagonal
     RMSNorm_in, RMSNorm_post, Up<->Down) + latent KL-flat fiber dW + G128 scales under global
-    Forward-KL with live every-step exact-gauge E8-glued Oct1.5 snapping!
+    Forward-KL with live every-step exact-gauge E-Twist snapping!
 
 Both compared directly against Hessian Seq-LDLQ + Scales-Only KL SOTA:
   WT2 = 15.432 (KL = 0.3150, Top-1 = 78.2%) | Held-out val6d = 6.862 (Top-1 = 84.7%).
 
 Usage:
-  uvx modal run scripts/modal_atg_fiber_flow_h100.py --profile c2g-o15 --modes fp16,pow2
+  uvx modal run scripts/modal_atg_fiber_flow_h100.py --profile e2 --modes fp16,pow2
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ vol = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 
 
 # ============================================================================
-# Fast Batched Exact Oct1.5 E8-Glued Codebook & Projection (~1.2s / 1.7B model)
+# Fast Batched Exact E-Twist E8-Glued Codebook & Projection (~1.2s / 1.7B model)
 # ============================================================================
 
 def _build_units_24_and_digits():
@@ -91,8 +91,8 @@ def _mul_beta_pow(q, p):
     return q
 
 
-def build_oct15_codebook_gpu(tail_len: int, device):
-    """Build exact 4-bucket deduplicated E8-glued Oct1.5 codebook padded into single [4, M, 4] tensor."""
+def build_etwist_codebook_gpu(tail_len: int, device):
+    """Build exact 4-bucket deduplicated E-Twist codebook padded into single [4, M, 4] tensor."""
     import torch
 
     units, digits = _build_units_24_and_digits()
@@ -174,14 +174,14 @@ def _round_fp16(s: "torch.Tensor") -> "torch.Tensor":
     return torch.clamp(s, min=1e-7).to(torch.float16).to(torch.float32)
 
 
-def fast_snap_oct15_e8_i8(
+def fast_snap_etwist_e8_i8(
     u: "torch.Tensor",   # [R, C] fp32
     scales: "torch.Tensor",  # [R, G] fp32 (already rounded to fp16 or pow2)
     cb_tuple,
     group_size: int = 128,
 ) -> "torch.Tensor":
     """
-    Ultra-fast batched E8-glued Oct1.5 nearest neighbor returning exact `int8` [R, C]!
+    Ultra-fast batched E-Twist nearest neighbor returning exact `int8` [R, C]!
     Uses a single batched FP16 TensorCore matmul across all 4 glue buckets simultaneously.
     """
     import torch
@@ -195,7 +195,7 @@ def fast_snap_oct15_e8_i8(
     with torch.no_grad():
         u_scaled = (u.view(rows, ng, group_size) / scales.unsqueeze(-1)).reshape(rows, n_pairs, 2, 4)
         q_out = torch.empty((rows, cols), device=u.device, dtype=torch.int8)
-        # Process up to 1024 rows at once (for C2g M=481, 1024*768*481*2B = 756 MB peak, 1 kernel!)
+        # Process up to 1024 rows at once (for e2 M=481, 1024*768*481*2B = 756 MB peak, 1 kernel!)
         row_bs = 1024 if (max_m <= 600 and cols <= 2048) else (512 if max_m <= 600 else 128)
         use_fp16 = (max_m <= 2048) and (float(u_scaled.abs().max().item()) < 80.0)
 
@@ -253,7 +253,7 @@ def fast_snap_oct15_e8_i8(
         return q_out
 
 
-def init_oct15_e8_rtn(
+def init_etwist_e8_rtn(
     u: "torch.Tensor",
     cb_tuple,
     group_size: int = 128,
@@ -271,11 +271,11 @@ def init_oct15_e8_rtn(
         scales = (rms / (max_rad * 0.27)).clamp(min=1e-7)
         scales = _snap_pow2(scales) if pow2_scales else _round_fp16(scales)
         for _ in range(n_iters):
-            qi = fast_snap_oct15_e8_i8(u, scales, cb_tuple, group_size)
+            qi = fast_snap_etwist_e8_i8(u, scales, cb_tuple, group_size)
             qf = qi.float().view(rows, ng, group_size)
             s_opt = ((u_g * qf).sum(dim=-1) / (qf * qf).sum(dim=-1).clamp(min=1e-12)).clamp(min=1e-7)
             scales = _snap_pow2(s_opt) if pow2_scales else _round_fp16(s_opt)
-        qi = fast_snap_oct15_e8_i8(u, scales, cb_tuple, group_size)
+        qi = fast_snap_etwist_e8_i8(u, scales, cb_tuple, group_size)
         return qi, scales
 
 
@@ -289,7 +289,7 @@ def cayley_so(raw_m: "torch.Tensor", r0: "torch.Tensor") -> "torch.Tensor":
 
 
 # ============================================================================
-# Shared Eval Helpers (Exact match to modal_atg_oct15_h100.py: BF16 15.138 / 7.171)
+# Shared Eval Helpers (Exact match to modal_atg_etwist_h100.py: BF16 15.138 / 7.171)
 # ============================================================================
 
 def load_wt2_and_cal6p(tokenizer):
@@ -488,7 +488,7 @@ def run_hessian_free_flow(
             dw_list.append(dw_l)
             for name in names:
                 u0 = compute_u(l, name, r_res0, r_res0_t, r0_v[l] if use_arch_gauge else None, include_dw=False)
-                qi, sc = init_oct15_e8_rtn(u0, cb_tuple, group_size=group_size, pow2_scales=pow2_scales, n_iters=2)
+                qi, sc = init_etwist_e8_rtn(u0, cb_tuple, group_size=group_size, pow2_scales=pow2_scales, n_iters=2)
                 qi_l[name] = qi
                 ls_l[name] = nn.Parameter(torch.log(sc.clamp(min=1e-7)))
             q_ints.append(qi_l)
@@ -595,7 +595,7 @@ def run_hessian_free_flow(
                     ng = cols // group_size
                     s_raw = torch.exp(log_scales[l][name].detach().clamp(-16.0, 4.0))
                     s = _snap_pow2(s_raw) if pow2_scales else _round_fp16(s_raw)
-                    new_qi = fast_snap_oct15_e8_i8(u, s, cb_tuple, group_size)
+                    new_qi = fast_snap_etwist_e8_i8(u, s, cb_tuple, group_size)
                     diff_p = (new_qi != q_ints[l][name]).view(rows, -1, 8).any(dim=-1)
                     flips += int(diff_p.sum().item())
                     tot_p += int(diff_p.numel())
@@ -738,7 +738,7 @@ def run_hessian_free_flow(
     volumes={CACHE_DIR: vol},
 )
 def run_atg_fiber_experiment_1_7b(
-    profile: str = "c2g-o15",
+    profile: str = "e2",
     pow2_scales: bool = False,
     steps: int = 160,
     freeze_after: int = 120,
@@ -748,7 +748,7 @@ def run_atg_fiber_experiment_1_7b(
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     device = torch.device("cuda")
-    tail_len = {"c2g-o15": 2, "c3g-o15": 3}[profile]
+    tail_len = {"e2": 2, "e3": 3}[profile]
     mode_tag = "GroupPow2 (2^e 0-mul, 2.56 bpw)" if pow2_scales else "FP16-G128 (2.625 bpw)"
     print(f"=== FULL HESSIAN-FREE ATG FUNCTIONAL-FIBER FLOW | {profile} | {mode_tag} ===", flush=True)
 
@@ -765,7 +765,7 @@ def run_atg_fiber_experiment_1_7b(
     bf16_v6d = eval_ppl_kl_top1(model, val_pool, device, teacher=None)
     print(f"[BF16 Ref] WT2 PPL = {bf16_wt2:.3f} | Held-out val6d PPL = {bf16_v6d:.3f}", flush=True)
 
-    cb_tuple = build_oct15_codebook_gpu(tail_len, device)
+    cb_tuple = build_etwist_codebook_gpu(tail_len, device)
     pristine_sd = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
 
     # 1. Cond B FIRST: Full Hessian-Free ATG Functional-Fiber Flow (Exact G_arch + latent dW + scales)
@@ -794,7 +794,7 @@ def run_atg_fiber_experiment_1_7b(
 
 @app.local_entrypoint()
 def main(
-    profile: str = "c2g-o15",
+    profile: str = "e2",
     modes: str = "fp16,pow2",
     steps: int = 160,
     freeze_after: int = 120,

@@ -848,10 +848,10 @@ use twindragon_kernels::htwist_coded::{
     htwist_coded_chunk_bytes, pack_htwist_coded_blocks, run_htwist_block_single_plan_overwrite,
     run_htwist_block_with_plans_overwrite, run_htwist_half_block_single_plan_overwrite,
 };
-use twindragon_kernels::oct15_coded::{
-    oct15_coded_pair_bytes, pack_oct15_coded_blocks_from_symbols,
-    run_oct15_block_single_plan_overwrite, run_oct15_block_with_plans_overwrite,
-    run_oct15_half_block_single_plan_overwrite, Oct15CdpTable,
+use twindragon_kernels::etwist_coded::{
+    etwist_coded_pair_bytes, pack_etwist_coded_blocks_from_symbols,
+    run_etwist_block_single_plan_overwrite, run_etwist_block_with_plans_overwrite,
+    run_etwist_half_block_single_plan_overwrite, ETwistCdpTable,
 };
 use twindragon_kernels::pool::parallel_for_mut;
 use twindragon_kernels::{
@@ -1297,12 +1297,12 @@ pub struct CodedLinear {
     /// the 0-float NEON `vqtbl2q_s8` H-Twist kernel via `htwist_table`.
     pub htwist_k_bits: Option<u8>,
     pub htwist_table: Option<HTwistCdpTable>,
-    /// When `Some(tail_len)` (`tail_len in {2, 3}`), this layer stores bit-packed `Oct1.5`
-    /// (`Td-C2g-O15` / `Td-C3g-O15`) E8-glued 64-row blocks (`160 / 192 B` per 64-row pair =
+    /// When `Some(tail_len)` (`tail_len in {2, 3}`), this layer stores bit-packed `E-Twist`
+    /// (`Td-e2` / `Td-e3`) E8-glued 64-row blocks (`160 / 192 B` per 64-row pair =
     /// exact `2.50 / 3.00 bpw` weight payload, `+0.125 bpw` G128 scales = `2.625 / 3.125 bpw`,
-    /// 0% RAM expansion) and runs the zero-float `Oct15CdpTable` kernel.
-    pub oct15_tail_len: Option<u8>,
-    pub oct15_table: Option<&'static Oct15CdpTable>,
+    /// 0% RAM expansion) and runs the zero-float `ETwistCdpTable` kernel.
+    pub etwist_tail_len: Option<u8>,
+    pub etwist_table: Option<&'static ETwistCdpTable>,
     /// Contiguous block-major code bytes: `[n_blocks][num_groups][group_block_stride()]`.
     pub block_code: Vec<u8>,
     /// Contiguous block-major exact `Dy` scales: `[n_blocks][num_groups][64]`.
@@ -1405,8 +1405,8 @@ impl CodedLinear {
             table: CdpTable::build(tail_len),
             htwist_k_bits: None,
             htwist_table: None,
-            oct15_tail_len: None,
-            oct15_table: None,
+            etwist_tail_len: None,
+            etwist_table: None,
             block_code,
             block_scales,
             scale_m,
@@ -1416,10 +1416,10 @@ impl CodedLinear {
     }
 
     /// Construct a grouped (`RowFloat` or `G128+RHT64`) 0-float `CodedLinear` directly from
-    /// `Oct1.5` `E8`-glued symbols (`Td-C2g-O15` at `tail_len = 2` or `Td-C3g-O15` at `tail_len = 3`)
+    /// `E-Twist` `E8`-glued symbols (`Td-e2` at `tail_len = 2` or `Td-e3` at `tail_len = 3`)
     /// with exact native wire-rate bit-packed storage (`2.500 / 3.000 bpw` payload, `2.625 / 3.125 bpw`
     /// with G128 scales, 0% RAM expansion) and exact `Dy` scales.
-    pub fn from_grouped_oct15_symbols(
+    pub fn from_grouped_etwist_symbols(
         symbols: &[Symbol],
         rows: usize,
         chunks: usize,
@@ -1432,20 +1432,20 @@ impl CodedLinear {
         assert_eq!(chunks % group_chunks, 0);
         assert!(
             tail_len == 2 || tail_len == 3,
-            "Oct1.5 CodedLinear supports tail_len 2 or 3 (got {tail_len})"
+            "E-Twist CodedLinear supports tail_len 2 or 3 (got {tail_len})"
         );
         let num_groups = chunks / group_chunks;
         assert_eq!(row_major_scales.len(), rows * num_groups);
 
         let n_blocks = (rows + 63) / 64;
         let n_pairs = (group_chunks + 1) / 2;
-        let pbytes = oct15_coded_pair_bytes(tail_len);
+        let pbytes = etwist_coded_pair_bytes(tail_len);
         let g_blk_stride = n_pairs * pbytes;
         let mut block_code = vec![0u8; n_blocks * num_groups * g_blk_stride];
         let mut block_scales = vec![Dy::ZERO; n_blocks * num_groups * 64];
 
         if num_groups == 1 {
-            let packed = pack_oct15_coded_blocks_from_symbols(symbols, rows, chunks, tail_len);
+            let packed = pack_etwist_coded_blocks_from_symbols(symbols, rows, chunks, tail_len);
             block_code.copy_from_slice(&packed);
             for r in 0..rows {
                 let b = r / 64;
@@ -1464,7 +1464,7 @@ impl CodedLinear {
                     block_scales[(b * num_groups + g) * 64 + lane] =
                         row_major_scales[r * num_groups + g];
                 }
-                let packed = pack_oct15_coded_blocks_from_symbols(&g_syms, rows, group_chunks, tail_len);
+                let packed = pack_etwist_coded_blocks_from_symbols(&g_syms, rows, group_chunks, tail_len);
                 for b in 0..n_blocks {
                     let src = &packed[b * g_blk_stride..(b + 1) * g_blk_stride];
                     let dst_off = (b * num_groups + g) * g_blk_stride;
@@ -1485,8 +1485,8 @@ impl CodedLinear {
             table: CdpTable::build(tail_len),
             htwist_k_bits: None,
             htwist_table: None,
-            oct15_tail_len: Some(tail_len),
-            oct15_table: Some(Oct15CdpTable::shared(tail_len)),
+            etwist_tail_len: Some(tail_len),
+            etwist_table: Some(ETwistCdpTable::shared(tail_len)),
             block_code,
             block_scales,
             scale_m,
@@ -1495,9 +1495,9 @@ impl CodedLinear {
         }
     }
 
-    /// Construct a bit-packed `Oct1.5` `CodedLinear` from group-major raw code vectors (`.fsc3` v4
+    /// Construct a bit-packed `E-Twist` `CodedLinear` from group-major raw code vectors (`.fsc3` v4
     /// zero-repack load), transposing into cache-contiguous block-major layout.
-    pub fn from_raw_oct15_groups(
+    pub fn from_raw_etwist_groups(
         rows: usize,
         chunks: usize,
         group_chunks: usize,
@@ -1507,29 +1507,29 @@ impl CodedLinear {
         group_scales: Vec<Dy>,
     ) -> Result<Self, String> {
         if tail_len != 2 && tail_len != 3 {
-            return Err(format!("invalid Oct1.5 tail_len {tail_len} (expected 2 or 3)"));
+            return Err(format!("invalid E-Twist tail_len {tail_len} (expected 2 or 3)"));
         }
         let num_groups = chunks / group_chunks;
         if group_codes.len() != num_groups {
             return Err(format!(
-                "Oct1.5 CodedLinear group_codes len {} != num_groups {num_groups}",
+                "E-Twist CodedLinear group_codes len {} != num_groups {num_groups}",
                 group_codes.len()
             ));
         }
         if group_scales.len() != num_groups * rows {
             return Err(format!(
-                "Oct1.5 CodedLinear group_scales len {} != {}",
+                "E-Twist CodedLinear group_scales len {} != {}",
                 group_scales.len(),
                 num_groups * rows
             ));
         }
         let n_blocks = (rows + 63) / 64;
-        let g_blk_stride = ((group_chunks + 1) / 2) * oct15_coded_pair_bytes(tail_len);
+        let g_blk_stride = ((group_chunks + 1) / 2) * etwist_coded_pair_bytes(tail_len);
         let expected = n_blocks * g_blk_stride;
         for (g, code) in group_codes.iter().enumerate() {
             if code.len() != expected {
                 return Err(format!(
-                    "Oct1.5 CodedLinear group {g} code len mismatch: got {}, expected {expected}",
+                    "E-Twist CodedLinear group {g} code len mismatch: got {}, expected {expected}",
                     code.len()
                 ));
             }
@@ -1572,8 +1572,8 @@ impl CodedLinear {
             table: CdpTable::build(tail_len),
             htwist_k_bits: None,
             htwist_table: None,
-            oct15_tail_len: Some(tail_len),
-            oct15_table: Some(Oct15CdpTable::shared(tail_len)),
+            etwist_tail_len: Some(tail_len),
+            etwist_table: Some(ETwistCdpTable::shared(tail_len)),
             block_code,
             block_scales,
             scale_m,
@@ -1647,8 +1647,8 @@ impl CodedLinear {
             table: CdpTable::build(0),
             htwist_k_bits: Some(k_bits),
             htwist_table: Some(HTwistCdpTable::build()),
-            oct15_tail_len: None,
-            oct15_table: None,
+            etwist_tail_len: None,
+            etwist_table: None,
             block_code,
             block_scales,
             scale_m,
@@ -1775,8 +1775,8 @@ impl CodedLinear {
             table: CdpTable::build(tail_len),
             htwist_k_bits: None,
             htwist_table: None,
-            oct15_tail_len: None,
-            oct15_table: None,
+            etwist_tail_len: None,
+            etwist_table: None,
             block_code,
             block_scales,
             scale_m,
@@ -1789,8 +1789,8 @@ impl CodedLinear {
     pub fn group_block_stride(&self) -> usize {
         if let Some(k) = self.htwist_k_bits {
             self.group_chunks * htwist_coded_chunk_bytes(k)
-        } else if let Some(t) = self.oct15_tail_len {
-            ((self.group_chunks + 1) / 2) * oct15_coded_pair_bytes(t)
+        } else if let Some(t) = self.etwist_tail_len {
+            ((self.group_chunks + 1) / 2) * etwist_coded_pair_bytes(t)
         } else {
             self.group_chunks * self.fields * 64
         }
@@ -1801,8 +1801,8 @@ impl CodedLinear {
         if let Some(k) = self.htwist_k_bits {
             let tbl = self.htwist_table.as_ref().unwrap();
             run_htwist_block_single_plan_overwrite(slice, k, plan, tbl, acc, hi);
-        } else if let Some(tbl) = self.oct15_table {
-            run_oct15_block_single_plan_overwrite(slice, plan, tbl, acc, hi);
+        } else if let Some(tbl) = self.etwist_table {
+            run_etwist_block_single_plan_overwrite(slice, plan, tbl, acc, hi);
         } else if self.tail_len == 4 {
             run_raw_block_t4_single_overwrite(slice, plan, &self.table, acc, hi);
         } else {
@@ -1822,8 +1822,8 @@ impl CodedLinear {
         if let Some(k) = self.htwist_k_bits {
             let tbl = self.htwist_table.as_ref().unwrap();
             run_htwist_half_block_single_plan_overwrite(slice, k, half_idx, plan, tbl, acc, hi);
-        } else if let Some(tbl) = self.oct15_table {
-            run_oct15_half_block_single_plan_overwrite(slice, half_idx, plan, tbl, acc, hi);
+        } else if let Some(tbl) = self.etwist_table {
+            run_etwist_half_block_single_plan_overwrite(slice, half_idx, plan, tbl, acc, hi);
         } else if self.tail_len == 4 {
             run_raw_half_block_t4_single_overwrite(slice, half_idx, plan, &self.table, acc, hi);
         } else {
@@ -1842,8 +1842,8 @@ impl CodedLinear {
         if let Some(k) = self.htwist_k_bits {
             let tbl = self.htwist_table.as_ref().unwrap();
             run_htwist_block_with_plans_overwrite(slice, k, plans, tbl, acc, hi);
-        } else if let Some(tbl) = self.oct15_table {
-            run_oct15_block_with_plans_overwrite(slice, plans, tbl, acc, hi);
+        } else if let Some(tbl) = self.etwist_table {
+            run_etwist_block_with_plans_overwrite(slice, plans, tbl, acc, hi);
         } else {
             run_raw_block_with_plans_overwrite(slice, plans, &self.table, acc, hi);
         }
@@ -4181,7 +4181,7 @@ mod tests {
                 n_kv_heads,
                 head_dim,
                 rope_theta: 10000.0,
-                profile_name: "Td-C2g".to_string(),
+                profile_name: "Td-e2w".to_string(),
                 embed_syms,
                 embed_scales: vec![Dy::raw(1, -4); vocab],
                 embed_mult: Dy::int(2),

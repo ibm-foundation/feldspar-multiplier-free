@@ -10,7 +10,7 @@ Tests:
   2. Exact Wilson 95% CI parity with `paper/scripts/td_style.py::wilson`.
   3. Deterministic bootstrap CI, paired bootstrap delta CI, and exact McNemar p-value.
   4. Strict calibration-contamination guard (positive & negative cases + prompt hash collisions).
-  5. Bit-exact Oct1.5 (`k_bits=102`, `k_bits=103`) pair & superblock packing/unpacking roundtrip
+  5. Bit-exact E-Twist (`k_bits=102`, `k_bits=103`) pair & superblock packing/unpacking roundtrip
      and FNV-1a 64-bit digest verification matching `crates/twindragon-runtime/src/main.rs`.
   6. End-to-end CLI `--dry-run` across `--control 1|2|3|4|all` + `aggregate_review_controls_v2.py`
      merge + strict schema validation + `paper/scripts/gen_trilogy_figures.py` compatibility.
@@ -51,7 +51,7 @@ class TestWS7ReviewControlsV2(unittest.TestCase):
             SCRIPTS_DIR / "modal_review_controls_v2.py",
             SCRIPTS_DIR / "test_review_controls_v2.py",
             SCRIPTS_DIR / "modal_review_controls.py",
-            SCRIPTS_DIR / "modal_oct15_30b_kl_h200.py",
+            SCRIPTS_DIR / "modal_etwist_30b_kl_h200.py",
         ]
         for t in targets:
             self.assertTrue(t.exists(), f"Missing script {t}")
@@ -153,12 +153,12 @@ class TestWS7ReviewControlsV2(unittest.TestCase):
                 test_prompt_hashes=test_hashes,
             )
 
-    def test_05_oct15_packing_and_fnv64(self) -> None:
-        # C2g (20-bit pairs -> 80 bytes per 256 weights = 32 pairs)
+    def test_05_etwist_packing_and_fnv64(self) -> None:
+        # e2 (20-bit pairs -> 80 bytes per 256 weights = 32 pairs)
         rows, chunks = 4, 128  # 64 pairs per row = 2 superblocks
-        pairs_c2g = [
+        pairs_e2 = [
             [
-                mrc2.pack_oct15_c2g_pair(
+                mrc2.pack_etwist_e2_pair(
                     (r * 13 + m) % 121,
                     (r * 7 + m * 3) % 121,
                     (r + m) & 3,
@@ -169,15 +169,15 @@ class TestWS7ReviewControlsV2(unittest.TestCase):
             ]
             for r in range(rows)
         ]
-        b2, nb2, qs2, st2 = mrc2.pack_oct15_dot_blocks_py(pairs_c2g, rows, chunks, mrc2.K_BITS_C2G_O15)
+        b2, nb2, qs2, st2 = mrc2.pack_etwist_dot_blocks_py(pairs_e2, rows, chunks, mrc2.K_BITS_E2)
         self.assertEqual((nb2, qs2, st2), (2, 80, 80))
         self.assertEqual(len(b2), rows * nb2 * st2)
-        self.assertEqual(mrc2.unpack_oct15_dot_blocks_py(b2, rows, chunks, mrc2.K_BITS_C2G_O15), pairs_c2g)
+        self.assertEqual(mrc2.unpack_etwist_dot_blocks_py(b2, rows, chunks, mrc2.K_BITS_E2), pairs_e2)
 
-        # C3g (24-bit pairs -> 96 bytes per 256 weights = 32 pairs)
-        pairs_c3g = [
+        # e3 (24-bit pairs -> 96 bytes per 256 weights = 32 pairs)
+        pairs_e3 = [
             [
-                mrc2.pack_oct15_c3g_pair(
+                mrc2.pack_etwist_e3_pair(
                     (r * 17 + m) % 121,
                     (r * 11 + m * 5) % 121,
                     (r + m) & 3,
@@ -188,10 +188,10 @@ class TestWS7ReviewControlsV2(unittest.TestCase):
             ]
             for r in range(rows)
         ]
-        b3, nb3, qs3, st3 = mrc2.pack_oct15_dot_blocks_py(pairs_c3g, rows, chunks, mrc2.K_BITS_C3G_O15)
+        b3, nb3, qs3, st3 = mrc2.pack_etwist_dot_blocks_py(pairs_e3, rows, chunks, mrc2.K_BITS_E3)
         self.assertEqual((nb3, qs3, st3), (2, 96, 96))
         self.assertEqual(len(b3), rows * nb3 * st3)
-        self.assertEqual(mrc2.unpack_oct15_dot_blocks_py(b3, rows, chunks, mrc2.K_BITS_C3G_O15), pairs_c3g)
+        self.assertEqual(mrc2.unpack_etwist_dot_blocks_py(b3, rows, chunks, mrc2.K_BITS_E3), pairs_e3)
 
         # FNV-1a 64-bit empty input == offset basis 0xcbf29ce484222325
         self.assertEqual(agg.fnv1a_64_u32s([]), 0xCBF29CE484222325)
@@ -280,9 +280,9 @@ class TestWS7ReviewControlsV2(unittest.TestCase):
             self.assertEqual(len(doc["control_3_llama31_8b_ladder"]["results"]), 5)
             comp_fams = {v["family"] for v in doc["control_3_llama31_8b_ladder"]["competitor_registry"].values()}
             self.assertTrue({"quipsharp", "qtip", "aqlm", "llamacpp", "bf16"}.issubset(comp_fams))
-            # Verify Control 4 contains both Td-C2g-O15 and Td-C3g-O15
+            # Verify Control 4 contains both Td-e2 and Td-e3
             c4_ids = {r["id"] for r in doc["control_4_oct15_30b_moe"]["results"]}
-            self.assertEqual(c4_ids, {"Td-C2g-O15", "Td-C3g-O15"})
+            self.assertEqual(c4_ids, {"Td-e2", "Td-e3"})
 
     def test_07_schema_validator_rejects_missing_invariants(self) -> None:
         plan = mrc2.build_dry_run_plan(control="4")

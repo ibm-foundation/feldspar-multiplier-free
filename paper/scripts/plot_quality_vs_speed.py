@@ -3,12 +3,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Generate 3x3 yoked small multiples: Quality vs. Decode Speed per (Model, Hardware),
-including Oct1.5 Cg-O15 profiles on Qwen3-1.7B (with PTQ -> +KL arrows) and pending
+including E-Twist profiles on Qwen3-1.7B (with PTQ -> +KL arrows) and pending
 Control 4 H100 speed guides on Qwen3-30B-A3B.
 
 Rows (each yoked on Quality: KL vs. BF16, inverted log so UP = better):
-  Row 1: Qwen3-1.7B (Oct1.5 Td-C2g-O15 / Td-C3g-O15 vs. H2/H3/H4-Twist)
-  Row 2: Qwen3-30B-A3B (Twindragon vs. llama.cpp / MXFP4 / vLLM + Cg-O15 H100 speed guides)
+  Row 1: Qwen3-1.7B (E-Twist Td-e2 / Td-e3 vs. H2/H3/H4-Twist)
+  Row 2: Qwen3-30B-A3B (Twindragon vs. llama.cpp / MXFP4 / vLLM + E-Twist H100 speed guides)
   Row 3: Qwen3-235B-A22B (Twindragon vs. llama.cpp / bartowski)
 Columns:
   Col 1: CPU (M3 Max 8P for 1.7B; AMD Zen 5 96 vCPU for MoE)
@@ -40,9 +40,21 @@ MUTED = "#5A5F6A"
 RULE = "#D6D9DF"
 
 
+RECORDED = {"Td-C0-O15": "Td-d0", "Td-C1g-O15": "Td-e1", "Td-C2g-O15": "Td-e2", "Td-C3g-O15": "Td-e3", "Td-C4g-O15": "Td-e4"}
+
+
+def current_names(x):
+    """Recorded results use the names from before the E-Twist rename."""
+    if isinstance(x, dict):
+        return {RECORDED.get(k, k): current_names(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [current_names(v) for v in x]
+    return RECORDED.get(x, x) if isinstance(x, str) else x
+
+
 def load_json(path: Path) -> dict:
     with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+        return current_names(json.load(f))
 
 
 def best_cpu_tg(runs: list) -> Optional[float]:
@@ -73,18 +85,18 @@ def build_datasets():
         dict(id="H2-Twist", fam="td", sh="o", gib=m3_body["Td-h2"]["dot_mb"] / 1000.0,
              kl=ind_17["H2-Twist"]["kl"], cpu=m3_body["Td-h2"]["hybrid_cpu_tps"],
              mac=m3_body["Td-h2"]["metal_tg_tps"], gpu=h200_17["H2-Twist"]["tg_tps"]),
-        dict(id="C2g-O15 (PTQ)", fam="cg_ptq", sh="*", gib=m3_body["Td-C2g-O15"]["dot_mb"] / 1000.0,
-             kl=seq_17[("Td-C2g-O15", "seq-plain (Dy)")]["kl"], cpu=m3_body["Td-C2g-O15"]["hybrid_cpu_tps"],
-             mac=m3_body["Td-C2g-O15"]["metal_tg_tps"], gpu=h200_17["Td-C2g-O15"]["tg_tps"]),
-        dict(id="Td-C2g-O15", fam="cg", sh="*", gib=m3_body["Td-C2g-O15"]["dot_mb"] / 1000.0,
-             kl=seq_17[("Td-C2g-O15", "e2e-kl-160 (Dy)")]["kl"], cpu=m3_body["Td-C2g-O15"]["hybrid_cpu_tps"],
-             mac=m3_body["Td-C2g-O15"]["metal_tg_tps"], gpu=h200_17["Td-C2g-O15"]["tg_tps"]),
-        dict(id="C3g-O15 (PTQ)", fam="cg_ptq", sh="*", gib=m3_body["Td-C3g-O15"]["dot_mb"] / 1000.0,
-             kl=seq_17[("Td-C3g-O15", "seq-plain (Dy)")]["kl"], cpu=m3_body["Td-C3g-O15"]["hybrid_cpu_tps"],
-             mac=m3_body["Td-C3g-O15"]["metal_tg_tps"], gpu=h200_17["Td-C3g-O15"]["tg_tps"]),
-        dict(id="Td-C3g-O15", fam="cg", sh="*", gib=m3_body["Td-C3g-O15"]["dot_mb"] / 1000.0,
-             kl=seq_17[("Td-C3g-O15", "e2e-kl-160 (Dy)")]["kl"], cpu=m3_body["Td-C3g-O15"]["hybrid_cpu_tps"],
-             mac=m3_body["Td-C3g-O15"]["metal_tg_tps"], gpu=h200_17["Td-C3g-O15"]["tg_tps"]),
+        dict(id="E2-Twist (PTQ)", fam="cg_ptq", sh="*", gib=m3_body["Td-e2"]["dot_mb"] / 1000.0,
+             kl=seq_17[("Td-e2", "seq-plain (Dy)")]["kl"], cpu=m3_body["Td-e2"]["hybrid_cpu_tps"],
+             mac=m3_body["Td-e2"]["metal_tg_tps"], gpu=h200_17["Td-e2"]["tg_tps"]),
+        dict(id="Td-e2", fam="cg", sh="*", gib=m3_body["Td-e2"]["dot_mb"] / 1000.0,
+             kl=seq_17[("Td-e2", "e2e-kl-160 (Dy)")]["kl"], cpu=m3_body["Td-e2"]["hybrid_cpu_tps"],
+             mac=m3_body["Td-e2"]["metal_tg_tps"], gpu=h200_17["Td-e2"]["tg_tps"]),
+        dict(id="E3-Twist (PTQ)", fam="cg_ptq", sh="*", gib=m3_body["Td-e3"]["dot_mb"] / 1000.0,
+             kl=seq_17[("Td-e3", "seq-plain (Dy)")]["kl"], cpu=m3_body["Td-e3"]["hybrid_cpu_tps"],
+             mac=m3_body["Td-e3"]["metal_tg_tps"], gpu=h200_17["Td-e3"]["tg_tps"]),
+        dict(id="Td-e3", fam="cg", sh="*", gib=m3_body["Td-e3"]["dot_mb"] / 1000.0,
+             kl=seq_17[("Td-e3", "e2e-kl-160 (Dy)")]["kl"], cpu=m3_body["Td-e3"]["hybrid_cpu_tps"],
+             mac=m3_body["Td-e3"]["metal_tg_tps"], gpu=h200_17["Td-e3"]["tg_tps"]),
         dict(id="H3-Twist", fam="td", sh="o", gib=m3_body["Td-h3"]["dot_mb"] / 1000.0,
              kl=ind_17["H3-Twist"]["kl"], cpu=m3_body["Td-h3"]["hybrid_cpu_tps"],
              mac=m3_body["Td-h3"]["metal_tg_tps"], gpu=h200_17["H3-Twist"]["tg_tps"]),
@@ -116,12 +128,12 @@ def build_datasets():
              cpu=best_poly("qwen3-30b-a3b", "Td-600"), mac=float(m4_30["feldspar_metal"]["moe-f600"]["data"]["pp128"]["tg64_tps"]), gpu=283.8),
         dict(id="Td-h2", fam="td", sh="o", gib=9.4, kl=h30_td["Td-h2"]["kl"],
              cpu=None, mac=float(m4_30["feldspar_metal"]["moe-h2"]["data"]["pp128"]["tg64_tps"]), gpu=312.0),
-        dict(id="Td-C2g-O15", fam="cg", sh="*", gib=float(c4_30["Td-C2g-O15"]["storage"]["file_gib"]),
-             kl=float(c4_30["Td-C2g-O15"]["fidelity"]["teacher_kl"]), cpu=None, mac=None, gpu=288.2),
+        dict(id="Td-e2", fam="cg", sh="*", gib=float(c4_30["Td-e2"]["storage"]["file_gib"]),
+             kl=float(c4_30["Td-e2"]["fidelity"]["teacher_kl"]), cpu=None, mac=None, gpu=288.2),
         dict(id="Td-h23", fam="td", sh="o", gib=10.6, kl=h30_td["Td-h23"]["kl"],
              cpu=None, mac=float(m4_30["feldspar_metal"]["moe-h23"]["data"]["pp128"]["tg64_tps"]), gpu=s1_h100_30["moe-h23"]),
-        dict(id="Td-C3g-O15", fam="cg", sh="*", gib=float(c4_30["Td-C3g-O15"]["storage"]["file_gib"]),
-             kl=float(c4_30["Td-C3g-O15"]["fidelity"]["teacher_kl"]), cpu=None, mac=None, gpu=257.0),
+        dict(id="Td-e3", fam="cg", sh="*", gib=float(c4_30["Td-e3"]["storage"]["file_gib"]),
+             kl=float(c4_30["Td-e3"]["fidelity"]["teacher_kl"]), cpu=None, mac=None, gpu=257.0),
         dict(id="Td-h3", fam="td", sh="o", gib=12.8, kl=h30_td["Td-h3"]["kl"],
              cpu=best_cpu_tg(cpu_30["feldspar"]["moe-h3"]), mac=float(m4_30["feldspar_metal"]["moe-h3"]["data"]["pp128"]["tg64_tps"]), gpu=s1_h100_30["moe-h3"]),
         dict(id="Td-h34", fam="td", sh="o", gib=13.9, kl=h30_td["Td-h34"]["kl"],
@@ -191,9 +203,9 @@ def main():
 
     rows = [
         dict(
-            r=0, name="Qwen3-1.7B (28L Dense · Oct1.5 Cg-O15 vs. H-Twist · Arrows = +KL lift)", pts=pts17,
+            r=0, name="Qwen3-1.7B (28L Dense · E-Twist vs. H-Twist · Arrows = +KL lift)", pts=pts17,
             unit="MB", gmin=0.40, gmax=0.80, ylim=(0.95, 0.026), yticks=[0.04, 0.10, 0.20, 0.40, 0.75],
-            lifts=[("C2g-O15 (PTQ)", "Td-C2g-O15"), ("C3g-O15 (PTQ)", "Td-C3g-O15")],
+            lifts=[("E2-Twist (PTQ)", "Td-e2"), ("E3-Twist (PTQ)", "Td-e3")],
             hws=[
                 ("cpu", "Apple M3 Max CPU (8P hybrid)", (75, 113), [80, 88, 96, 104], None, None),
                 ("mac", "Apple M3 Max Metal", (143, 229), [150, 170, 190, 210], None, None),
@@ -201,7 +213,7 @@ def main():
             ],
         ),
         dict(
-            r=1, name="Qwen3-30B-A3B (30.5B / 3.3B active MoE · Control 4 Oct1.5 Cg-O15 complete)", pts=pts30,
+            r=1, name="Qwen3-30B-A3B (30.5B / 3.3B active MoE · Control 4 E-Twist complete)", pts=pts30,
             unit="G", gmin=6.5, gmax=17.5, ylim=(0.40, 0.017), yticks=[0.02, 0.05, 0.10, 0.20, 0.35],
             lifts=[],
             hws=[
@@ -225,20 +237,20 @@ def main():
     LBL: Dict[Tuple[int, str, str], Tuple[float, float, str]] = {
         # Row 0: 1.7B
         (0, "cpu", "H2-Twist"): (-7, 6, "right"),
-        (0, "cpu", "Td-C2g-O15"): (8, 5, "left"),
-        (0, "cpu", "Td-C3g-O15"): (-4, 12, "left"),
+        (0, "cpu", "Td-e2"): (8, 5, "left"),
+        (0, "cpu", "Td-e3"): (-4, 12, "left"),
         (0, "cpu", "H3-Twist"): (8, -2, "left"),
         (0, "cpu", "H4-Twist"): (-10, -4, "right"),
 
         (0, "mac", "H2-Twist"): (-7, 6, "right"),
-        (0, "mac", "Td-C2g-O15"): (8, 5, "left"),
-        (0, "mac", "Td-C3g-O15"): (2, 12, "left"),
+        (0, "mac", "Td-e2"): (8, 5, "left"),
+        (0, "mac", "Td-e3"): (2, 12, "left"),
         (0, "mac", "H3-Twist"): (-9, -9, "right"),
         (0, "mac", "H4-Twist"): (-10, -4, "right"),
 
         (0, "gpu", "H2-Twist"): (-7, 6, "right"),
-        (0, "gpu", "Td-C2g-O15"): (-9, 6, "right"),
-        (0, "gpu", "Td-C3g-O15"): (8, 8, "left"),
+        (0, "gpu", "Td-e2"): (-9, 6, "right"),
+        (0, "gpu", "Td-e3"): (8, 8, "left"),
         (0, "gpu", "H3-Twist"): (-9, 5, "right"),
         (0, "gpu", "H4-Twist"): (-10, -4, "right"),
 
@@ -260,8 +272,8 @@ def main():
         (1, "mac", "Q4_K_M"): (-10, 0, "right"),
 
         (1, "gpu", "Td-600"): (-8, -11, "right"),
-        (1, "gpu", "Td-C2g-O15"): (8, -12, "left"),
-        (1, "gpu", "Td-C3g-O15"): (9, 8, "left"),
+        (1, "gpu", "Td-e2"): (8, -12, "left"),
+        (1, "gpu", "Td-e3"): (9, 8, "left"),
         (1, "gpu", "Td-h2"): (8, 4, "left"),
         (1, "gpu", "Td-h23"): (7, -2, "left"),
         (1, "gpu", "Td-h3"): (-9, -12, "right"),
@@ -338,7 +350,7 @@ def main():
                     ax.text(gx + dx_g, row["ylim"][0] * 0.92, glbl, fontsize=7.0, fontweight="bold", color=CG_MAG, ha=gha, va="bottom",
                             bbox=dict(boxstyle="round,pad=0.14", facecolor="white", edgecolor="none", alpha=0.85))
 
-            # PTQ -> +KL arrows for Cg-O15
+            # PTQ -> +KL arrows for E-Twist
             pt_map = {p["id"]: p for p in row["pts"]}
             for frm, to in row["lifts"]:
                 a, b = pt_map[frm], pt_map[to]
@@ -390,8 +402,8 @@ def main():
                 )
 
     handles = [
-        Line2D([0], [0], marker="*", color="none", markerfacecolor=CG_MAG, markeredgecolor="white", markersize=10.5, label="Oct1.5 Cg-O15 (+KL)"),
-        Line2D([0], [0], marker="*", color="none", markerfacecolor="white", markeredgecolor=CG_MAG, markersize=9.5, markeredgewidth=1.2, label="Oct1.5 Cg-O15 (PTQ)"),
+        Line2D([0], [0], marker="*", color="none", markerfacecolor=CG_MAG, markeredgecolor="white", markersize=10.5, label="E-Twist (+KL)"),
+        Line2D([0], [0], marker="*", color="none", markerfacecolor="white", markeredgecolor=CG_MAG, markersize=9.5, markeredgewidth=1.2, label="E-Twist (PTQ)"),
         Line2D([0], [0], marker="o", color=PLUM, linestyle="--", markerfacecolor=PLUM, markeredgecolor="white", markersize=6.5, linewidth=1.5, label="H-Twist (Pareto)"),
         Line2D([0], [0], marker="^", color="none", markerfacecolor=PLUM, markeredgecolor="white", markersize=6.5, label="Td-24"),
         Line2D([0], [0], marker="D", color="none", markerfacecolor=PLUM, markeredgecolor="white", markersize=6.0, label="Td-600"),
@@ -401,7 +413,7 @@ def main():
         Line2D([0], [0], marker="x", color="none", markeredgecolor=INK, markersize=6.2, markeredgewidth=1.6, label="MXFP4"),
     ]
     fig.suptitle(
-        "Quality vs. Decode Speed Across Hardware — Yoked Small Multiples (with Oct1.5 Cg-O15)",
+        "Quality vs. Decode Speed Across Hardware — Yoked Small Multiples (with E-Twist)",
         x=0.055, y=0.985, ha="left", fontsize=12.6, fontweight="bold", color=INK
     )
     fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.048, 0.960), ncol=5, frameon=False, fontsize=7.9, handletextpad=0.35, columnspacing=0.95)

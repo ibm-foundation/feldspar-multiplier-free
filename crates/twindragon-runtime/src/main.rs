@@ -279,8 +279,8 @@ fn is_sub3_profile(p: QuantProfile) -> bool {
             | QuantProfile::Td600
             | QuantProfile::MoeTd24
             | QuantProfile::MoeTd600
-            | QuantProfile::C2gO15Dot
-            | QuantProfile::MoeC2gO15
+            | QuantProfile::E2Dot
+            | QuantProfile::MoeE2
     )
 }
 
@@ -3072,18 +3072,18 @@ underlies the modern internet, allowing billions of devices to share fiber-optic
 fn parse_fspec3_profile_arg(s: &str) -> Result<Fspec3Profile, String> {
     Fspec3Profile::from_name(s).ok_or_else(|| {
         format!(
-            "unknown coded profile '{s}' (valid: td-c0-, td-c0, td-c1g, td-c1, td-c2g, td-c2, td-c3g, td-c3, td-c4g-i8, td-c4g, td-c4-i8, td-c4)"
+            "unknown coded profile '{s}' (valid: td-d0, td-e1, td-e2, td-e3, td-e4, td-d0w-fixed, td-d0w, td-e1w, td-d1w, td-e2w, td-d2w, td-e3w, td-d3w, td-e4w, td-e4w-full, td-d4w, td-d4w-full)"
         )
     })
 }
 
 fn cmd_coded_quantize(args: &[String]) -> Result<(), String> {
     if args.is_empty() {
-        return Err("usage: twindragon-runtime coded-quantize <hf_dir> --out <model.fsc3> [--profile td-c2g] [--embed-profile td-c2g] [--kv-tail 0|2] [--terms 3] [--no-gptq] [--calib-file <txt>] [--calib-tokens 160] [--threads N]".to_string());
+        return Err("usage: twindragon-runtime coded-quantize <hf_dir> --out <model.fsc3> [--profile td-e2w] [--embed-profile td-e2w] [--kv-tail 0|2] [--terms 3] [--no-gptq] [--calib-file <txt>] [--calib-tokens 160] [--threads N]".to_string());
     }
     let hf_dir = PathBuf::from(&args[0]);
     let mut out_path: Option<PathBuf> = None;
-    let mut profile = Fspec3Profile::C2g;
+    let mut profile = Fspec3Profile::E2Wide;
     let mut embed_profile: Option<Fspec3Profile> = None;
     let mut kv_tail_len = 2u8;
     let mut max_terms = 3usize;
@@ -3194,11 +3194,11 @@ fn cmd_coded_quantize(args: &[String]) -> Result<(), String> {
 
 fn cmd_coded_bench(args: &[String]) -> Result<(), String> {
     if args.is_empty() {
-        return Err("usage: twindragon-runtime coded-bench <model.fsc3|hf_dir> [--ref-hf <hf_dir>] [--profile td-c2g] [--kv-tail 0|2] [--terms 3] [--no-gptq] [--threads N] [--gen 24] [--prompt \"...\"] [--tokenizer <tok.json>]".to_string());
+        return Err("usage: twindragon-runtime coded-bench <model.fsc3|hf_dir> [--ref-hf <hf_dir>] [--profile td-e2w] [--kv-tail 0|2] [--terms 3] [--no-gptq] [--threads N] [--gen 24] [--prompt \"...\"] [--tokenizer <tok.json>]".to_string());
     }
     let input = PathBuf::from(&args[0]);
     let mut ref_hf: Option<PathBuf> = None;
-    let mut profile = Fspec3Profile::C2g;
+    let mut profile = Fspec3Profile::E2Wide;
     let mut kv_tail_override: Option<u8> = None;
     let mut terms_override: Option<usize> = None;
     let mut use_gptq = true;
@@ -4269,8 +4269,8 @@ fn main() -> Result<(), String> {
             eprintln!("Twindragon / Twindragon Inference Runtime (default format: .gguf; .fspr and .fsc3 also supported)");
             eprintln!("Usage:");
             eprintln!("  twindragon-runtime bench [--threads N] [--kv f32|f16|i8] [--layers L]");
-            eprintln!("  twindragon-runtime coded-quantize <hf_dir> --out <model.fsc3> [--profile td-c2g] [--kv-tail 0|2] [--terms 3] [--no-gptq] [--threads N]");
-            eprintln!("  twindragon-runtime coded-bench <model.fsc3|hf_dir> [--ref-hf <hf_dir>] [--profile td-c2g] [--terms 3] [--gen 24] [--threads N]");
+            eprintln!("  twindragon-runtime coded-quantize <hf_dir> --out <model.fsc3> [--profile td-e2w] [--kv-tail 0|2] [--terms 3] [--no-gptq] [--threads N]");
+            eprintln!("  twindragon-runtime coded-bench <model.fsc3|hf_dir> [--ref-hf <hf_dir>] [--profile td-e2w] [--terms 3] [--gen 24] [--threads N]");
             eprintln!("  twindragon-runtime coded-run <model.fsc3> --prompt \"...\" [--gen 32] [--terms 3] [--threads N] [--tokenizer <tok.json>]");
             eprintln!("  twindragon-runtime pull <org/repo|hf://...> [--out <model.gguf|model.fspr>] [--format gguf|fspr] [--profile h4-dot|moe-h34|...] [--imatrix <path|url>]  (zero-calibration unless --imatrix)");
             eprintln!("  twindragon-runtime quantize <hf_dir|hf://...> [--out <model.gguf|model.fspr>] [--format gguf|fspr] [--profile h4-dot|moe-h4|moe-h34|moe-h3] [--imatrix <path>]  (zero-calibration unless --imatrix)");

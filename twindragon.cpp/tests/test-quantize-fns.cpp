@@ -344,8 +344,8 @@ static int test_vec_dot_q(bool verbose) {
                 type == GGML_TYPE_TD_H1   ? MAX_QUANTIZATION_TOTAL_ERROR_BINARY :
                 type == GGML_TYPE_TD_F24  ? MAX_QUANTIZATION_TOTAL_ERROR_TERNARY :
                 type == GGML_TYPE_TD_F600 ? MAX_QUANTIZATION_TOTAL_ERROR_2BITS :
-                type == GGML_TYPE_TD_C2G_O15 ? MAX_QUANTIZATION_TOTAL_ERROR_2BITS :
-                type == GGML_TYPE_TD_C3G_O15 ? MAX_QUANTIZATION_TOTAL_ERROR_3BITS :
+                type == GGML_TYPE_TD_E2 ? MAX_QUANTIZATION_TOTAL_ERROR_2BITS :
+                type == GGML_TYPE_TD_E3 ? MAX_QUANTIZATION_TOTAL_ERROR_3BITS :
                 type == GGML_TYPE_TD_H2   ? MAX_QUANTIZATION_TOTAL_ERROR_2BITS :
                 type == GGML_TYPE_TD_H3   ? MAX_QUANTIZATION_TOTAL_ERROR_3BITS :
                 type == GGML_TYPE_TD_H4   ? MAX_QUANTIZATION_TOTAL_ERROR :
@@ -376,9 +376,9 @@ static int test_vec_dot_q(bool verbose) {
                 : type == GGML_TYPE_Q1_0 || type == GGML_TYPE_TD_H1 || type == GGML_TYPE_TD_F24
                 ? MAX_DOT_PRODUCT_ERROR_BINARY
                 : type == GGML_TYPE_TQ1_0 || type == GGML_TYPE_TQ2_0 || type == GGML_TYPE_Q2_0 || type == GGML_TYPE_PTQ1_0 ||
-                  type == GGML_TYPE_TD_F600 || type == GGML_TYPE_TD_H2 || type == GGML_TYPE_TD_C2G_O15
+                  type == GGML_TYPE_TD_F600 || type == GGML_TYPE_TD_H2 || type == GGML_TYPE_TD_E2
                 ? MAX_DOT_PRODUCT_ERROR_TERNARY
-                : type == GGML_TYPE_TD_C3G_O15
+                : type == GGML_TYPE_TD_E3
                 ? MAX_DOT_PRODUCT_ERROR_LOWBIT
                 : type == GGML_TYPE_TD_H3
                 ? MAX_DOT_PRODUCT_ERROR

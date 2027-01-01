@@ -4,14 +4,14 @@
 
 """
 Stage 3 Scale-Up: `Qwen/Qwen3-30B-A3B` (48L x 128E, BF16 WT2 PPL = 8.587)
-Batched Oct1.5 (`Td-C2g-O15` 2.62/2.54 bpw & `Td-C3g-O15` 3.12/3.05 bpw) +
+Batched E-Twist (`Td-e2` 2.62/2.54 bpw & `Td-e3` 3.12/3.05 bpw) +
 End-to-End Scales-Only Multi-Domain Forward-KL Distillation on NVIDIA H200 (141 GB).
 
 Key design:
 - Uses cached `/cache/hessians/qwen3-30b-a3b_mixed_128x2048/layer_{li:02d}.pt` for fast batched
-  Oct1.5 GPU LDLQ quantization (identical to `modal_coded_oct15_h100.py`, returning both `w_hat`
-  and exact `int8` frozen codes `q_int_rot` (`|q| <= 40` for C2g, `<= 88` for C3g) + `scales`).
-- Keeps all `int8` Oct1.5 codes 100% FROZEN and trains ONLY per-(row, group) continuous scales
+  E-Twist GPU LDLQ quantization (identical to `modal_coded_etwist_h100.py`, returning both `w_hat`
+  and exact `int8` frozen codes `q_int_rot` (`|q| <= 40` for e2, `<= 88` for e3) + `scales`).
+- Keeps all `int8` E-Twist codes 100% FROZEN and trains ONLY per-(row, group) continuous scales
   (freezing ALL RMSNorm weights, router gates, embeddings, and lm_head — pure scales-only KL!).
 - Materializes one MoE layer's `[E, R, C]` weights transiently inside `gradient_checkpointing`
   from frozen `int8` `q_int_rot` + trainable `log_scales` (~1.2 GB transient per layer, total
@@ -20,7 +20,7 @@ Key design:
   PPL, WT2 KL, and Top-1 agreement vs BF16!
 
 Usage:
-  uvx modal run scripts/modal_oct15_30b_kl_h200.py --profiles c2g-o15,c3g-o15 --kl-steps 160
+  uvx modal run scripts/modal_etwist_30b_kl_h200.py --profiles e2,e3 --kl-steps 160
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from pathlib import Path
 
 import modal
 
-APP_NAME = "twindragon-oct15-30b-kl-h200"
+APP_NAME = "twindragon-etwist-30b-kl-h200"
 VOLUME_NAME = "feldspar-moe-cache"
 CACHE_DIR = "/cache"
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -83,7 +83,7 @@ def _mul_beta_pow(q, p):
     return (a, b, c, d)
 
 
-def build_oct15_codebook_gpu(tail_len: int, glued: bool, device):
+def build_etwist_codebook_gpu(tail_len: int, glued: bool, device):
     import torch
     units, digits = _build_units_24_and_digits()
     n_b = 4 if glued else 1
@@ -203,7 +203,7 @@ def _nearest_metric4_batch_gpu(t_b, d4_b, c_vecs, c_t_f16):
     return c_vecs[idx], (min_val + t_term) * d_sc
 
 
-def quantize_oct15_batch_gpu(
+def quantize_etwist_batch_gpu(
     w_b_bf16,           # [B, R, C]
     h_b_f32,            # [B, C, C]
     codebook_gpu,
@@ -213,7 +213,7 @@ def quantize_oct15_batch_gpu(
     scale_iters: int = 2,
 ):
     """
-    Batched exact Oct1.5 (G128 + RHT64) GPU LDLQ returning `(w_hat [B, R, C], q_int_rot [B, R, C] int8, scales [B, R, G] fp32)`.
+    Batched exact E-Twist (G128 + RHT64) GPU LDLQ returning `(w_hat [B, R, C], q_int_rot [B, R, C] int8, scales [B, R, G] fp32)`.
     """
     import torch
     sys.path.insert(0, "/workspace/twindragon/python")
@@ -344,7 +344,7 @@ def quantize_oct15_batch_gpu(
 
 @app.function(volumes={CACHE_DIR: vol}, gpu="H200", memory=128 * 1024, timeout=3600)
 def run_stage3_30b_kl_h200(
-    profile: str = "c2g-o15",
+    profile: str = "e2",
     kl_steps: int = 160,
     lr: float = 2e-3,
     grad_accum: int = 4,
@@ -362,8 +362,8 @@ def run_stage3_30b_kl_h200(
     cal_pt = f"{CACHE_DIR}/cal6p_mix_bal_qwen3_512x2048.pt"
 
     spec = {
-        "c2g-o15": (2, True, 2.62, 2.54),
-        "c3g-o15": (3, True, 3.12, 3.05),
+        "e2": (2, True, 2.62, 2.54),
+        "e3": (3, True, 3.12, 3.05),
     }
     t_len, glued, f_bpw, e_bpw = spec[profile]
     print(f"[Qwen3-30B-A3B Stage 3 Scales-Only KL | {profile}] GPU={torch.cuda.get_device_name(0)} | steps={kl_steps}", flush=True)
@@ -425,7 +425,7 @@ def run_stage3_30b_kl_h200(
     print(f"[Qwen3-30B-A3B BF16] WT2 PPL={bf16_ppl:.3f} | val6d PPL={bf16_val_ppl:.3f} ({time.time()-t0:.1f}s)", flush=True)
 
     # Quantize directly from `teacher` weights into compact int8 codes + fp32 scales on GPU!
-    cb_gpu = build_oct15_codebook_gpu(t_len, glued, device)
+    cb_gpu = build_etwist_codebook_gpu(t_len, glued, device)
     h64_bf16 = _hadamard64_torch(device).to(torch.bfloat16)
     signs_cache = {}
     def _get_signs_bf16(c):
@@ -433,7 +433,7 @@ def run_stage3_30b_kl_h200(
             signs_cache[c] = _rht64_signs_torch(c, device).to(torch.bfloat16)
         return signs_cache[c]
 
-    class FrozenOct15ScaleLinear(nn.Module):
+    class FrozenETwistScaleLinear(nn.Module):
         def __init__(self, q_i8: torch.Tensor, sc_init: torch.Tensor, signs_bf16: torch.Tensor):
             super().__init__()
             self.register_buffer("q_int", q_i8)
@@ -450,10 +450,10 @@ def run_stage3_30b_kl_h200(
             w_rot = self.q_int.to(x.dtype) * sc
             return F.linear(x_rot, w_rot).reshape(*orig_shape[:-1], self.rows)
 
-    class FrozenOct15MoeExperts(nn.Module):
+    class FrozenETwistMoeExperts(nn.Module):
         """
         Drop-in wrapper for transformers 5.x `Qwen3MoeExperts`:
-        Keeps `[E, R, C]` `int8` Oct1.5 codes frozen and trains ONLY `[E, R, G]` `log_scales`!
+        Keeps `[E, R, C]` `int8` E-Twist codes frozen and trains ONLY `[E, R, G]` `log_scales`!
         Rotates each routed expert's input slice by RHT64 and multiplies by `q_int * exp(log_scales)`
         so ZERO full `[E, R, C]` bf16 weight tensor is ever materialized (ultra-fast & tiny VRAM)!
         """
@@ -535,8 +535,8 @@ def run_stage3_30b_kl_h200(
             h_o = 0.5 * (hl["h_o"].to(torch.float32) + hl["h_o"].to(torch.float32).T)
             for attr, h_mat in [("q_proj", h_attn), ("k_proj", h_attn), ("v_proj", h_attn), ("o_proj", h_o)]:
                 w_orig = getattr(t_layer.self_attn, attr).weight.data
-                _, q_i8, sc = quantize_oct15_batch_gpu(w_orig.unsqueeze(0), h_mat.unsqueeze(0), cb_gpu, glued=glued)
-                fmod = FrozenOct15ScaleLinear(q_i8[0], sc[0], _get_signs_bf16(w_orig.shape[1]))
+                _, q_i8, sc = quantize_etwist_batch_gpu(w_orig.unsqueeze(0), h_mat.unsqueeze(0), cb_gpu, glued=glued)
+                fmod = FrozenETwistScaleLinear(q_i8[0], sc[0], _get_signs_bf16(w_orig.shape[1]))
                 setattr(s_layer.self_attn, attr, fmod)
                 trainable_scales.append(fmod.log_scales)
 
@@ -563,14 +563,14 @@ def run_stage3_30b_kl_h200(
                 h_dn_b = 0.5 * (h_dn_b + h_dn_b.transpose(-1, -2))
                 w_gu_b = t_exp.gate_up_proj.data[e0:e1]
                 w_dn_b = t_exp.down_proj.data[e0:e1]
-                _, q_gu, sc_gu = quantize_oct15_batch_gpu(w_gu_b, h_gu_b, cb_gpu, glued=glued)
-                _, q_dn, sc_dn = quantize_oct15_batch_gpu(w_dn_b, h_dn_b, cb_gpu, glued=glued)
+                _, q_gu, sc_gu = quantize_etwist_batch_gpu(w_gu_b, h_gu_b, cb_gpu, glued=glued)
+                _, q_dn, sc_dn = quantize_etwist_batch_gpu(w_dn_b, h_dn_b, cb_gpu, glued=glued)
                 q_gu_list.append(q_gu)
                 sc_gu_list.append(sc_gu)
                 q_dn_list.append(q_dn)
                 sc_dn_list.append(sc_dn)
 
-            exp_mod = FrozenOct15MoeExperts(
+            exp_mod = FrozenETwistMoeExperts(
                 torch.cat(q_gu_list, dim=0),
                 torch.cat(sc_gu_list, dim=0),
                 torch.cat(q_dn_list, dim=0),
@@ -662,7 +662,7 @@ def run_stage3_30b_kl_h200(
 
 
 @app.local_entrypoint()
-def main(profiles: str = "c2g-o15,c3g-o15", kl_steps: int = 160):
+def main(profiles: str = "e2,e3", kl_steps: int = 160):
     profs = [p.strip().lower() for p in profiles.split(",") if p.strip()]
     print(f"=== Qwen3-30B-A3B Stage 3 Scales-Only E2E Forward-KL on H200 ({profs}) ===", flush=True)
     handles = [run_stage3_30b_kl_h200.spawn(profile=p, kl_steps=kl_steps) for p in profs]

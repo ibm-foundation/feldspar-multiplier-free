@@ -30,10 +30,10 @@ use crate::quat::{DIGITS_4, UNITS_24};
 pub const K_BITS_F24: u8 = 24;
 /// Sentinel `k_bits` tag for `Twindragon-600` (`F600-8`, 8 bits / 4w, `64 B` / 256w super-block).
 pub const K_BITS_F600: u8 = 60;
-/// Sentinel `k_bits` tag for `Td-C2g-O15` (`Oct1.5`, `T=2`, `E8`-glued, 20 bits / 8w, `80 B` / 256w = `2.625 bpw` w/ G128).
-pub const K_BITS_C2G_O15: u8 = 102;
-/// Sentinel `k_bits` tag for `Td-C3g-O15` (`Oct1.5`, `T=3`, `E8`-glued, 24 bits / 8w, `96 B` / 256w = `3.125 bpw` w/ G128).
-pub const K_BITS_C3G_O15: u8 = 103;
+/// Sentinel `k_bits` tag for `Td-e2` (`E-Twist`, `T=2`, `E8`-glued, 20 bits / 8w, `80 B` / 256w = `2.625 bpw` w/ G128).
+pub const K_BITS_E2: u8 = 102;
+/// Sentinel `k_bits` tag for `Td-e3` (`E-Twist`, `T=3`, `E8`-glued, 24 bits / 8w, `96 B` / 256w = `3.125 bpw` w/ G128).
+pub const K_BITS_E3: u8 = 103;
 
 #[inline]
 const fn mul_beta_i8(v: [i8; 4]) -> [i8; 4] {
@@ -290,10 +290,10 @@ const fn mul_beta_pow_i32(mut v: [i32; 4], p: usize) -> [i32; 4] {
     v
 }
 
-/// Exact `Oct1.5` (`120h`) head LUT for `Td-C2g-O15` (`T = 2`, 512 bytes, `|w| <= 16`):
+/// Exact `E-Twist` (`120h`) head LUT for `Td-e2` (`T = 2`, 512 bytes, `|w| <= 16`):
 /// `h ∈ 0..120` encodes `slot = h / 24 ∈ {0:(o=0,t=0), 1:(0,1), 2:(1,0), 3:(1,1), 4:(2,0)}`,
 /// `u = h % 24`, and `h = 120..127` encodes exact ZERO (`[0,0,0,0]`).
-pub const OCT15_HEAD_T2_LUT: [[i8; 4]; 128] = {
+pub const ETWIST_HEAD_T2_LUT: [[i8; 4]; 128] = {
     let mut lut = [[0i8; 4]; 128];
     let mut h = 0usize;
     while h < 120 {
@@ -313,9 +313,9 @@ pub const OCT15_HEAD_T2_LUT: [[i8; 4]; 128] = {
     lut
 };
 
-/// Exact `Oct1.5` tail LUT for `Td-C2g-O15` (`T = 2`, `6 × 16 = 96` entries = 384 bytes, `|w| <= 24`):
+/// Exact `E-Twist` tail LUT for `Td-e2` (`T = 2`, `6 × 16 = 96` entries = 384 bytes, `|w| <= 24`):
 /// indexed by `(slot << 4) | d0 | (d1 << 2)` where `slot = (h * 171) >> 12 ∈ 0..5` (`slot == 5` is exact zero).
-pub const OCT15_TAIL_T2_LUT: [[i8; 4]; 96] = {
+pub const ETWIST_TAIL_T2_LUT: [[i8; 4]; 96] = {
     let mut lut = [[0i8; 4]; 96];
     let mut slot = 0usize;
     while slot < 5 {
@@ -343,9 +343,9 @@ pub const OCT15_TAIL_T2_LUT: [[i8; 4]; 96] = {
     lut
 };
 
-/// Exact `Oct1.5` (`120h`) head LUT for `Td-C3g-O15` (`T = 3`, 512 bytes, `|w| <= 32`):
+/// Exact `E-Twist` (`120h`) head LUT for `Td-e3` (`T = 3`, 512 bytes, `|w| <= 32`):
 /// `h ∈ 0..120` encodes `(oct, tw, u)` and `h = 120..127` encodes exact ZERO.
-pub const OCT15_HEAD_T3_LUT: [[i8; 4]; 128] = {
+pub const ETWIST_HEAD_T3_LUT: [[i8; 4]; 128] = {
     let mut lut = [[0i8; 4]; 128];
     let mut h = 0usize;
     while h < 120 {
@@ -365,9 +365,9 @@ pub const OCT15_HEAD_T3_LUT: [[i8; 4]; 128] = {
     lut
 };
 
-/// Exact `Oct1.5` tail LUT for `Td-C3g-O15` (`T = 3`, `6 × 64 = 384` entries = 1,536 bytes, `|w| <= 56`):
+/// Exact `E-Twist` tail LUT for `Td-e3` (`T = 3`, `6 × 64 = 384` entries = 1,536 bytes, `|w| <= 56`):
 /// indexed by `(slot << 6) | d0 | (d1 << 2) | (d2 << 4)` where `slot = (h * 171) >> 12 ∈ 0..5` (`slot == 5` is exact zero).
-pub const OCT15_TAIL_T3_LUT: [[i8; 4]; 384] = {
+pub const ETWIST_TAIL_T3_LUT: [[i8; 4]; 384] = {
     let mut lut = [[0i8; 4]; 384];
     let mut slot = 0usize;
     while slot < 5 {
@@ -400,10 +400,10 @@ pub const OCT15_TAIL_T3_LUT: [[i8; 4]; 384] = {
     lut
 };
 
-/// Pack one `Td-C2g-O15` (`E8`-glued) 8-weight pair into 20 bits:
+/// Pack one `Td-e2` (`E8`-glued) 8-weight pair into 20 bits:
 /// `[6:0]=h0, [13:7]=h1, [15:14]=d0_shared, [17:16]=d1_0, [19:18]=d1_1`.
 #[inline]
-pub const fn pack_oct15_c2g_pair(h0: u8, h1: u8, d0: u8, d1_0: u8, d1_1: u8) -> u32 {
+pub const fn pack_etwist_e2_pair(h0: u8, h1: u8, d0: u8, d1_0: u8, d1_1: u8) -> u32 {
     ((h0 as u32) & 0x7F)
         | (((h1 as u32) & 0x7F) << 7)
         | (((d0 as u32) & 0x3) << 14)
@@ -411,10 +411,10 @@ pub const fn pack_oct15_c2g_pair(h0: u8, h1: u8, d0: u8, d1_0: u8, d1_1: u8) -> 
         | (((d1_1 as u32) & 0x3) << 18)
 }
 
-/// Pack one `Td-C3g-O15` (`E8`-glued) 8-weight pair into 24 bits (3 exact bytes):
+/// Pack one `Td-e3` (`E8`-glued) 8-weight pair into 24 bits (3 exact bytes):
 /// `[6:0]=h0, [13:7]=h1, [15:14]=d0_shared, [19:16]=d1_0|(d2_0<<2), [23:20]=d1_1|(d2_1<<2)`.
 #[inline]
-pub const fn pack_oct15_c3g_pair(h0: u8, h1: u8, d0: u8, d12_0: u8, d12_1: u8) -> u32 {
+pub const fn pack_etwist_e3_pair(h0: u8, h1: u8, d0: u8, d12_0: u8, d12_1: u8) -> u32 {
     ((h0 as u32) & 0x7F)
         | (((h1 as u32) & 0x7F) << 7)
         | (((d0 as u32) & 0x3) << 14)
@@ -422,16 +422,16 @@ pub const fn pack_oct15_c3g_pair(h0: u8, h1: u8, d0: u8, d12_0: u8, d12_1: u8) -
         | (((d12_1 as u32) & 0xF) << 20)
 }
 
-/// Pack an `E8`-glued `Td-C2g-O15` (`T = 2`, Oct1.5) [`Symbol`] pair `(a, b)` into its exact 20-bit code.
+/// Pack an `E8`-glued `Td-e2` (`T = 2`, E-Twist) [`Symbol`] pair `(a, b)` into its exact 20-bit code.
 /// Handles zero chunks (`is_zero == true`) by emitting `h = 120` and inheriting the live chunk's `d0`.
 #[inline]
-pub fn pack_oct15_c2g_symbols(a: crate::symbol::Symbol, b: crate::symbol::Symbol) -> u32 {
+pub fn pack_etwist_e2_symbols(a: crate::symbol::Symbol, b: crate::symbol::Symbol) -> u32 {
     let enc_h = |s: crate::symbol::Symbol| -> u8 {
         if s.is_zero {
             120
         } else {
             let slot = s.octave * 2 + s.twist;
-            debug_assert!(slot < 5, "Oct1.5 slot out of range: oct={} tw={}", s.octave, s.twist);
+            debug_assert!(slot < 5, "E-Twist slot out of range: oct={} tw={}", s.octave, s.twist);
             slot * 24 + s.unit
         }
     };
@@ -450,19 +450,19 @@ pub fn pack_oct15_c2g_symbols(a: crate::symbol::Symbol, b: crate::symbol::Symbol
     };
     let d1_0 = if a.is_zero { 0 } else { a.digits[1] };
     let d1_1 = if b.is_zero { 0 } else { b.digits[1] };
-    pack_oct15_c2g_pair(enc_h(a), enc_h(b), d0, d1_0, d1_1)
+    pack_etwist_e2_pair(enc_h(a), enc_h(b), d0, d1_0, d1_1)
 }
 
-/// Pack an `E8`-glued `Td-C3g-O15` (`T = 3`, Oct1.5) [`Symbol`] pair `(a, b)` into its exact 24-bit code.
+/// Pack an `E8`-glued `Td-e3` (`T = 3`, E-Twist) [`Symbol`] pair `(a, b)` into its exact 24-bit code.
 /// Handles zero chunks (`is_zero == true`) by emitting `h = 120` and inheriting the live chunk's `d0`.
 #[inline]
-pub fn pack_oct15_c3g_symbols(a: crate::symbol::Symbol, b: crate::symbol::Symbol) -> u32 {
+pub fn pack_etwist_e3_symbols(a: crate::symbol::Symbol, b: crate::symbol::Symbol) -> u32 {
     let enc_h = |s: crate::symbol::Symbol| -> u8 {
         if s.is_zero {
             120
         } else {
             let slot = s.octave * 2 + s.twist;
-            debug_assert!(slot < 5, "Oct1.5 slot out of range: oct={} tw={}", s.octave, s.twist);
+            debug_assert!(slot < 5, "E-Twist slot out of range: oct={} tw={}", s.octave, s.twist);
             slot * 24 + s.unit
         }
     };
@@ -481,12 +481,12 @@ pub fn pack_oct15_c3g_symbols(a: crate::symbol::Symbol, b: crate::symbol::Symbol
     };
     let d12_0 = if a.is_zero { 0 } else { a.digits[1] | (a.digits[2] << 2) };
     let d12_1 = if b.is_zero { 0 } else { b.digits[1] | (b.digits[2] << 2) };
-    pack_oct15_c3g_pair(enc_h(a), enc_h(b), d0, d12_0, d12_1)
+    pack_etwist_e3_pair(enc_h(a), enc_h(b), d0, d12_0, d12_1)
 }
 
-/// Branchless exact `i8x4` decode of one `Td-C2g-O15` 20-bit pair -> `(w0, w1)` (`|w| <= 40`).
+/// Branchless exact `i8x4` decode of one `Td-e2` 20-bit pair -> `(w0, w1)` (`|w| <= 40`).
 #[inline]
-pub const fn decode_oct15_c2g_pair(p: u32) -> ([i8; 4], [i8; 4]) {
+pub const fn decode_etwist_e2_pair(p: u32) -> ([i8; 4], [i8; 4]) {
     let h0 = (p & 0x7F) as usize;
     let h1 = ((p >> 7) & 0x7F) as usize;
     let d0 = ((p >> 14) & 0x3) as usize;
@@ -494,19 +494,19 @@ pub const fn decode_oct15_c2g_pair(p: u32) -> ([i8; 4], [i8; 4]) {
     let t1 = d0 | ((((p >> 18) & 0x3) as usize) << 2);
     let s0 = (h0 * 171) >> 12;
     let s1 = (h1 * 171) >> 12;
-    let a0 = OCT15_HEAD_T2_LUT[h0];
-    let b0 = OCT15_TAIL_T2_LUT[(s0 << 4) | t0];
-    let a1 = OCT15_HEAD_T2_LUT[h1];
-    let b1 = OCT15_TAIL_T2_LUT[(s1 << 4) | t1];
+    let a0 = ETWIST_HEAD_T2_LUT[h0];
+    let b0 = ETWIST_TAIL_T2_LUT[(s0 << 4) | t0];
+    let a1 = ETWIST_HEAD_T2_LUT[h1];
+    let b1 = ETWIST_TAIL_T2_LUT[(s1 << 4) | t1];
     (
         [a0[0] + b0[0], a0[1] + b0[1], a0[2] + b0[2], a0[3] + b0[3]],
         [a1[0] + b1[0], a1[1] + b1[1], a1[2] + b1[2], a1[3] + b1[3]],
     )
 }
 
-/// Branchless exact `i8x4` decode of one `Td-C3g-O15` 24-bit pair -> `(w0, w1)` (`|w| <= 88`).
+/// Branchless exact `i8x4` decode of one `Td-e3` 24-bit pair -> `(w0, w1)` (`|w| <= 88`).
 #[inline]
-pub const fn decode_oct15_c3g_pair(p: u32) -> ([i8; 4], [i8; 4]) {
+pub const fn decode_etwist_e3_pair(p: u32) -> ([i8; 4], [i8; 4]) {
     let h0 = (p & 0x7F) as usize;
     let h1 = ((p >> 7) & 0x7F) as usize;
     let d0 = ((p >> 14) & 0x3) as usize;
@@ -514,10 +514,10 @@ pub const fn decode_oct15_c3g_pair(p: u32) -> ([i8; 4], [i8; 4]) {
     let t1 = d0 | ((((p >> 20) & 0xF) as usize) << 2);
     let s0 = (h0 * 171) >> 12;
     let s1 = (h1 * 171) >> 12;
-    let a0 = OCT15_HEAD_T3_LUT[h0];
-    let b0 = OCT15_TAIL_T3_LUT[(s0 << 6) | t0];
-    let a1 = OCT15_HEAD_T3_LUT[h1];
-    let b1 = OCT15_TAIL_T3_LUT[(s1 << 6) | t1];
+    let a0 = ETWIST_HEAD_T3_LUT[h0];
+    let b0 = ETWIST_TAIL_T3_LUT[(s0 << 6) | t0];
+    let a1 = ETWIST_HEAD_T3_LUT[h1];
+    let b1 = ETWIST_TAIL_T3_LUT[(s1 << 6) | t1];
     (
         [a0[0] + b0[0], a0[1] + b0[1], a0[2] + b0[2], a0[3] + b0[3]],
         [a1[0] + b1[0], a1[1] + b1[1], a1[2] + b1[2], a1[3] + b1[3]],
@@ -575,14 +575,14 @@ mod tests {
     }
 
     #[test]
-    fn verify_oct15_c2g_and_c3g_luts_match_symbol_decode_w() {
+    fn verify_etwist_e2_and_c3g_luts_match_symbol_decode_w() {
         use crate::symbol::Symbol;
 
         // Verify slot = (h * 171) >> 12 == h / 24 for every h in 0..=120
         for h in 0..=120usize {
             assert_eq!((h * 171) >> 12, h / 24, "slot mismatch at h={h}");
         }
-        // Exhaustively verify every Oct1.5 T=2 symbol (including ZERO h=120)
+        // Exhaustively verify every E-Twist T=2 symbol (including ZERO h=120)
         let mut max_c2 = 0i32;
         for h in 0..=120u8 {
             for d0 in 0..4u8 {
@@ -594,8 +594,8 @@ mod tests {
                         Symbol::general(h % 24, slot & 1, slot / 2, 2, [d0, d1, 0, 0])
                     };
                     let ref_w = sym.decode_w().0;
-                    let p = pack_oct15_c2g_pair(h, 120, d0, d1, 0);
-                    let (w0, w1) = decode_oct15_c2g_pair(p);
+                    let p = pack_etwist_e2_pair(h, 120, d0, d1, 0);
+                    let (w0, w1) = decode_etwist_e2_pair(p);
                     assert_eq!(w1, [0, 0, 0, 0]);
                     for k in 0..4 {
                         assert_eq!(w0[k] as i32, ref_w[k], "T2 mismatch h={h} d0={d0} d1={d1}");
@@ -606,7 +606,7 @@ mod tests {
         }
         assert!(max_c2 <= 40, "unexpected T2 max |w| = {max_c2}");
 
-        // Exhaustively verify every Oct1.5 T=3 symbol (including ZERO h=120)
+        // Exhaustively verify every E-Twist T=3 symbol (including ZERO h=120)
         let mut max_c3 = 0i32;
         for h in 0..=120u8 {
             for d0 in 0..4u8 {
@@ -619,8 +619,8 @@ mod tests {
                             Symbol::general(h % 24, slot & 1, slot / 2, 3, [d0, d1, d2, 0])
                         };
                         let ref_w = sym.decode_w().0;
-                        let p = pack_oct15_c3g_pair(120, h, d0, 0, d1 | (d2 << 2));
-                        let (w0, w1) = decode_oct15_c3g_pair(p);
+                        let p = pack_etwist_e3_pair(120, h, d0, 0, d1 | (d2 << 2));
+                        let (w0, w1) = decode_etwist_e3_pair(p);
                         assert_eq!(w0, [0, 0, 0, 0]);
                         for k in 0..4 {
                             assert_eq!(w1[k] as i32, ref_w[k], "T3 mismatch h={h} d0={d0} d1={d1} d2={d2}");
@@ -636,7 +636,7 @@ mod tests {
         let a2 = Symbol::general(7, 1, 1, 2, [3, 2, 0, 0]);
         let b2 = Symbol::general(19, 0, 2, 2, [3, 1, 0, 0]);
         for (sa, sb) in [(a2, b2), (Symbol::ZERO, b2), (a2, Symbol::ZERO), (Symbol::ZERO, Symbol::ZERO)] {
-            let (wa, wb) = decode_oct15_c2g_pair(pack_oct15_c2g_symbols(sa, sb));
+            let (wa, wb) = decode_etwist_e2_pair(pack_etwist_e2_symbols(sa, sb));
             let ra = sa.decode_w().0;
             let rb = sb.decode_w().0;
             for k in 0..4 {
@@ -647,7 +647,7 @@ mod tests {
         let a3 = Symbol::general(11, 0, 2, 3, [2, 3, 1, 0]);
         let b3 = Symbol::general(5, 1, 0, 3, [2, 0, 3, 0]);
         for (sa, sb) in [(a3, b3), (Symbol::ZERO, b3), (a3, Symbol::ZERO), (Symbol::ZERO, Symbol::ZERO)] {
-            let (wa, wb) = decode_oct15_c3g_pair(pack_oct15_c3g_symbols(sa, sb));
+            let (wa, wb) = decode_etwist_e3_pair(pack_etwist_e3_symbols(sa, sb));
             let ra = sa.decode_w().0;
             let rb = sb.decode_w().0;
             for k in 0..4 {

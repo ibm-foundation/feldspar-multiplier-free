@@ -206,11 +206,11 @@ panel hw-scale "Share of XCVU47P capacity"
 line p3-oct-data
 x tail "tail length T"
 y "W-SQNR vs. rate-matched H-Twist, dB"
-subject oct15_fixed "Oct1.5 (120h) fixed bpw" "Oct1.5 fixed"
-target oct15_enum "Oct1.5 (120h) enum bpw" "Oct1.5 enum"
-comparand oct2_fixed "Original Oct2 (192h) fixed" "Oct2 fixed"
+subject etwist_fixed "E-Twist (120h) fixed bpw" "E-Twist fixed"
+target etwist_enum "E-Twist (120h) enum bpw" "E-Twist enum"
+comparand wide_fixed "Wide set (192h) fixed" "wide fixed"
 level 0.0 "H-Twist baseline"
-wash oct15_fixed oct2_fixed
+wash etwist_fixed wide_fixed
 points
 ```
 
@@ -224,11 +224,11 @@ points
 line p3-emit-data
 x terms "emitted terms per 4-element chunk"
 y "SQNR vs. exact FP32, dB"
-subject c4g "Td-C4g-I8 (3.75b)" "C4g-I8"
+subject c4g "Td-e4w (3.75b)" "e4w"
 target act "Activation only (~8 dB/term)" "Act only"
-comparand c3g "Td-C3g (3.25b)" "C3g"
-comparand c2g "Td-C2g (2.75b)" "C2g"
-comparand c0 "Td-C0 (2.00b)" "C0"
+comparand c3g "Td-e3w (3.25b)" "e3w"
+comparand c2g "Td-e2w (2.75b)" "e2w"
+comparand c0 "Td-d0w (2.00b)" "d0w"
 points
 ```
 
@@ -244,9 +244,9 @@ name profile
 value tps "0-float NEON body decode, tok/s"
 first greatest
 subject "Td-24 (1.62b)" "Td-24"
-subject "Td-C0-O15 (1.88b)" "C0-O15"
-subject "Td-C2g-O15 (2.62b)" "C2g-O15"
-subject "Td-C3g-O15 (3.12b)" "C3g-O15"
+subject "Td-d0 (1.88b)" "D0-Twist"
+subject "Td-e2 (2.62b)" "E2-Twist"
+subject "Td-e3 (3.12b)" "E3-Twist"
 target "Td-h2 (2.38b)" "Td-h2"
 ```
 
@@ -262,8 +262,8 @@ name profile
 value tps "Hybrid Metal GPU decode, tok/s"
 first greatest
 subject "Td-24 (1.62b)" "Td-24"
-subject "Td-C2g-O15 (2.62b)" "C2g-O15"
-subject "Td-C3g-O15 (3.12b)" "C3g-O15"
+subject "Td-e2 (2.62b)" "E2-Twist"
+subject "Td-e3 (3.12b)" "E3-Twist"
 target "Td-h2 (2.38b)" "Td-h2"
 ```
 
@@ -286,9 +286,9 @@ bars p3-qwen-data
 name config
 value ppl "WikiText-2 perplexity (40 x 2048)"
 first least
-subject "Td-C3g-O15 E2E-KL (3.12b)" "C3g-O15 KL"
-subject "Td-C2g-O15 E2E-KL (2.62b)" "C2g-O15 KL"
-subject "Td-C4g-O15 Pow2 (3.56b)" "C4g-O15 Pow2"
+subject "Td-e3 E2E-KL (3.12b)" "E3-Twist KL"
+subject "Td-e2 E2E-KL (2.62b)" "E2-Twist KL"
+subject "Td-e4 Pow2 (3.56b)" "E4-Twist Pow2"
 target "BF16 reference (16.0b)" "BF16"
 ```
 

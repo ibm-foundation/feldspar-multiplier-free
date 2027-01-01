@@ -7881,8 +7881,8 @@ class GGMLQuantizationType(IntEnum):
     TD_H3 = 148
     TD_H4 = 149
     TD_H5 = 150
-    TD_C2G_O15 = 151
-    TD_C3G_O15 = 152
+    TD_E2 = 151
+    TD_E3 = 152
 
 
 class ExpertGatingFuncType(IntEnum):
@@ -7951,8 +7951,8 @@ class LlamaFileType(IntEnum):
     MOSTLY_TD_MOE_H34    = 151
     MOSTLY_TD_MOE_H23    = 152
     MOSTLY_TD_MOE_F600   = 153
-    MOSTLY_TD_C2G_O15    = 154
-    MOSTLY_TD_C3G_O15    = 155
+    MOSTLY_TD_E2    = 154
+    MOSTLY_TD_E3    = 155
     MOSTLY_TD_H45        = 156
     MOSTLY_TD_H45P       = 157
     MOSTLY_TD_H23        = 158
@@ -7962,8 +7962,8 @@ class LlamaFileType(IntEnum):
     MOSTLY_TD_MOE_H12    = 162
     MOSTLY_TD_MOE_H1     = 163
     MOSTLY_TD_MOE_F24    = 164
-    MOSTLY_TD_MOE_C2G_O15 = 165
-    MOSTLY_TD_MOE_C3G_O15 = 166
+    MOSTLY_TD_MOE_E2 = 165
+    MOSTLY_TD_MOE_E3 = 166
     MOSTLY_TD_MOE_H34_A4 = 167
     MOSTLY_TD_MOE_H23_A4 = 168
 
@@ -8175,8 +8175,8 @@ GGML_QUANT_SIZES: dict[GGMLQuantizationType, tuple[int, int]] = {
     GGMLQuantizationType.TD_H3: (256, 108),
     GGMLQuantizationType.TD_H4: (256, 140),
     GGMLQuantizationType.TD_H5: (256, 172),
-    GGMLQuantizationType.TD_C2G_O15: (256, 84),
-    GGMLQuantizationType.TD_C3G_O15: (256, 100),
+    GGMLQuantizationType.TD_E2: (256, 84),
+    GGMLQuantizationType.TD_E3: (256, 100),
 }
 
 

@@ -1,6 +1,6 @@
 # twindragon.cpp
 
-A fork of [llama.cpp](https://github.com/ggml-org/llama.cpp) that adds the Twindragon weight types (`TD_H1` to `TD_H5`, `TD_F24`, `TD_F600`, `TD_C2G_O15`, `TD_C3G_O15`) to `ggml`, `llama-quantize` and the CPU, CUDA and Metal backends. It reads and writes the same GGUF files as the Rust engine in the parent directory. The method is described in [the main README](../README.md).
+A fork of [llama.cpp](https://github.com/ggml-org/llama.cpp) that adds the Twindragon weight types (`TD_H1` to `TD_H5`, `TD_F24`, `TD_F600`, `TD_E2`, `TD_E3`) to `ggml`, `llama-quantize` and the CPU, CUDA and Metal backends. It reads and writes the same GGUF files as the Rust engine in the parent directory. The method is described in [the main README](../README.md).
 
 Build it from this directory:
 

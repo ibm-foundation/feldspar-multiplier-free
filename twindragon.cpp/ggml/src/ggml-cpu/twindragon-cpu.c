@@ -1,5 +1,5 @@
 // Twindragon CPU SIMD Kernels (x86 AVX-512 VNNI/VBMI/non-VNNI, AVX2, ARM NEON sdot, scalar fallback)
-// Covers all Twindragon weight types (TD_H1..TD_H5, TD_F24, TD_F600, TD_C2G_O15, TD_C3G_O15)
+// Covers all Twindragon weight types (TD_H1..TD_H5, TD_F24, TD_F600, TD_E2, TD_E3)
 // paired with the Q8_RHT64 rotated INT8 activation block (with pre-computed Hurwitz adjoint qt).
 
 #define GGML_COMMON_IMPL_C
@@ -51,8 +51,8 @@ static inline float td_fp16_to_fp32(ggml_fp16_t h) {
 void quantize_row_td_h1  (const float * GGML_RESTRICT x, void * GGML_RESTRICT y, int64_t k) { quantize_row_td_h1_ref  (x, (block_td_h1   *) y, k); }
 void quantize_row_td_f24 (const float * GGML_RESTRICT x, void * GGML_RESTRICT y, int64_t k) { quantize_row_td_f24_ref (x, (block_td_f24  *) y, k); }
 void quantize_row_td_f600(const float * GGML_RESTRICT x, void * GGML_RESTRICT y, int64_t k) { quantize_row_td_f600_ref(x, (block_td_f600 *) y, k); }
-void quantize_row_td_c2g_o15(const float * GGML_RESTRICT x, void * GGML_RESTRICT y, int64_t k) { quantize_row_td_c2g_o15_ref(x, (block_td_c2g_o15 *) y, k); }
-void quantize_row_td_c3g_o15(const float * GGML_RESTRICT x, void * GGML_RESTRICT y, int64_t k) { quantize_row_td_c3g_o15_ref(x, (block_td_c3g_o15 *) y, k); }
+void quantize_row_td_e2(const float * GGML_RESTRICT x, void * GGML_RESTRICT y, int64_t k) { quantize_row_td_e2_ref(x, (block_td_e2 *) y, k); }
+void quantize_row_td_e3(const float * GGML_RESTRICT x, void * GGML_RESTRICT y, int64_t k) { quantize_row_td_e3_ref(x, (block_td_e3 *) y, k); }
 void quantize_row_td_h2  (const float * GGML_RESTRICT x, void * GGML_RESTRICT y, int64_t k) { quantize_row_td_h2_ref  (x, (block_td_h2   *) y, k); }
 void quantize_row_td_h3  (const float * GGML_RESTRICT x, void * GGML_RESTRICT y, int64_t k) { quantize_row_td_h3_ref  (x, (block_td_h3   *) y, k); }
 void quantize_row_td_h4  (const float * GGML_RESTRICT x, void * GGML_RESTRICT y, int64_t k) { quantize_row_td_h4_ref  (x, (block_td_h4   *) y, k); }
@@ -2658,7 +2658,7 @@ void ggml_td_mul_mat_tile(
 }
 
 // ============================================================================
-// Oct1.5 vec_dot Kernels: Td-C2g-O15 & Td-C3g-O15
+// E-Twist vec_dot Kernels: Td-e2 & Td-e3
 // ============================================================================
 
 static inline int32_t td_dot128_s8(const uint32_t w[32], const int8_t * yq) {
@@ -2688,7 +2688,7 @@ static inline int32_t td_dot128_s8(const uint32_t w[32], const int8_t * yq) {
 #endif
 }
 
-#define DEFINE_TD_OCT15_VEC_DOT(name, block_t, T)                                               \
+#define DEFINE_TD_ETWIST_VEC_DOT(name, block_t, T)                                               \
 void ggml_vec_dot_##name##_q8_rht64(int n, float * GGML_RESTRICT s, size_t bs,                  \
         const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) { \
     GGML_ASSERT(nrc == 1);                                                                      \
@@ -2699,12 +2699,12 @@ void ggml_vec_dot_##name##_q8_rht64(int n, float * GGML_RESTRICT s, size_t bs,  
     float sumf = 0.0f;                                                                          \
     for (int ib = 0; ib < nb; ++ib) {                                                           \
         uint32_t p[32];                                                                         \
-        td_oct15_unpack(x[ib].qs, p, (T));                                                      \
+        td_etwist_unpack(x[ib].qs, p, (T));                                                      \
         for (int grp = 0; grp < 2; ++grp) {                                                     \
             uint32_t w[32];                                                                     \
             for (int m = 0; m < 16; ++m) {                                                      \
-                w[2*m + 0] = td_oct15_decode(p[16*grp + m], 0, (T));                            \
-                w[2*m + 1] = td_oct15_decode(p[16*grp + m], 1, (T));                            \
+                w[2*m + 0] = td_etwist_decode(p[16*grp + m], 0, (T));                            \
+                w[2*m + 1] = td_etwist_decode(p[16*grp + m], 1, (T));                            \
             }                                                                                   \
             const int32_t sumi = td_dot128_s8(w, y[ib].qs + grp*128);                           \
             sumf += GGML_FP16_TO_FP32(x[ib].d[grp]) * y[ib].d[grp] * (float) sumi;              \
@@ -2713,5 +2713,5 @@ void ggml_vec_dot_##name##_q8_rht64(int n, float * GGML_RESTRICT s, size_t bs,  
     *s = sumf;                                                                                  \
 }
 
-DEFINE_TD_OCT15_VEC_DOT(td_c2g_o15, block_td_c2g_o15, 2)
-DEFINE_TD_OCT15_VEC_DOT(td_c3g_o15, block_td_c3g_o15, 3)
+DEFINE_TD_ETWIST_VEC_DOT(td_e2, block_td_e2, 2)
+DEFINE_TD_ETWIST_VEC_DOT(td_e3, block_td_e3, 3)

@@ -172,8 +172,8 @@ static const td_recipe td_recipes[] = {
     { LLAMA_FTYPE_MOSTLY_TD_MOE_H34,     GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_H3,        GGML_TYPE_TD_H4,        GGML_TYPE_TD_H5 },
     { LLAMA_FTYPE_MOSTLY_TD_MOE_H23,     GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_H2,        GGML_TYPE_TD_H3,        GGML_TYPE_TD_H5 },
     { LLAMA_FTYPE_MOSTLY_TD_MOE_F600,    GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_F600,      GGML_TYPE_TD_F600,      GGML_TYPE_TD_H5 },
-    { LLAMA_FTYPE_MOSTLY_TD_C2G_O15,     GGML_TYPE_TD_C2G_O15,   GGML_TYPE_TD_C2G_O15,   GGML_TYPE_TD_C2G_O15,   GGML_TYPE_TD_C2G_O15,   GGML_TYPE_TD_H5 },
-    { LLAMA_FTYPE_MOSTLY_TD_C3G_O15,     GGML_TYPE_TD_C3G_O15,   GGML_TYPE_TD_C3G_O15,   GGML_TYPE_TD_C3G_O15,   GGML_TYPE_TD_C3G_O15,   GGML_TYPE_TD_H5 },
+    { LLAMA_FTYPE_MOSTLY_TD_E2,     GGML_TYPE_TD_E2,   GGML_TYPE_TD_E2,   GGML_TYPE_TD_E2,   GGML_TYPE_TD_E2,   GGML_TYPE_TD_H5 },
+    { LLAMA_FTYPE_MOSTLY_TD_E3,     GGML_TYPE_TD_E3,   GGML_TYPE_TD_E3,   GGML_TYPE_TD_E3,   GGML_TYPE_TD_E3,   GGML_TYPE_TD_H5 },
     { LLAMA_FTYPE_MOSTLY_TD_H45,         GGML_TYPE_TD_H4,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_H4,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5 },
     { LLAMA_FTYPE_MOSTLY_TD_H45P,        GGML_TYPE_TD_H4,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_H4,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5 },
     { LLAMA_FTYPE_MOSTLY_TD_H23,         GGML_TYPE_TD_H2,        GGML_TYPE_TD_H3,        GGML_TYPE_TD_H2,        GGML_TYPE_TD_H3,        GGML_TYPE_TD_H5 },
@@ -183,8 +183,8 @@ static const td_recipe td_recipes[] = {
     { LLAMA_FTYPE_MOSTLY_TD_MOE_H12,     GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_H1,        GGML_TYPE_TD_H2,        GGML_TYPE_TD_H5 },
     { LLAMA_FTYPE_MOSTLY_TD_MOE_H1,      GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_H1,        GGML_TYPE_TD_H1,        GGML_TYPE_TD_H5 },
     { LLAMA_FTYPE_MOSTLY_TD_MOE_F24,     GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_F24,       GGML_TYPE_TD_F24,       GGML_TYPE_TD_H5 },
-    { LLAMA_FTYPE_MOSTLY_TD_MOE_C2G_O15, GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_C2G_O15,   GGML_TYPE_TD_C2G_O15,   GGML_TYPE_TD_H5 },
-    { LLAMA_FTYPE_MOSTLY_TD_MOE_C3G_O15, GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_C3G_O15,   GGML_TYPE_TD_C3G_O15,   GGML_TYPE_TD_H5 },
+    { LLAMA_FTYPE_MOSTLY_TD_MOE_E2, GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_E2,   GGML_TYPE_TD_E2,   GGML_TYPE_TD_H5 },
+    { LLAMA_FTYPE_MOSTLY_TD_MOE_E3, GGML_TYPE_TD_H5,        GGML_TYPE_TD_H5,        GGML_TYPE_TD_E3,   GGML_TYPE_TD_E3,   GGML_TYPE_TD_H5 },
     { LLAMA_FTYPE_MOSTLY_TD_MOE_H34_A4,  GGML_TYPE_TD_H4,        GGML_TYPE_TD_H4,        GGML_TYPE_TD_H3,        GGML_TYPE_TD_H4,        GGML_TYPE_TD_H4 },
     { LLAMA_FTYPE_MOSTLY_TD_MOE_H23_A4,  GGML_TYPE_TD_H4,        GGML_TYPE_TD_H4,        GGML_TYPE_TD_H2,        GGML_TYPE_TD_H3,        GGML_TYPE_TD_H4 },
 };
@@ -538,8 +538,8 @@ static ggml_type fallback_type_for(const ggml_type target_type) {
         case GGML_TYPE_TD_H3:
         case GGML_TYPE_TD_H4:
         case GGML_TYPE_TD_H5:
-        case GGML_TYPE_TD_C2G_O15:
-        case GGML_TYPE_TD_C3G_O15: return GGML_TYPE_Q8_0; // as in the Rust engine
+        case GGML_TYPE_TD_E2:
+        case GGML_TYPE_TD_E3: return GGML_TYPE_Q8_0; // as in the Rust engine
         case GGML_TYPE_Q4_K:   return GGML_TYPE_Q5_0;
         case GGML_TYPE_Q5_K:   return GGML_TYPE_Q5_1;
         case GGML_TYPE_Q6_K:   return GGML_TYPE_Q8_0;
@@ -3454,8 +3454,8 @@ ggml_type llama_ftype_get_default_type(const llama_ftype ftype) {
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H34:      return GGML_TYPE_TD_H3;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H23:      return GGML_TYPE_TD_H2;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_F600:     return GGML_TYPE_TD_F600;
-        case LLAMA_FTYPE_MOSTLY_TD_C2G_O15:      return GGML_TYPE_TD_C2G_O15;
-        case LLAMA_FTYPE_MOSTLY_TD_C3G_O15:      return GGML_TYPE_TD_C3G_O15;
+        case LLAMA_FTYPE_MOSTLY_TD_E2:      return GGML_TYPE_TD_E2;
+        case LLAMA_FTYPE_MOSTLY_TD_E3:      return GGML_TYPE_TD_E3;
         case LLAMA_FTYPE_MOSTLY_TD_H45:          return GGML_TYPE_TD_H4;
         case LLAMA_FTYPE_MOSTLY_TD_H45P:         return GGML_TYPE_TD_H4;
         case LLAMA_FTYPE_MOSTLY_TD_H23:          return GGML_TYPE_TD_H2;
@@ -3465,8 +3465,8 @@ ggml_type llama_ftype_get_default_type(const llama_ftype ftype) {
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H12:      return GGML_TYPE_TD_H1;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H1:       return GGML_TYPE_TD_H1;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_F24:      return GGML_TYPE_TD_F24;
-        case LLAMA_FTYPE_MOSTLY_TD_MOE_C2G_O15:  return GGML_TYPE_TD_C2G_O15;
-        case LLAMA_FTYPE_MOSTLY_TD_MOE_C3G_O15:  return GGML_TYPE_TD_C3G_O15;
+        case LLAMA_FTYPE_MOSTLY_TD_MOE_E2:  return GGML_TYPE_TD_E2;
+        case LLAMA_FTYPE_MOSTLY_TD_MOE_E3:  return GGML_TYPE_TD_E3;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H34_A4:   return GGML_TYPE_TD_H3;
         case LLAMA_FTYPE_MOSTLY_TD_MOE_H23_A4:   return GGML_TYPE_TD_H2;
         // Lattice and Non-linear quants

@@ -1,25 +1,25 @@
 // Copyright IBM Corp. 2026
 // SPDX-License-Identifier: Apache-2.0
 
-//! Zero-bloat bit-packed 0-float / 0-multiply Code x Code GEMV kernels for `Oct1.5`
-//! (`Td-C2g-O15` at `T = 2` and `Td-C3g-O15` at `T = 3`).
+//! Zero-bloat bit-packed 0-float / 0-multiply Code x Code GEMV kernels for `E-Twist`
+//! (`Td-e2` at `T = 2` and `Td-e3` at `T = 3`).
 //!
 //! Algebraic & memory properties:
 //! - Stores `E8`-glued 8-weight pairs `(chunk 2p, chunk 2p+1)` in 64-row block-major bit-packed
 //!   form (`[n_blocks][n_pairs][pair_bytes]`) at **exact wire rate (0% RAM expansion)**:
-//!   - `Td-C2g-O15` (`T = 2`): `20 bits / 8 weights` = `160 B / 64-row pair` = `80 B / 256w`
+//!   - `Td-e2` (`T = 2`): `20 bits / 8 weights` = `160 B / 64-row pair` = `80 B / 256w`
 //!     = **`2.500 bpw`** payload (`+ 4 B` G128 scales = `84 B / 256w` = **`2.625 bpw`** total).
 //!     - `[0..64]`:   `b0[lane] = (h0 & 0x7F) | ((d0 & 1) << 7)`
 //!     - `[64..128]`: `b1[lane] = (h1 & 0x7F) | (((d0 >> 1) & 1) << 7)`
 //!     - `[128..160]`: 4-bit nibbles `(d1_0 | (d1_1 << 2))` packed low=rows `0..32`, high=rows `32..64`
-//!   - `Td-C3g-O15` (`T = 3`): `24 bits / 8 weights` = `192 B / 64-row pair` = `96 B / 256w`
+//!   - `Td-e3` (`T = 3`): `24 bits / 8 weights` = `192 B / 64-row pair` = `96 B / 256w`
 //!     = **`3.000 bpw`** payload (`+ 4 B` G128 scales = `100 B / 256w` = **`3.125 bpw`** total).
 //!     - `[0..64]`:   `b0[lane] = (h0 & 0x7F) | ((d0 & 1) << 7)`
 //!     - `[64..128]`: `b1[lane] = (h1 & 0x7F) | (((d0 >> 1) & 1) << 7)`
 //!     - `[128..192]`: `t[lane] = (d1_0 | (d2_0 << 2)) | ((d1_1 | (d2_1 << 2)) << 4)`
-//! - Streams directly through `CdpTilePlan` + static `Oct15CdpTable` (derived from `CdpTable`):
+//! - Streams directly through `CdpTilePlan` + static `ETwistCdpTable` (derived from `CdpTable`):
 //!   **ZERO floats, ZERO multiplies** in the inner loop!
-//! - Because `Oct1.5` heads span `slot = octave*2 + twist in 0..5` (`octave <= 2`, `120` live heads
+//! - Because `E-Twist` heads span `slot = octave*2 + twist in 0..5` (`octave <= 2`, `120` live heads
 //!   + `h = 120` ZERO), the octave-shifted head and tail dot products sum cleanly inside signed `i8`
 //!   (`|S| <= 60` for `T = 2`, `|S| <= 120` for `T = 3`) with bit-exact `i64` parity against
 //!   [`twindragon_core::matvec_ref`] and [`crate::CodedPermuteMatrix`].
@@ -35,7 +35,7 @@ use std::arch::aarch64::*;
 #[cfg(target_arch = "x86_64")]
 use std::arch::x86_64::*;
 
-/// Static lookup mapping 7-bit `Oct1.5` head `h in 0..128` -> `(slot << 4)`, where
+/// Static lookup mapping 7-bit `E-Twist` head `h in 0..128` -> `(slot << 4)`, where
 /// `slot = h / 24 in 0..5` for live heads (`h < 120`) and `slot = 5` (`80`) for ZERO (`h >= 120`).
 const SLOT_SH4: [u8; 128] = {
     let mut t = [5u8 << 4; 128];
@@ -48,23 +48,23 @@ const SLOT_SH4: [u8; 128] = {
 };
 
 /// Exact byte stride of one 64-row `E8`-glued pair (2 chunks = 8 weights x 64 rows = 512 weights)
-/// in [`Oct15CodedMatrix`] for `tail_len in {2, 3}`.
+/// in [`ETwistCodedMatrix`] for `tail_len in {2, 3}`.
 #[inline]
-pub const fn oct15_coded_pair_bytes(tail_len: u8) -> usize {
+pub const fn etwist_coded_pair_bytes(tail_len: u8) -> usize {
     match tail_len {
         2 => 160, // 64 B b0 + 64 B b1 + 32 B d1_nibbles -> 2.500 bpw (80 B / 256w)
         3 => 192, // 64 B b0 + 64 B b1 + 64 B d12_bytes  -> 3.000 bpw (96 B / 256w)
-        _ => panic!("oct15_coded_pair_bytes supports tail_len 2 (Td-C2g-O15) or 3 (Td-C3g-O15)"),
+        _ => panic!("etwist_coded_pair_bytes supports tail_len 2 (Td-e2) or 3 (Td-e3)"),
     }
 }
 
-/// Static Code x Code signed-byte lookup table for `Oct1.5` (`T = 2` or `T = 3`), derived directly
+/// Static Code x Code signed-byte lookup table for `E-Twist` (`T = 2` or `T = 3`), derived directly
 /// from [`CdpTable`] with weight octave shifts baked in (`oct in {0, 1, 2}`).
 ///
 /// Every per-chunk sum fits in signed `i8` (`|S| <= 60` for `T = 2`, `|S| <= 120` for `T = 3`),
 /// scaled by `1/2` (restored by `<< (octave + 1)` on flush, identical to `CdpTable`).
 #[derive(Clone)]
-pub struct Oct15CdpTable {
+pub struct ETwistCdpTable {
     pub tail_len: u8,
     /// `head[row][h]` for `h in 0..120` (`slot = h/24, u = h%24`), `0` for `h in 120..128`.
     pub head: [[i8; 128]; CDP_ROWS],
@@ -74,12 +74,12 @@ pub struct Oct15CdpTable {
     pub tail_d2: [[i8; 64]; CDP_ROWS],
 }
 
-impl Oct15CdpTable {
-    /// Build and self-verify the static `Oct15CdpTable` for `tail_len in {2, 3}`.
+impl ETwistCdpTable {
+    /// Build and self-verify the static `ETwistCdpTable` for `tail_len in {2, 3}`.
     pub fn build(tail_len: u8) -> Self {
         assert!(
             tail_len == 2 || tail_len == 3,
-            "Oct15CdpTable supports tail_len 2 or 3 (got {tail_len})"
+            "ETwistCdpTable supports tail_len 2 or 3 (got {tail_len})"
         );
         let cdp = CdpTable::build(tail_len);
         let mut head = [[0i8; 128]; CDP_ROWS];
@@ -96,7 +96,7 @@ impl Oct15CdpTable {
                 let oct = slot / 2;
                 let tw = slot & 1;
                 let v = (cdp.an[row][tw * 24 + u] as i32) << oct;
-                assert!((-127..=127).contains(&v), "Oct15 head overflow: {v}");
+                assert!((-127..=127).contains(&v), "ETwist head overflow: {v}");
                 head[row][h] = v as i8;
                 max_h = max_h.max(v.abs());
             }
@@ -105,14 +105,14 @@ impl Oct15CdpTable {
                 let tw = slot & 1;
                 for dd in 0..16usize {
                     let v = (cdp.bn[row][tw * 16 + dd] as i32) << oct;
-                    assert!((-127..=127).contains(&v), "Oct15 tail_d01 overflow: {v}");
+                    assert!((-127..=127).contains(&v), "ETwist tail_d01 overflow: {v}");
                     tail_d01[row][(slot << 4) | dd] = v as i8;
                     max_01 = max_01.max(v.abs());
                 }
                 if tail_len == 3 {
                     for d2 in 0..4usize {
                         let v = (cdp.an[row][48 + tw * 4 + d2] as i32) << oct;
-                        assert!((-127..=127).contains(&v), "Oct15 tail_d2 overflow: {v}");
+                        assert!((-127..=127).contains(&v), "ETwist tail_d2 overflow: {v}");
                         tail_d2[row][(slot << 2) | d2] = v as i8;
                         max_2 = max_2.max(v.abs());
                     }
@@ -120,7 +120,7 @@ impl Oct15CdpTable {
             }
             assert!(
                 max_h + max_01 <= 64 && max_h + max_01 + max_2 <= 127,
-                "Oct15 i8 lane overflow bound exceeded: h={max_h} d01={max_01} d2={max_2}"
+                "ETwist i8 lane overflow bound exceeded: h={max_h} d01={max_01} d2={max_2}"
             );
         }
 
@@ -132,34 +132,34 @@ impl Oct15CdpTable {
         }
     }
 
-    /// Return a process-wide cached `&'static Oct15CdpTable` for `tail_len in {2, 3}` so every
+    /// Return a process-wide cached `&'static ETwistCdpTable` for `tail_len in {2, 3}` so every
     /// layer shares one L1-hot static table with zero per-layer RAM or stack overhead.
     pub fn shared(tail_len: u8) -> &'static Self {
         use std::sync::OnceLock;
-        static TAB_T2: OnceLock<Box<Oct15CdpTable>> = OnceLock::new();
-        static TAB_T3: OnceLock<Box<Oct15CdpTable>> = OnceLock::new();
+        static TAB_T2: OnceLock<Box<ETwistCdpTable>> = OnceLock::new();
+        static TAB_T3: OnceLock<Box<ETwistCdpTable>> = OnceLock::new();
         match tail_len {
             2 => TAB_T2.get_or_init(|| Box::new(Self::build(2))),
             3 => TAB_T3.get_or_init(|| Box::new(Self::build(3))),
-            _ => panic!("Oct15CdpTable::shared supports tail_len 2 or 3 (got {tail_len})"),
+            _ => panic!("ETwistCdpTable::shared supports tail_len 2 or 3 (got {tail_len})"),
         }
     }
 }
 
 #[inline]
-fn encode_oct15_head(sym: Symbol, tail_len: u8) -> u8 {
+fn encode_etwist_head(sym: Symbol, tail_len: u8) -> u8 {
     if sym.is_zero {
         120
     } else {
         assert_eq!(
             sym.tail_len, tail_len,
-            "Oct15CodedMatrix(T={tail_len}) received symbol with T={}",
+            "ETwistCodedMatrix(T={tail_len}) received symbol with T={}",
             sym.tail_len
         );
         let slot = sym.octave * 2 + sym.twist;
         assert!(
             slot < 5,
-            "Oct15 symbol out of Oct1.5 head range: octave={} twist={}",
+            "symbol out of E-Twist head range: octave={} twist={}",
             sym.octave,
             sym.twist
         );
@@ -167,12 +167,12 @@ fn encode_oct15_head(sym: Symbol, tail_len: u8) -> u8 {
     }
 }
 
-/// Pack a row-major slice of `Oct1.5` `E8`-glued [`Symbol`]s (`rows * chunks`) into 64-row
+/// Pack a row-major slice of `E-Twist` `E8`-glued [`Symbol`]s (`rows * chunks`) into 64-row
 /// block-major bit-packed bytes (`[n_blocks][n_pairs][pair_bytes]`).
 ///
 /// Exact payload rate: `2.500 bpw` (`T = 2`, `160 B / 64-row pair`) or `3.000 bpw` (`T = 3`,
 /// `192 B / 64-row pair`).
-pub fn pack_oct15_coded_blocks_from_symbols(
+pub fn pack_etwist_coded_blocks_from_symbols(
     symbols: &[Symbol],
     rows: usize,
     chunks: usize,
@@ -181,11 +181,11 @@ pub fn pack_oct15_coded_blocks_from_symbols(
     assert_eq!(symbols.len(), rows * chunks);
     assert!(
         tail_len == 2 || tail_len == 3,
-        "Oct15CodedMatrix supports tail_len 2 or 3 (got {tail_len})"
+        "ETwistCodedMatrix supports tail_len 2 or 3 (got {tail_len})"
     );
     let n_blocks = (rows + 63) / 64;
     let n_pairs = (chunks + 1) / 2;
-    let pbytes = oct15_coded_pair_bytes(tail_len);
+    let pbytes = etwist_coded_pair_bytes(tail_len);
     let block_stride = n_pairs * pbytes;
     let mut code = vec![0u8; n_blocks * block_stride];
 
@@ -206,13 +206,13 @@ pub fn pack_oct15_coded_blocks_from_symbols(
                 let sb = if c1 < chunks { row_syms[c1] } else { Symbol::ZERO };
                 assert!(
                     sa.is_zero || sb.is_zero || sa.digits[0] == sb.digits[0],
-                    "Oct15 E8 glue mismatch at row={} pair={p}: a.d0={} b.d0={}",
+                    "ETwist E8 glue mismatch at row={} pair={p}: a.d0={} b.d0={}",
                     r0 + lane,
                     sa.digits[0],
                     sb.digits[0]
                 );
-                let h0 = encode_oct15_head(sa, tail_len);
-                let h1 = encode_oct15_head(sb, tail_len);
+                let h0 = encode_etwist_head(sa, tail_len);
+                let h1 = encode_etwist_head(sb, tail_len);
                 let d0 = if !sa.is_zero {
                     sa.digits[0] & 3
                 } else if !sb.is_zero {
@@ -252,18 +252,18 @@ pub fn pack_oct15_coded_blocks_from_symbols(
 
 /// Pack row-major canonical 20-bit (`T = 2`) or 24-bit (`T = 3`) `E8`-glued pair words
 /// (`rows * (chunks / 2)`) directly into 64-row block-major bit-packed bytes.
-pub fn pack_oct15_coded_blocks_from_pairs(
+pub fn pack_etwist_coded_blocks_from_pairs(
     pairs: &[u32],
     rows: usize,
     chunks: usize,
     tail_len: u8,
 ) -> Vec<u8> {
-    assert_eq!(chunks % 2, 0, "pack_oct15_coded_blocks_from_pairs requires even chunks");
+    assert_eq!(chunks % 2, 0, "pack_etwist_coded_blocks_from_pairs requires even chunks");
     assert!(tail_len == 2 || tail_len == 3);
     let n_pairs = chunks / 2;
     assert_eq!(pairs.len(), rows * n_pairs);
     let n_blocks = (rows + 63) / 64;
-    let pbytes = oct15_coded_pair_bytes(tail_len);
+    let pbytes = etwist_coded_pair_bytes(tail_len);
     let block_stride = n_pairs * pbytes;
     let mut code = vec![0u8; n_blocks * block_stride];
 
@@ -298,8 +298,8 @@ pub fn pack_oct15_coded_blocks_from_pairs(
     code
 }
 
-/// Unpack 64-row block-major bit-packed `Oct1.5` bytes back into row-major [`Symbol`]s (`rows * chunks`).
-pub fn unpack_oct15_coded_blocks_to_symbols(
+/// Unpack 64-row block-major bit-packed `E-Twist` bytes back into row-major [`Symbol`]s (`rows * chunks`).
+pub fn unpack_etwist_coded_blocks_to_symbols(
     code: &[u8],
     rows: usize,
     chunks: usize,
@@ -308,7 +308,7 @@ pub fn unpack_oct15_coded_blocks_to_symbols(
     assert!(tail_len == 2 || tail_len == 3);
     let n_blocks = (rows + 63) / 64;
     let n_pairs = (chunks + 1) / 2;
-    let pbytes = oct15_coded_pair_bytes(tail_len);
+    let pbytes = etwist_coded_pair_bytes(tail_len);
     let block_stride = n_pairs * pbytes;
     assert_eq!(code.len(), n_blocks * block_stride);
 
@@ -355,34 +355,34 @@ pub fn unpack_oct15_coded_blocks_to_symbols(
     syms
 }
 
-/// 64-row block-major bit-packed 0-float Code x Code matrix for `Oct1.5`
-/// (`Td-C2g-O15` at `2.500 bpw` payload / `2.625 bpw` w/ G128;
-///  `Td-C3g-O15` at `3.000 bpw` payload / `3.125 bpw` w/ G128).
+/// 64-row block-major bit-packed 0-float Code x Code matrix for `E-Twist`
+/// (`Td-e2` at `2.500 bpw` payload / `2.625 bpw` w/ G128;
+///  `Td-e3` at `3.000 bpw` payload / `3.125 bpw` w/ G128).
 #[derive(Clone)]
-pub struct Oct15CodedMatrix {
+pub struct ETwistCodedMatrix {
     pub rows: usize,
     pub chunks: usize,
     pub n_pairs: usize,
     pub n_blocks: usize,
     pub tail_len: u8,
     pub pair_bytes: usize,
-    pub table: Oct15CdpTable,
+    pub table: ETwistCdpTable,
     pub plan_table: CdpTable,
     pub code: Vec<u8>,
 }
 
-impl Oct15CodedMatrix {
-    /// Pack row-major `Oct1.5` `E8`-glued [`Symbol`]s (`rows * chunks`) at exact native wire rate.
+impl ETwistCodedMatrix {
+    /// Pack row-major `E-Twist` `E8`-glued [`Symbol`]s (`rows * chunks`) at exact native wire rate.
     pub fn from_symbols(symbols: &[Symbol], rows: usize, chunks: usize, tail_len: u8) -> Self {
-        let code = pack_oct15_coded_blocks_from_symbols(symbols, rows, chunks, tail_len);
+        let code = pack_etwist_coded_blocks_from_symbols(symbols, rows, chunks, tail_len);
         Self {
             rows,
             chunks,
             n_pairs: (chunks + 1) / 2,
             n_blocks: (rows + 63) / 64,
             tail_len,
-            pair_bytes: oct15_coded_pair_bytes(tail_len),
-            table: Oct15CdpTable::build(tail_len),
+            pair_bytes: etwist_coded_pair_bytes(tail_len),
+            table: ETwistCdpTable::build(tail_len),
             plan_table: CdpTable::build(tail_len),
             code,
         }
@@ -390,21 +390,21 @@ impl Oct15CodedMatrix {
 
     /// Pack directly from row-major canonical 20-bit / 24-bit `E8`-glued pair words.
     pub fn from_glued_pairs(pairs: &[u32], rows: usize, chunks: usize, tail_len: u8) -> Self {
-        let code = pack_oct15_coded_blocks_from_pairs(pairs, rows, chunks, tail_len);
+        let code = pack_etwist_coded_blocks_from_pairs(pairs, rows, chunks, tail_len);
         Self {
             rows,
             chunks,
             n_pairs: chunks / 2,
             n_blocks: (rows + 63) / 64,
             tail_len,
-            pair_bytes: oct15_coded_pair_bytes(tail_len),
-            table: Oct15CdpTable::build(tail_len),
+            pair_bytes: etwist_coded_pair_bytes(tail_len),
+            table: ETwistCdpTable::build(tail_len),
             plan_table: CdpTable::build(tail_len),
             code,
         }
     }
 
-    /// Construct directly from pre-packed 64-row block-major `Oct1.5` code bytes (zero-repack load).
+    /// Construct directly from pre-packed 64-row block-major `E-Twist` code bytes (zero-repack load).
     pub fn from_raw_code(
         rows: usize,
         chunks: usize,
@@ -412,15 +412,15 @@ impl Oct15CodedMatrix {
         code: Vec<u8>,
     ) -> Result<Self, String> {
         if tail_len != 2 && tail_len != 3 {
-            return Err(format!("invalid Oct1.5 tail_len {tail_len} (expected 2 or 3)"));
+            return Err(format!("invalid E-Twist tail_len {tail_len} (expected 2 or 3)"));
         }
         let n_blocks = (rows + 63) / 64;
         let n_pairs = (chunks + 1) / 2;
-        let pair_bytes = oct15_coded_pair_bytes(tail_len);
+        let pair_bytes = etwist_coded_pair_bytes(tail_len);
         let expected = n_blocks * n_pairs * pair_bytes;
         if code.len() != expected {
             return Err(format!(
-                "Oct15CodedMatrix code len mismatch: got {}, expected {expected}",
+                "ETwistCodedMatrix code len mismatch: got {}, expected {expected}",
                 code.len()
             ));
         }
@@ -431,7 +431,7 @@ impl Oct15CodedMatrix {
             n_blocks,
             tail_len,
             pair_bytes,
-            table: Oct15CdpTable::build(tail_len),
+            table: ETwistCdpTable::build(tail_len),
             plan_table: CdpTable::build(tail_len),
             code,
         })
@@ -443,7 +443,7 @@ impl Oct15CodedMatrix {
         (self.pair_bytes as f64) / (64.0 * 8.0)
     }
 
-    /// Exact resident payload bits per weight (`2.500` for `Td-C2g-O15`, `3.000` for `Td-C3g-O15`).
+    /// Exact resident payload bits per weight (`2.500` for `Td-e2`, `3.000` for `Td-e3`).
     #[inline]
     pub fn bits_per_weight(&self) -> f64 {
         self.weight_bytes_per_weight() * 8.0
@@ -491,7 +491,7 @@ impl Oct15CodedMatrix {
         num_threads: usize,
     ) -> Result<(), &'static str> {
         if x.len() != self.chunks {
-            return Err("Oct15CodedMatrix::gemv_coded_par length mismatch");
+            return Err("ETwistCodedMatrix::gemv_coded_par length mismatch");
         }
         let mut terms = Vec::with_capacity(self.chunks);
         for (c, &num) in x.iter().enumerate() {
@@ -521,9 +521,9 @@ impl Oct15CodedMatrix {
             if plans.is_empty() {
                 out[first..first + hi].fill(0);
             } else {
-                run_oct15_block_scalar::<true>(blk, 0, &plans[0], &self.table, &mut out[first..first + hi], hi);
+                run_etwist_block_scalar::<true>(blk, 0, &plans[0], &self.table, &mut out[first..first + hi], hi);
                 for plan in &plans[1..] {
-                    run_oct15_block_scalar::<false>(blk, 0, plan, &self.table, &mut out[first..first + hi], hi);
+                    run_etwist_block_scalar::<false>(blk, 0, plan, &self.table, &mut out[first..first + hi], hi);
                 }
             }
         }
@@ -538,7 +538,7 @@ impl Oct15CodedMatrix {
                 let first = b * 64;
                 let hi = (self.rows - first).min(64);
                 let blk = &self.code[b * block_stride..(b + 1) * block_stride];
-                run_oct15_block_with_plans_overwrite(
+                run_etwist_block_with_plans_overwrite(
                     blk,
                     plans,
                     &self.table,
@@ -556,7 +556,7 @@ impl Oct15CodedMatrix {
                 let local_off = (b - b0) * 64;
                 let hi = (r1 - b * 64).min(64);
                 let blk = &self.code[b * block_stride..(b + 1) * block_stride];
-                run_oct15_block_with_plans_overwrite(
+                run_etwist_block_with_plans_overwrite(
                     blk,
                     plans,
                     &self.table,
@@ -568,24 +568,24 @@ impl Oct15CodedMatrix {
     }
 }
 
-/// Execute a raw 64-row `Oct1.5` block against ONE `CdpTilePlan`, OVERWRITING `out_blk[..live_rows]`.
+/// Execute a raw 64-row `E-Twist` block against ONE `CdpTilePlan`, OVERWRITING `out_blk[..live_rows]`.
 #[inline]
-pub fn run_oct15_block_single_plan_overwrite(
+pub fn run_etwist_block_single_plan_overwrite(
     blk: &[u8],
     plan: &CdpTilePlan,
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     out_blk: &mut [i64],
     live_rows: usize,
 ) {
-    run_oct15_block_mode::<true>(blk, plan, table, out_blk, live_rows);
+    run_etwist_block_mode::<true>(blk, plan, table, out_blk, live_rows);
 }
 
-/// Execute a raw 64-row `Oct1.5` block against `plans`, OVERWRITING `out_blk[..live_rows]`.
+/// Execute a raw 64-row `E-Twist` block against `plans`, OVERWRITING `out_blk[..live_rows]`.
 #[inline]
-pub fn run_oct15_block_with_plans_overwrite(
+pub fn run_etwist_block_with_plans_overwrite(
     blk: &[u8],
     plans: &[CdpTilePlan],
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     out_blk: &mut [i64],
     live_rows: usize,
 ) {
@@ -593,34 +593,34 @@ pub fn run_oct15_block_with_plans_overwrite(
         out_blk[..live_rows].fill(0);
         return;
     }
-    run_oct15_block_mode::<true>(blk, &plans[0], table, out_blk, live_rows);
+    run_etwist_block_mode::<true>(blk, &plans[0], table, out_blk, live_rows);
     for plan in &plans[1..] {
-        run_oct15_block_mode::<false>(blk, plan, table, out_blk, live_rows);
+        run_etwist_block_mode::<false>(blk, plan, table, out_blk, live_rows);
     }
 }
 
-/// Execute a 32-row half (`half_idx in {0, 1}`) of a raw 64-row `Oct1.5` block against ONE plan,
+/// Execute a 32-row half (`half_idx in {0, 1}`) of a raw 64-row `E-Twist` block against ONE plan,
 /// OVERWRITING `out_half[..live_rows]`.
 #[inline]
-pub fn run_oct15_half_block_single_plan_overwrite(
+pub fn run_etwist_half_block_single_plan_overwrite(
     blk: &[u8],
     half_idx: usize,
     plan: &CdpTilePlan,
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     out_half: &mut [i64],
     live_rows: usize,
 ) {
     debug_assert!(half_idx <= 1 && live_rows <= 32);
-    run_oct15_half_block_mode::<true>(blk, half_idx, plan, table, out_half, live_rows);
+    run_etwist_half_block_mode::<true>(blk, half_idx, plan, table, out_half, live_rows);
 }
 
 /// Execute a 32-row half (`half_idx in {0, 1}`) against `plans`, OVERWRITING `out_half[..live_rows]`.
 #[inline]
-pub fn run_oct15_half_block_with_plans_overwrite(
+pub fn run_etwist_half_block_with_plans_overwrite(
     blk: &[u8],
     half_idx: usize,
     plans: &[CdpTilePlan],
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     out_half: &mut [i64],
     live_rows: usize,
 ) {
@@ -629,17 +629,17 @@ pub fn run_oct15_half_block_with_plans_overwrite(
         out_half[..live_rows].fill(0);
         return;
     }
-    run_oct15_half_block_mode::<true>(blk, half_idx, &plans[0], table, out_half, live_rows);
+    run_etwist_half_block_mode::<true>(blk, half_idx, &plans[0], table, out_half, live_rows);
     for plan in &plans[1..] {
-        run_oct15_half_block_mode::<false>(blk, half_idx, plan, table, out_half, live_rows);
+        run_etwist_half_block_mode::<false>(blk, half_idx, plan, table, out_half, live_rows);
     }
 }
 
 #[inline]
-fn run_oct15_block_mode<const OVERWRITE: bool>(
+fn run_etwist_block_mode<const OVERWRITE: bool>(
     blk: &[u8],
     plan: &CdpTilePlan,
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     out_blk: &mut [i64],
     live_rows: usize,
 ) {
@@ -660,9 +660,9 @@ fn run_oct15_block_mode<const OVERWRITE: bool>(
         {
             unsafe {
                 if table.tail_len == 2 {
-                    oct15_block_avx512vbmi::<2, OVERWRITE>(blk, plan, table, out_blk, live_rows);
+                    etwist_block_avx512vbmi::<2, OVERWRITE>(blk, plan, table, out_blk, live_rows);
                 } else {
-                    oct15_block_avx512vbmi::<3, OVERWRITE>(blk, plan, table, out_blk, live_rows);
+                    etwist_block_avx512vbmi::<3, OVERWRITE>(blk, plan, table, out_blk, live_rows);
                 }
             }
             return;
@@ -670,9 +670,9 @@ fn run_oct15_block_mode<const OVERWRITE: bool>(
         if std::is_x86_feature_detected!("avx2") {
             unsafe {
                 if table.tail_len == 2 {
-                    oct15_block_avx2::<2, OVERWRITE>(blk, plan, table, out_blk, live_rows);
+                    etwist_block_avx2::<2, OVERWRITE>(blk, plan, table, out_blk, live_rows);
                 } else {
-                    oct15_block_avx2::<3, OVERWRITE>(blk, plan, table, out_blk, live_rows);
+                    etwist_block_avx2::<3, OVERWRITE>(blk, plan, table, out_blk, live_rows);
                 }
             }
             return;
@@ -681,22 +681,22 @@ fn run_oct15_block_mode<const OVERWRITE: bool>(
     #[cfg(target_arch = "aarch64")]
     unsafe {
         if table.tail_len == 2 {
-            oct15_block_neon::<2, OVERWRITE>(blk, plan, table, out_blk, live_rows);
+            etwist_block_neon::<2, OVERWRITE>(blk, plan, table, out_blk, live_rows);
         } else {
-            oct15_block_neon::<3, OVERWRITE>(blk, plan, table, out_blk, live_rows);
+            etwist_block_neon::<3, OVERWRITE>(blk, plan, table, out_blk, live_rows);
         }
         return;
     }
     #[allow(unreachable_code)]
-    run_oct15_block_scalar::<OVERWRITE>(blk, 0, plan, table, out_blk, live_rows);
+    run_etwist_block_scalar::<OVERWRITE>(blk, 0, plan, table, out_blk, live_rows);
 }
 
 #[inline]
-fn run_oct15_half_block_mode<const OVERWRITE: bool>(
+fn run_etwist_half_block_mode<const OVERWRITE: bool>(
     blk: &[u8],
     half_idx: usize,
     plan: &CdpTilePlan,
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     out_half: &mut [i64],
     live_rows: usize,
 ) {
@@ -717,10 +717,10 @@ fn run_oct15_half_block_mode<const OVERWRITE: bool>(
         {
             unsafe {
                 match (table.tail_len, half_idx) {
-                    (2, 0) => oct15_half_block_avx512vbmi::<2, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
-                    (2, 1) => oct15_half_block_avx512vbmi::<2, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
-                    (3, 0) => oct15_half_block_avx512vbmi::<3, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
-                    (3, 1) => oct15_half_block_avx512vbmi::<3, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
+                    (2, 0) => etwist_half_block_avx512vbmi::<2, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
+                    (2, 1) => etwist_half_block_avx512vbmi::<2, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
+                    (3, 0) => etwist_half_block_avx512vbmi::<3, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
+                    (3, 1) => etwist_half_block_avx512vbmi::<3, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
                     _ => unreachable!(),
                 }
             }
@@ -729,10 +729,10 @@ fn run_oct15_half_block_mode<const OVERWRITE: bool>(
         if std::is_x86_feature_detected!("avx2") {
             unsafe {
                 match (table.tail_len, half_idx) {
-                    (2, 0) => oct15_half_block_avx2::<2, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
-                    (2, 1) => oct15_half_block_avx2::<2, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
-                    (3, 0) => oct15_half_block_avx2::<3, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
-                    (3, 1) => oct15_half_block_avx2::<3, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
+                    (2, 0) => etwist_half_block_avx2::<2, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
+                    (2, 1) => etwist_half_block_avx2::<2, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
+                    (3, 0) => etwist_half_block_avx2::<3, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
+                    (3, 1) => etwist_half_block_avx2::<3, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
                     _ => unreachable!(),
                 }
             }
@@ -742,32 +742,32 @@ fn run_oct15_half_block_mode<const OVERWRITE: bool>(
     #[cfg(target_arch = "aarch64")]
     unsafe {
         match (table.tail_len, half_idx) {
-            (2, 0) => oct15_half_block_neon::<2, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
-            (2, 1) => oct15_half_block_neon::<2, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
-            (3, 0) => oct15_half_block_neon::<3, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
-            (3, 1) => oct15_half_block_neon::<3, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
+            (2, 0) => etwist_half_block_neon::<2, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
+            (2, 1) => etwist_half_block_neon::<2, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
+            (3, 0) => etwist_half_block_neon::<3, 0, OVERWRITE>(blk, plan, table, out_half, live_rows),
+            (3, 1) => etwist_half_block_neon::<3, 1, OVERWRITE>(blk, plan, table, out_half, live_rows),
             _ => unreachable!(),
         }
         return;
     }
     #[allow(unreachable_code)]
-    run_oct15_block_scalar::<OVERWRITE>(blk, half_idx * 32, plan, table, out_half, live_rows);
+    run_etwist_block_scalar::<OVERWRITE>(blk, half_idx * 32, plan, table, out_half, live_rows);
 }
 
 // ============================================================================
 // Portable Scalar Reference Kernel (0 floats, 0 multiplies)
 // ============================================================================
 
-fn run_oct15_block_scalar<const OVERWRITE: bool>(
+fn run_etwist_block_scalar<const OVERWRITE: bool>(
     code: &[u8],
     row_off: usize,
     plan: &CdpTilePlan,
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     acc: &mut [i64],
     live_rows: usize,
 ) {
     let tail_len = table.tail_len;
-    let pbytes = oct15_coded_pair_bytes(tail_len);
+    let pbytes = etwist_coded_pair_bytes(tail_len);
     let mut tot = [0i64; 64];
     let mut a32 = [0i32; 64];
     let mut octave = 0u32;
@@ -847,15 +847,15 @@ fn run_oct15_block_scalar<const OVERWRITE: bool>(
 
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx512f,avx512bw,avx512vl,avx512vbmi")]
-unsafe fn oct15_block_avx512vbmi<const T: u8, const OVERWRITE: bool>(
+unsafe fn etwist_block_avx512vbmi<const T: u8, const OVERWRITE: bool>(
     code: &[u8],
     plan: &CdpTilePlan,
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     acc: &mut [i64],
     live_rows: usize,
 ) {
     let drain: usize = if T == 2 { 512 } else { 256 };
-    let pbytes = oct15_coded_pair_bytes(T);
+    let pbytes = etwist_coded_pair_bytes(T);
 
     let mask_7f = _mm512_set1_epi8(0x7F);
     let mask_01 = _mm512_set1_epi8(0x01);
@@ -1027,15 +1027,15 @@ unsafe fn oct15_block_avx512vbmi<const T: u8, const OVERWRITE: bool>(
 
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx512f,avx512bw,avx512vl,avx512vbmi")]
-unsafe fn oct15_half_block_avx512vbmi<const T: u8, const HALF: usize, const OVERWRITE: bool>(
+unsafe fn etwist_half_block_avx512vbmi<const T: u8, const HALF: usize, const OVERWRITE: bool>(
     code: &[u8],
     plan: &CdpTilePlan,
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     acc: &mut [i64],
     live_rows: usize,
 ) {
     let drain: usize = if T == 2 { 512 } else { 256 };
-    let pbytes = oct15_coded_pair_bytes(T);
+    let pbytes = etwist_coded_pair_bytes(T);
     let row_off = HALF * 32;
 
     let mask_7f = _mm512_set1_epi8(0x7F);
@@ -1281,15 +1281,15 @@ unsafe fn lut32_avx2(tab: *const u8, idx: __m256i, mask_0f: __m256i) -> __m256i 
 
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2")]
-unsafe fn oct15_half_block_avx2<const T: u8, const HALF: usize, const OVERWRITE: bool>(
+unsafe fn etwist_half_block_avx2<const T: u8, const HALF: usize, const OVERWRITE: bool>(
     code: &[u8],
     plan: &CdpTilePlan,
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     acc: &mut [i64],
     live_rows: usize,
 ) {
     let drain: usize = if T == 2 { 512 } else { 256 };
-    let pbytes = oct15_coded_pair_bytes(T);
+    let pbytes = etwist_coded_pair_bytes(T);
     let row_off = HALF * 32;
 
     let mask_7f = _mm256_set1_epi8(0x7F);
@@ -1439,18 +1439,18 @@ unsafe fn oct15_half_block_avx2<const T: u8, const HALF: usize, const OVERWRITE:
 
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2")]
-unsafe fn oct15_block_avx2<const T: u8, const OVERWRITE: bool>(
+unsafe fn etwist_block_avx2<const T: u8, const OVERWRITE: bool>(
     code: &[u8],
     plan: &CdpTilePlan,
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     acc: &mut [i64],
     live_rows: usize,
 ) {
     let hi0 = live_rows.min(32);
-    oct15_half_block_avx2::<T, 0, OVERWRITE>(code, plan, table, &mut acc[..hi0], hi0);
+    etwist_half_block_avx2::<T, 0, OVERWRITE>(code, plan, table, &mut acc[..hi0], hi0);
     if live_rows > 32 {
         let hi1 = live_rows - 32;
-        oct15_half_block_avx2::<T, 1, OVERWRITE>(code, plan, table, &mut acc[32..32 + hi1], hi1);
+        etwist_half_block_avx2::<T, 1, OVERWRITE>(code, plan, table, &mut acc[32..32 + hi1], hi1);
     }
 }
 
@@ -1542,15 +1542,15 @@ unsafe fn lut128_u8_neon(lo: uint8x16x4_t, hi: uint8x16x4_t, idx: uint8x16_t, v6
 
 #[cfg(target_arch = "aarch64")]
 #[inline]
-unsafe fn oct15_block_neon<const T: u8, const OVERWRITE: bool>(
+unsafe fn etwist_block_neon<const T: u8, const OVERWRITE: bool>(
     code: &[u8],
     plan: &CdpTilePlan,
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     acc: &mut [i64],
     live_rows: usize,
 ) {
     let drain: usize = if T == 2 { 512 } else { 256 };
-    let pbytes = oct15_coded_pair_bytes(T);
+    let pbytes = etwist_coded_pair_bytes(T);
 
     let mask_7f = vdupq_n_u8(0x7F);
     let mask_02 = vdupq_n_u8(0x02);
@@ -1725,15 +1725,15 @@ unsafe fn oct15_block_neon<const T: u8, const OVERWRITE: bool>(
 
 #[cfg(target_arch = "aarch64")]
 #[inline]
-unsafe fn oct15_half_block_neon<const T: u8, const HALF: usize, const OVERWRITE: bool>(
+unsafe fn etwist_half_block_neon<const T: u8, const HALF: usize, const OVERWRITE: bool>(
     code: &[u8],
     plan: &CdpTilePlan,
-    table: &Oct15CdpTable,
+    table: &ETwistCdpTable,
     acc: &mut [i64],
     live_rows: usize,
 ) {
     let drain: usize = if T == 2 { 512 } else { 256 };
-    let pbytes = oct15_coded_pair_bytes(T);
+    let pbytes = etwist_coded_pair_bytes(T);
     let row_off = HALF * 32;
 
     let mask_7f = vdupq_n_u8(0x7F);
@@ -1901,10 +1901,10 @@ mod tests {
     use super::*;
     use crate::CodedPermuteMatrix;
     use twindragon_core::{
-        matvec_ref, pack_oct15_c2g_symbols, pack_oct15_c3g_symbols, CodedNumeral, CodedTerm,
+        matvec_ref, pack_etwist_e2_symbols, pack_etwist_e3_symbols, CodedNumeral, CodedTerm,
     };
 
-    fn make_oct15_glued_symbols(
+    fn make_etwist_glued_symbols(
         rows: usize,
         chunks: usize,
         tail_len: u8,
@@ -1965,12 +1965,12 @@ mod tests {
     }
 
     #[test]
-    fn verify_oct15_coded_bit_exact_all_shapes_octaves_and_backends() {
+    fn verify_etwist_coded_bit_exact_all_shapes_octaves_and_backends() {
         let shapes = [(1usize, 2usize), (17, 14), (32, 32), (64, 64), (65, 130), (131, 300)];
         for &tail_len in &[2u8, 3u8] {
             for &(rows, chunks) in &shapes {
-                let syms = make_oct15_glued_symbols(rows, chunks, tail_len, 0xA5A5 + (rows * 97 + chunks) as u64);
-                let oct_mat = Oct15CodedMatrix::from_symbols(&syms, rows, chunks, tail_len);
+                let syms = make_etwist_glued_symbols(rows, chunks, tail_len, 0xA5A5 + (rows * 97 + chunks) as u64);
+                let oct_mat = ETwistCodedMatrix::from_symbols(&syms, rows, chunks, tail_len);
                 let perm_mat = CodedPermuteMatrix::from_symbols(&syms, rows, chunks, tail_len);
 
                 // Verify exact resident wire bpw (0% RAM expansion)
@@ -1978,7 +1978,7 @@ mod tests {
                 assert!((oct_mat.bits_per_weight() - expected_bpw).abs() < 1e-12);
                 assert!((oct_mat.bits_per_weight_with_g128() - (expected_bpw + 0.125)).abs() < 1e-12);
                 // Verify exact symbol unpack roundtrip
-                let unpacked = unpack_oct15_coded_blocks_to_symbols(&oct_mat.code, rows, chunks, tail_len);
+                let unpacked = unpack_etwist_coded_blocks_to_symbols(&oct_mat.code, rows, chunks, tail_len);
                 assert_eq!(unpacked, syms, "unpack roundtrip mismatch T={tail_len} {rows}x{chunks}");
 
                 // Verify pair-word constructor produces byte-identical code
@@ -1989,14 +1989,14 @@ mod tests {
                             let a = syms[r * chunks + 2 * p];
                             let b = syms[r * chunks + 2 * p + 1];
                             let w = if tail_len == 2 {
-                                pack_oct15_c2g_symbols(a, b)
+                                pack_etwist_e2_symbols(a, b)
                             } else {
-                                pack_oct15_c3g_symbols(a, b)
+                                pack_etwist_e3_symbols(a, b)
                             };
                             pairs.push(w);
                         }
                     }
-                    let oct_from_pairs = Oct15CodedMatrix::from_glued_pairs(&pairs, rows, chunks, tail_len);
+                    let oct_from_pairs = ETwistCodedMatrix::from_glued_pairs(&pairs, rows, chunks, tail_len);
                     assert_eq!(oct_from_pairs.code, oct_mat.code);
                 }
 
@@ -2025,21 +2025,21 @@ mod tests {
                     oct_mat.gemv_terms_scalar(&terms, &mut out_scalar).unwrap();
                     assert_eq!(
                         out_scalar, ref_perm,
-                        "Oct15 scalar mismatch T={tail_len} {rows}x{chunks} max_oct={max_oct}"
+                        "ETwist scalar mismatch T={tail_len} {rows}x{chunks} max_oct={max_oct}"
                     );
 
                     let mut out_st = vec![0i64; rows];
                     oct_mat.gemv_terms(&terms, &mut out_st).unwrap();
                     assert_eq!(
                         out_st, ref_perm,
-                        "Oct15 SIMD ST mismatch T={tail_len} {rows}x{chunks} max_oct={max_oct}"
+                        "ETwist SIMD ST mismatch T={tail_len} {rows}x{chunks} max_oct={max_oct}"
                     );
 
                     let mut out_par = vec![0i64; rows];
                     oct_mat.gemv_terms_par(&terms, &mut out_par, 4).unwrap();
                     assert_eq!(
                         out_par, ref_perm,
-                        "Oct15 SIMD par mismatch T={tail_len} {rows}x{chunks} max_oct={max_oct}"
+                        "ETwist SIMD par mismatch T={tail_len} {rows}x{chunks} max_oct={max_oct}"
                     );
 
                     // Verify 32-row half-block entry points (both HALF=0 and HALF=1, overwrite + accumulate)
@@ -2050,7 +2050,7 @@ mod tests {
                         let blk = &oct_mat.code[b * block_stride..(b + 1) * block_stride];
                         let r0 = b * 64;
                         let hi0 = (rows - r0).min(32);
-                        run_oct15_half_block_with_plans_overwrite(
+                        run_etwist_half_block_with_plans_overwrite(
                             blk,
                             0,
                             &plans,
@@ -2060,7 +2060,7 @@ mod tests {
                         );
                         if r0 + 32 < rows {
                             let hi1 = (rows - (r0 + 32)).min(32);
-                            run_oct15_half_block_with_plans_overwrite(
+                            run_etwist_half_block_with_plans_overwrite(
                                 blk,
                                 1,
                                 &plans,
@@ -2072,7 +2072,7 @@ mod tests {
                     }
                     assert_eq!(
                         out_half, ref_perm,
-                        "Oct15 half-block mismatch T={tail_len} {rows}x{chunks} max_oct={max_oct}"
+                        "ETwist half-block mismatch T={tail_len} {rows}x{chunks} max_oct={max_oct}"
                     );
 
                     // Explicitly verify AVX2 path independently when running on an AVX-512 host!
@@ -2086,14 +2086,14 @@ mod tests {
                             if !plans.is_empty() {
                                 unsafe {
                                     if tail_len == 2 {
-                                        oct15_block_avx2::<2, true>(blk, &plans[0], &oct_mat.table, &mut out_avx2[first..first + hi], hi);
+                                        etwist_block_avx2::<2, true>(blk, &plans[0], &oct_mat.table, &mut out_avx2[first..first + hi], hi);
                                         for pl in &plans[1..] {
-                                            oct15_block_avx2::<2, false>(blk, pl, &oct_mat.table, &mut out_avx2[first..first + hi], hi);
+                                            etwist_block_avx2::<2, false>(blk, pl, &oct_mat.table, &mut out_avx2[first..first + hi], hi);
                                         }
                                     } else {
-                                        oct15_block_avx2::<3, true>(blk, &plans[0], &oct_mat.table, &mut out_avx2[first..first + hi], hi);
+                                        etwist_block_avx2::<3, true>(blk, &plans[0], &oct_mat.table, &mut out_avx2[first..first + hi], hi);
                                         for pl in &plans[1..] {
-                                            oct15_block_avx2::<3, false>(blk, pl, &oct_mat.table, &mut out_avx2[first..first + hi], hi);
+                                            etwist_block_avx2::<3, false>(blk, pl, &oct_mat.table, &mut out_avx2[first..first + hi], hi);
                                         }
                                     }
                                 }
@@ -2101,7 +2101,7 @@ mod tests {
                         }
                         assert_eq!(
                             out_avx2, ref_perm,
-                            "Oct15 AVX2 mismatch T={tail_len} {rows}x{chunks} max_oct={max_oct}"
+                            "ETwist AVX2 mismatch T={tail_len} {rows}x{chunks} max_oct={max_oct}"
                         );
                     }
                 }
@@ -2110,14 +2110,14 @@ mod tests {
     }
 
     #[test]
-    fn verify_oct15_coded_flush_path_bit_exact() {
+    fn verify_etwist_coded_flush_path_bit_exact() {
         // Force `plan.has_flush() == true` by concentrating >300 terms at octave 15 + terms at octave 0
         // within a single 256-chunk tile (bound = 512 * 127 << 15 = 2.13e9 >= 2^31).
         let rows = 67usize;
         let chunks = 256usize;
         for &tail_len in &[2u8, 3u8] {
-            let syms = make_oct15_glued_symbols(rows, chunks, tail_len, 0xF105_0000 + tail_len as u64);
-            let oct_mat = Oct15CodedMatrix::from_symbols(&syms, rows, chunks, tail_len);
+            let syms = make_etwist_glued_symbols(rows, chunks, tail_len, 0xF105_0000 + tail_len as u64);
+            let oct_mat = ETwistCodedMatrix::from_symbols(&syms, rows, chunks, tail_len);
             let perm_mat = CodedPermuteMatrix::from_symbols(&syms, rows, chunks, tail_len);
 
             let mut terms = Vec::new();
@@ -2154,7 +2154,7 @@ mod tests {
                 let blk = &oct_mat.code[b * block_stride..(b + 1) * block_stride];
                 let r0 = b * 64;
                 let hi0 = (rows - r0).min(32);
-                run_oct15_half_block_with_plans_overwrite(
+                run_etwist_half_block_with_plans_overwrite(
                     blk,
                     0,
                     &plans,
@@ -2164,7 +2164,7 @@ mod tests {
                 );
                 if r0 + 32 < rows {
                     let hi1 = (rows - (r0 + 32)).min(32);
-                    run_oct15_half_block_with_plans_overwrite(
+                    run_etwist_half_block_with_plans_overwrite(
                         blk,
                         1,
                         &plans,

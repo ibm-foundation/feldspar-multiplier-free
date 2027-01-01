@@ -319,8 +319,8 @@ template [[host_name("kernel_cpy_tq2_0_f32")]] kernel cpy_q_f_t kernel_cpy_q_f32
 template [[host_name("kernel_cpy_td_h1_f32")]]   kernel cpy_q_f_t kernel_cpy_q_f32<float4x4, block_td_h1,   QK_NL, dequantize_td_h1>;
 template [[host_name("kernel_cpy_td_f24_f32")]]  kernel cpy_q_f_t kernel_cpy_q_f32<float4x4, block_td_f24,  QK_NL, dequantize_td_f24>;
 template [[host_name("kernel_cpy_td_f600_f32")]] kernel cpy_q_f_t kernel_cpy_q_f32<float4x4, block_td_f600, QK_NL, dequantize_td_f600>;
-template [[host_name("kernel_cpy_td_c2g_o15_f32")]] kernel cpy_q_f_t kernel_cpy_q_f32<float4x4, block_td_c2g_o15, QK_NL, dequantize_td_c2g_o15>;
-template [[host_name("kernel_cpy_td_c3g_o15_f32")]] kernel cpy_q_f_t kernel_cpy_q_f32<float4x4, block_td_c3g_o15, QK_NL, dequantize_td_c3g_o15>;
+template [[host_name("kernel_cpy_td_e2_f32")]] kernel cpy_q_f_t kernel_cpy_q_f32<float4x4, block_td_e2, QK_NL, dequantize_td_e2>;
+template [[host_name("kernel_cpy_td_e3_f32")]] kernel cpy_q_f_t kernel_cpy_q_f32<float4x4, block_td_e3, QK_NL, dequantize_td_e3>;
 template [[host_name("kernel_cpy_td_h2_f32")]]   kernel cpy_q_f_t kernel_cpy_q_f32<float4x4, block_td_h2,   QK_NL, dequantize_td_h2>;
 template [[host_name("kernel_cpy_td_h3_f32")]]   kernel cpy_q_f_t kernel_cpy_q_f32<float4x4, block_td_h3,   QK_NL, dequantize_td_h3>;
 template [[host_name("kernel_cpy_td_h4_f32")]]   kernel cpy_q_f_t kernel_cpy_q_f32<float4x4, block_td_h4,   QK_NL, dequantize_td_h4>;
@@ -339,8 +339,8 @@ template [[host_name("kernel_cpy_tq2_0_f16")]] kernel cpy_q_f_t kernel_cpy_q_f32
 template [[host_name("kernel_cpy_td_h1_f16")]]   kernel cpy_q_f_t kernel_cpy_q_f32<half4x4, block_td_h1,   QK_NL, dequantize_td_h1>;
 template [[host_name("kernel_cpy_td_f24_f16")]]  kernel cpy_q_f_t kernel_cpy_q_f32<half4x4, block_td_f24,  QK_NL, dequantize_td_f24>;
 template [[host_name("kernel_cpy_td_f600_f16")]] kernel cpy_q_f_t kernel_cpy_q_f32<half4x4, block_td_f600, QK_NL, dequantize_td_f600>;
-template [[host_name("kernel_cpy_td_c2g_o15_f16")]] kernel cpy_q_f_t kernel_cpy_q_f32<half4x4, block_td_c2g_o15, QK_NL, dequantize_td_c2g_o15>;
-template [[host_name("kernel_cpy_td_c3g_o15_f16")]] kernel cpy_q_f_t kernel_cpy_q_f32<half4x4, block_td_c3g_o15, QK_NL, dequantize_td_c3g_o15>;
+template [[host_name("kernel_cpy_td_e2_f16")]] kernel cpy_q_f_t kernel_cpy_q_f32<half4x4, block_td_e2, QK_NL, dequantize_td_e2>;
+template [[host_name("kernel_cpy_td_e3_f16")]] kernel cpy_q_f_t kernel_cpy_q_f32<half4x4, block_td_e3, QK_NL, dequantize_td_e3>;
 template [[host_name("kernel_cpy_td_h2_f16")]]   kernel cpy_q_f_t kernel_cpy_q_f32<half4x4, block_td_h2,   QK_NL, dequantize_td_h2>;
 template [[host_name("kernel_cpy_td_h3_f16")]]   kernel cpy_q_f_t kernel_cpy_q_f32<half4x4, block_td_h3,   QK_NL, dequantize_td_h3>;
 template [[host_name("kernel_cpy_td_h4_f16")]]   kernel cpy_q_f_t kernel_cpy_q_f32<half4x4, block_td_h4,   QK_NL, dequantize_td_h4>;
@@ -637,8 +637,8 @@ template [[host_name("kernel_get_rows_tq2_0")]]   kernel get_rows_q_t kernel_get
 template [[host_name("kernel_get_rows_td_h1")]]   kernel get_rows_q_t kernel_get_rows_q<block_td_h1,   QK_NL, dequantize_td_h1>;
 template [[host_name("kernel_get_rows_td_f24")]]  kernel get_rows_q_t kernel_get_rows_q<block_td_f24,  QK_NL, dequantize_td_f24>;
 template [[host_name("kernel_get_rows_td_f600")]] kernel get_rows_q_t kernel_get_rows_q<block_td_f600, QK_NL, dequantize_td_f600>;
-template [[host_name("kernel_get_rows_td_c2g_o15")]] kernel get_rows_q_t kernel_get_rows_q<block_td_c2g_o15, QK_NL, dequantize_td_c2g_o15>;
-template [[host_name("kernel_get_rows_td_c3g_o15")]] kernel get_rows_q_t kernel_get_rows_q<block_td_c3g_o15, QK_NL, dequantize_td_c3g_o15>;
+template [[host_name("kernel_get_rows_td_e2")]] kernel get_rows_q_t kernel_get_rows_q<block_td_e2, QK_NL, dequantize_td_e2>;
+template [[host_name("kernel_get_rows_td_e3")]] kernel get_rows_q_t kernel_get_rows_q<block_td_e3, QK_NL, dequantize_td_e3>;
 template [[host_name("kernel_get_rows_td_h2")]]   kernel get_rows_q_t kernel_get_rows_q<block_td_h2,   QK_NL, dequantize_td_h2>;
 template [[host_name("kernel_get_rows_td_h3")]]   kernel get_rows_q_t kernel_get_rows_q<block_td_h3,   QK_NL, dequantize_td_h3>;
 template [[host_name("kernel_get_rows_td_h4")]]   kernel get_rows_q_t kernel_get_rows_q<block_td_h4,   QK_NL, dequantize_td_h4>;

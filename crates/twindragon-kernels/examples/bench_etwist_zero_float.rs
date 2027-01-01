@@ -1,15 +1,15 @@
 // Copyright IBM Corp. 2026
 // SPDX-License-Identifier: Apache-2.0
 
-//! Microbenchmark comparing zero-bloat bit-packed [`Oct15CodedMatrix`] vs unpacked byte-plane
-//! [`CodedPermuteMatrix`] for `Td-C2g-O15` (`T=2`) and `Td-C3g-O15` (`T=3`) on 0-float / 0-mul
+//! Microbenchmark comparing zero-bloat bit-packed [`ETwistCodedMatrix`] vs unpacked byte-plane
+//! [`CodedPermuteMatrix`] for `Td-e2` (`T=2`) and `Td-e3` (`T=3`) on 0-float / 0-mul
 //! Code x Code GEMV, verifying bit-exact parity (`max |delta| == 0`).
 
 use std::time::Instant;
 use twindragon_core::{CodedNumeral, CodedTerm, Symbol};
-use twindragon_kernels::{CodedPermuteMatrix, Oct15CodedMatrix};
+use twindragon_kernels::{CodedPermuteMatrix, ETwistCodedMatrix};
 
-fn make_oct15_glued_symbols(rows: usize, chunks: usize, tail_len: u8, seed: u64) -> Vec<Symbol> {
+fn make_etwist_glued_symbols(rows: usize, chunks: usize, tail_len: u8, seed: u64) -> Vec<Symbol> {
     let mut s = seed;
     let mut next = || -> u64 {
         s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
@@ -94,7 +94,7 @@ fn main() {
         }
     };
 
-    println!("=== Oct1.5 Zero-Bloat 0-Float Code x Code GEMV Benchmark ===");
+    println!("=== E-Twist Zero-Bloat 0-Float Code x Code GEMV Benchmark ===");
     println!("Shape: {rows}x{cols} ({chunks} chunks), {terms_per_chunk} terms/chunk, threads={threads}, iters={iters}");
     println!("Backend: {backend}");
     println!();
@@ -106,9 +106,9 @@ fn main() {
 
     let macs = (rows as f64) * (cols as f64);
 
-    for &(name, tail_len) in &[("Td-C2g-O15", 2u8), ("Td-C3g-O15", 3u8)] {
-        let syms = make_oct15_glued_symbols(rows, chunks, tail_len, 0x1234_0000 + tail_len as u64);
-        let packed = Oct15CodedMatrix::from_symbols(&syms, rows, chunks, tail_len);
+    for &(name, tail_len) in &[("Td-e2", 2u8), ("Td-e3", 3u8)] {
+        let syms = make_etwist_glued_symbols(rows, chunks, tail_len, 0x1234_0000 + tail_len as u64);
+        let packed = ETwistCodedMatrix::from_symbols(&syms, rows, chunks, tail_len);
         let unpacked = CodedPermuteMatrix::from_symbols(&syms, rows, chunks, tail_len);
 
         let mut out_packed = vec![0i64; rows];
@@ -135,7 +135,7 @@ fn main() {
         let unpacked_total_bpw = unpacked_payload_bpw + 0.125;
         let unpacked_mb = (unpacked.code.len() as f64) / (1024.0 * 1024.0);
 
-        // Benchmark bit-packed Oct15CodedMatrix
+        // Benchmark bit-packed ETwistCodedMatrix
         let t1 = Instant::now();
         for _ in 0..iters {
             packed.gemv_terms_par(&terms, &mut out_packed, threads).unwrap();
@@ -159,7 +159,7 @@ fn main() {
         println!(
             "{:<14} | {:<18} | {:>6.3} bpw | {:>7.3} bpw | {:>9.2} | {:>10.3} | {:>10.2} | {:>12}",
             name,
-            "Oct15 (bit-packed)",
+            "ETwist (bit-packed)",
             packed_payload_bpw,
             packed_total_bpw,
             packed_mb,

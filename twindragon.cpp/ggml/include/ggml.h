@@ -268,8 +268,8 @@ extern "C" {
         GGML_TYPE_TD_H3   = 148, // Twindragon H3-Twist (3.375 bpw, group 128, RHT-64)
         GGML_TYPE_TD_H4   = 149, // Twindragon H4-Twist (4.375 bpw, group 128, RHT-64)
         GGML_TYPE_TD_H5   = 150, // Twindragon H5-Twist (5.375 bpw, group 128, RHT-64)
-        GGML_TYPE_TD_C2G_O15 = 151, // Twindragon Td-C2g-O15, Oct1.5 (2.625 bpw, group 128, RHT-64)
-        GGML_TYPE_TD_C3G_O15 = 152, // Twindragon Td-C3g-O15, Oct1.5 (3.125 bpw, group 128, RHT-64)
+        GGML_TYPE_TD_E2 = 151, // Twindragon Td-e2, E-Twist (2.625 bpw, group 128, RHT-64)
+        GGML_TYPE_TD_E3 = 152, // Twindragon Td-e3, E-Twist (3.125 bpw, group 128, RHT-64)
         GGML_TYPE_Q8_RHT64 = 153, // Twindragon rotated INT8 activation block (in memory only, never in a file)
         GGML_TYPE_COUNT   = 154,
     };
@@ -336,8 +336,8 @@ extern "C" {
         GGML_FTYPE_MOSTLY_TD_H3   = 134, // except 1d tensors
         GGML_FTYPE_MOSTLY_TD_H4   = 135, // except 1d tensors
         GGML_FTYPE_MOSTLY_TD_H5   = 136, // except 1d tensors
-        GGML_FTYPE_MOSTLY_TD_C2G_O15 = 137, // except 1d tensors
-        GGML_FTYPE_MOSTLY_TD_C3G_O15 = 138, // except 1d tensors
+        GGML_FTYPE_MOSTLY_TD_E2 = 137, // except 1d tensors
+        GGML_FTYPE_MOSTLY_TD_E3 = 138, // except 1d tensors
     };
 
     // available tensor operations:

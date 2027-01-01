@@ -33,7 +33,7 @@ Twindragon-24 (dual 24-cells, 1.50 base bpw) and Twindragon-600 (Fibonacci 600-c
 page part3.dj 1 bare
 ```
 
-Zero-float, zero-multiply in-codebook execution across linear layers, attention, Hurwitz codebook rotors, and pinned dyadic non-linearities—unifying H-Twist and $`E_8`-glued `Oct1.5` across a controlled 2x2 codebook-by-substrate matrix. [Read Part 3](part3.dj)
+Zero-float, zero-multiply in-codebook execution across linear layers, attention, Hurwitz codebook rotors, and pinned dyadic non-linearities—unifying H-Twist and `E-Twist` across a controlled 2x2 codebook-by-substrate matrix. [Read Part 3](part3.dj)
 
 ### Part 4: Multiplier-free, floating-point-free RTL
 

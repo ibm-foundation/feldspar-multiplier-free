@@ -23,9 +23,9 @@ use std::cell::RefCell;
 #[cfg(any(target_arch = "aarch64", target_arch = "x86_64"))]
 use twindragon_core::mul_beta_bar_i32;
 use twindragon_core::{
-    apply_rht_inverse_f64, decode_oct15_c2g_pair, decode_oct15_c3g_pair, HTwistSymbol, Quat2,
-    F24_LUT, F600_LUT, K_BITS_C2G_O15, K_BITS_C3G_O15, K_BITS_F24, K_BITS_F600, OCT15_HEAD_T2_LUT,
-    OCT15_HEAD_T3_LUT, OCT15_TAIL_T2_LUT, OCT15_TAIL_T3_LUT,
+    apply_rht_inverse_f64, decode_etwist_e2_pair, decode_etwist_e3_pair, HTwistSymbol, Quat2,
+    F24_LUT, F600_LUT, K_BITS_E2, K_BITS_E3, K_BITS_F24, K_BITS_F600, ETWIST_HEAD_T2_LUT,
+    ETWIST_HEAD_T3_LUT, ETWIST_TAIL_T2_LUT, ETWIST_TAIL_T3_LUT,
 };
 
 use crate::htwist::apply_rht_forward_f32;
@@ -254,16 +254,16 @@ impl HTwistDotMatrix {
         }
     }
 
-    /// Pack a `Td-C2g-O15` (`k_bits = 102`, 20 bits / 8w = `80 B / 256w`, `2.625 bpw` w/ G128) or
-    /// `Td-C3g-O15` (`k_bits = 103`, 24 bits / 8w = `96 B / 256w`, `3.125 bpw` w/ G128) matrix
+    /// Pack a `Td-e2` (`k_bits = 102`, 20 bits / 8w = `80 B / 256w`, `2.625 bpw` w/ G128) or
+    /// `Td-e3` (`k_bits = 103`, 24 bits / 8w = `96 B / 256w`, `3.125 bpw` w/ G128) matrix
     /// from row-major `E8`-glued pair words (`rows * (chunks / 2)`).
-    pub fn from_oct15_glued_pairs(pairs: &[u32], rows: usize, chunks: usize, k_bits: u8) -> Self {
+    pub fn from_etwist_glued_pairs(pairs: &[u32], rows: usize, chunks: usize, k_bits: u8) -> Self {
         assert_eq!(chunks % 2, 0);
         let pairs_per_row = chunks / 2;
         assert_eq!(pairs.len(), rows * pairs_per_row);
-        assert!(k_bits == K_BITS_C2G_O15 || k_bits == K_BITS_C3G_O15);
+        assert!(k_bits == K_BITS_E2 || k_bits == K_BITS_E3);
         let num_blocks = (chunks + DOT_BLOCK_CHUNKS - 1) / DOT_BLOCK_CHUNKS;
-        let block_stride = if k_bits == K_BITS_C2G_O15 { 80 } else { 96 };
+        let block_stride = if k_bits == K_BITS_E2 { 80 } else { 96 };
         let qs_bytes_per_block = block_stride;
         let mut data = vec![0u8; rows * num_blocks * block_stride];
         // Default zero pair: h0 = 120, h1 = 120, tails = 0
@@ -275,7 +275,7 @@ impl HTwistDotMatrix {
                 let p_base = b * (DOT_BLOCK_CHUNKS / 2);
                 let blk_off = (r * num_blocks + b) * block_stride;
                 let dst = &mut data[blk_off..blk_off + block_stride];
-                if k_bits == K_BITS_C2G_O15 {
+                if k_bits == K_BITS_E2 {
                     for g in 0..8usize {
                         let gp = p_base + g * 4;
                         let p0 = if gp < pairs_per_row { row_p[gp] & 0xFFFFF } else { zero_pair };
@@ -436,7 +436,7 @@ fn decode_block_i8(blk: &[u8], qs_bytes: usize, k_bits: u8, out_w: &mut [i8; DOT
         }
         return;
     }
-    if k_bits == K_BITS_C2G_O15 {
+    if k_bits == K_BITS_E2 {
         for g in 0..8usize {
             let off = g * 10;
             let lo64 = u64::from_le_bytes([
@@ -451,7 +451,7 @@ fn decode_block_i8(blk: &[u8], qs_bytes: usize, k_bits: u8, out_w: &mut [i8; DOT
                 ((lo64 >> 60) as u32) | (hi16 << 4),
             ];
             for k in 0..4usize {
-                let (w0, w1) = decode_oct15_c2g_pair(ps[k]);
+                let (w0, w1) = decode_etwist_e2_pair(ps[k]);
                 let base = (g * 8 + k * 2) * 4;
                 out_w[base..base + 4].copy_from_slice(&w0);
                 out_w[base + 4..base + 8].copy_from_slice(&w1);
@@ -459,11 +459,11 @@ fn decode_block_i8(blk: &[u8], qs_bytes: usize, k_bits: u8, out_w: &mut [i8; DOT
         }
         return;
     }
-    if k_bits == K_BITS_C3G_O15 {
+    if k_bits == K_BITS_E3 {
         for m in 0..32usize {
             let off = m * 3;
             let p = (blk[off] as u32) | ((blk[off + 1] as u32) << 8) | ((blk[off + 2] as u32) << 16);
-            let (w0, w1) = decode_oct15_c3g_pair(p);
+            let (w0, w1) = decode_etwist_e3_pair(p);
             let base = m * 8;
             out_w[base..base + 4].copy_from_slice(&w0);
             out_w[base + 4..base + 8].copy_from_slice(&w1);
@@ -693,15 +693,15 @@ static F600_LUT_U32: [u32; 256] = build_f600_lut_u32();
 #[allow(dead_code)]
 static F600_LUT_U32_BIAS30: [u32; 256] = build_f600_lut_u32_bias30();
 
-const fn build_oct15_full_t2_u32() -> [u32; 2048] {
+const fn build_etwist_full_t2_u32() -> [u32; 2048] {
     let mut out = [0u32; 2048];
     let mut h = 0usize;
     while h < 128 {
         let slot = (h * 171) >> 12;
-        let a = OCT15_HEAD_T2_LUT[h];
+        let a = ETWIST_HEAD_T2_LUT[h];
         let mut t = 0usize;
         while t < 16 {
-            let b = OCT15_TAIL_T2_LUT[(slot << 4) | t];
+            let b = ETWIST_TAIL_T2_LUT[(slot << 4) | t];
             let w0 = a[0] as i16 + b[0] as i16;
             let w1 = a[1] as i16 + b[1] as i16;
             let w2 = a[2] as i16 + b[2] as i16;
@@ -720,15 +720,15 @@ const fn build_oct15_full_t2_u32() -> [u32; 2048] {
     out
 }
 
-const fn build_oct15_full_t3_u32() -> [u32; 8192] {
+const fn build_etwist_full_t3_u32() -> [u32; 8192] {
     let mut out = [0u32; 8192];
     let mut h = 0usize;
     while h < 128 {
         let slot = (h * 171) >> 12;
-        let a = OCT15_HEAD_T3_LUT[h];
+        let a = ETWIST_HEAD_T3_LUT[h];
         let mut t = 0usize;
         while t < 64 {
-            let b = OCT15_TAIL_T3_LUT[(slot << 6) | t];
+            let b = ETWIST_TAIL_T3_LUT[(slot << 6) | t];
             let w0 = a[0] as i16 + b[0] as i16;
             let w1 = a[1] as i16 + b[1] as i16;
             let w2 = a[2] as i16 + b[2] as i16;
@@ -747,15 +747,15 @@ const fn build_oct15_full_t3_u32() -> [u32; 8192] {
     out
 }
 
-/// Single-lookup L1-resident (`8 KB`) `Oct1.5` `Td-C2g-O15` table: indexed by `((h & 0x7F) << 4) | t`.
+/// Single-lookup L1-resident (`8 KB`) `E-Twist` `Td-e2` table: indexed by `((h & 0x7F) << 4) | t`.
 /// Entries for `h >= 120` are all zero. Every coordinate satisfies `|w| <= 40`.
 #[allow(dead_code)]
-static OCT15_FULL_T2_U32: [u32; 2048] = build_oct15_full_t2_u32();
+static ETWIST_FULL_T2_U32: [u32; 2048] = build_etwist_full_t2_u32();
 
-/// Single-lookup L1-resident (`32 KB`) `Oct1.5` `Td-C3g-O15` table: indexed by `((h & 0x7F) << 6) | t`.
+/// Single-lookup L1-resident (`32 KB`) `E-Twist` `Td-e3` table: indexed by `((h & 0x7F) << 6) | t`.
 /// Entries for `h >= 120` are all zero. Every coordinate satisfies `|w| <= 88`.
 #[allow(dead_code)]
-static OCT15_FULL_T3_U32: [u32; 8192] = build_oct15_full_t3_u32();
+static ETWIST_FULL_T3_U32: [u32; 8192] = build_etwist_full_t3_u32();
 
 #[cfg(target_arch = "aarch64")]
 mod neon_dot {
@@ -2021,13 +2021,13 @@ mod neon_dot {
             worker_grouped_polytope_sdot::<60, false, 1>(layer, &xt_b, &xs_b, out_slice, r0, r1);
             return;
         }
-        if layer.mat.k_bits == K_BITS_C2G_O15 {
+        if layer.mat.k_bits == K_BITS_E2 {
             let xt_b = [x_t0];
             let xs_b = [x_scales];
             worker_grouped_polytope_sdot::<102, false, 1>(layer, &xt_b, &xs_b, out_slice, r0, r1);
             return;
         }
-        if layer.mat.k_bits == K_BITS_C3G_O15 {
+        if layer.mat.k_bits == K_BITS_E3 {
             let xt_b = [x_t0];
             let xs_b = [x_scales];
             worker_grouped_polytope_sdot::<103, false, 1>(layer, &xt_b, &xs_b, out_slice, r0, r1);
@@ -3976,12 +3976,12 @@ mod neon_dot {
     const C3G_TBL_LO: [u8; 16] = [0, 1, 2, 255, 3, 4, 5, 255, 6, 7, 8, 255, 9, 10, 11, 255];
     const C3G_TBL_HI: [u8; 16] = [4, 5, 6, 255, 7, 8, 9, 255, 10, 11, 12, 255, 13, 14, 15, 255];
 
-    /// Single-LUT L1-cached (`8 KB`) `Oct1.5` `Td-C2g-O15` (`K=102`, 80 B/256w) unpack of 16 chunks
+    /// Single-LUT L1-cached (`8 KB`) `E-Twist` `Td-e2` (`K=102`, 80 B/256w) unpack of 16 chunks
     /// (8 `E8`-glued pairs = 20 bytes = 64 weights) using 4-wide NEON `vqtbl1q_u8` + `vsliq_n_u32`
     /// bitfield insert + 64-bit lane extraction (`8 mov.d` instead of `16 mov.s`).
     #[inline(always)]
-    unsafe fn unpack_c2g_o15_64_neon(blk_ptr: *const u8, q: usize) -> [int8x16_t; 4] {
-        let lut = OCT15_FULL_T2_U32.as_ptr();
+    unsafe fn unpack_e2_64_neon(blk_ptr: *const u8, q: usize) -> [int8x16_t; 4] {
+        let lut = ETWIST_FULL_T2_U32.as_ptr();
         let p = blk_ptr.add(q * 20);
         let b0 = vld1q_u8(p);
         let b1 = vld1q_u8(p.add(4));
@@ -4042,12 +4042,12 @@ mod neon_dot {
         ]
     }
 
-    /// Single-LUT L1-cached (`32 KB`) `Oct1.5` `Td-C3g-O15` (`K=103`, 96 B/256w) unpack of 16 chunks
+    /// Single-LUT L1-cached (`32 KB`) `E-Twist` `Td-e3` (`K=103`, 96 B/256w) unpack of 16 chunks
     /// (8 `E8`-glued pairs = 24 bytes = 64 weights) using 4-wide NEON `vqtbl1q_u8` + `vsliq_n_u32`
     /// bitfield insert + 64-bit lane extraction (`8 mov.d` instead of `16 mov.s`).
     #[inline(always)]
-    unsafe fn unpack_c3g_o15_64_neon(blk_ptr: *const u8, q: usize) -> [int8x16_t; 4] {
-        let lut = OCT15_FULL_T3_U32.as_ptr();
+    unsafe fn unpack_e3_64_neon(blk_ptr: *const u8, q: usize) -> [int8x16_t; 4] {
+        let lut = ETWIST_FULL_T3_U32.as_ptr();
         let p = blk_ptr.add(q * 24);
         let b0 = vld1q_u8(p);
         let b1 = vld1q_u8(p.add(8));
@@ -4177,10 +4177,10 @@ mod neon_dot {
 
                         let w0 = if K == K_BITS_F24 {
                             unpack_f24_64_neon(bp0, q, tbl0, tbl1, tbl2, tbl3, map_lo, map_hi, sh_lo, sh_hi, mask63)
-                        } else if K == K_BITS_C2G_O15 {
-                            unpack_c2g_o15_64_neon(bp0, q)
-                        } else if K == K_BITS_C3G_O15 {
-                            unpack_c3g_o15_64_neon(bp0, q)
+                        } else if K == K_BITS_E2 {
+                            unpack_e2_64_neon(bp0, q)
+                        } else if K == K_BITS_E3 {
+                            unpack_e3_64_neon(bp0, q)
                         } else {
                             unpack_f600_64_neon(bp0, q)
                         };
@@ -4191,10 +4191,10 @@ mod neon_dot {
 
                         let w1 = if K == K_BITS_F24 {
                             unpack_f24_64_neon(bp1, q, tbl0, tbl1, tbl2, tbl3, map_lo, map_hi, sh_lo, sh_hi, mask63)
-                        } else if K == K_BITS_C2G_O15 {
-                            unpack_c2g_o15_64_neon(bp1, q)
-                        } else if K == K_BITS_C3G_O15 {
-                            unpack_c3g_o15_64_neon(bp1, q)
+                        } else if K == K_BITS_E2 {
+                            unpack_e2_64_neon(bp1, q)
+                        } else if K == K_BITS_E3 {
+                            unpack_e3_64_neon(bp1, q)
                         } else {
                             unpack_f600_64_neon(bp1, q)
                         };
@@ -4205,10 +4205,10 @@ mod neon_dot {
 
                         let w2 = if K == K_BITS_F24 {
                             unpack_f24_64_neon(bp2, q, tbl0, tbl1, tbl2, tbl3, map_lo, map_hi, sh_lo, sh_hi, mask63)
-                        } else if K == K_BITS_C2G_O15 {
-                            unpack_c2g_o15_64_neon(bp2, q)
-                        } else if K == K_BITS_C3G_O15 {
-                            unpack_c3g_o15_64_neon(bp2, q)
+                        } else if K == K_BITS_E2 {
+                            unpack_e2_64_neon(bp2, q)
+                        } else if K == K_BITS_E3 {
+                            unpack_e3_64_neon(bp2, q)
                         } else {
                             unpack_f600_64_neon(bp2, q)
                         };
@@ -4219,10 +4219,10 @@ mod neon_dot {
 
                         let w3 = if K == K_BITS_F24 {
                             unpack_f24_64_neon(bp3, q, tbl0, tbl1, tbl2, tbl3, map_lo, map_hi, sh_lo, sh_hi, mask63)
-                        } else if K == K_BITS_C2G_O15 {
-                            unpack_c2g_o15_64_neon(bp3, q)
-                        } else if K == K_BITS_C3G_O15 {
-                            unpack_c3g_o15_64_neon(bp3, q)
+                        } else if K == K_BITS_E2 {
+                            unpack_e2_64_neon(bp3, q)
+                        } else if K == K_BITS_E3 {
+                            unpack_e3_64_neon(bp3, q)
                         } else {
                             unpack_f600_64_neon(bp3, q)
                         };
@@ -4268,10 +4268,10 @@ mod neon_dot {
                         unpack_f24_64_neon(
                             blk_ptr, q, tbl0, tbl1, tbl2, tbl3, map_lo, map_hi, sh_lo, sh_hi, mask63,
                         )
-                    } else if K == K_BITS_C2G_O15 {
-                        unpack_c2g_o15_64_neon(blk_ptr, q)
-                    } else if K == K_BITS_C3G_O15 {
-                        unpack_c3g_o15_64_neon(blk_ptr, q)
+                    } else if K == K_BITS_E2 {
+                        unpack_e2_64_neon(blk_ptr, q)
+                    } else if K == K_BITS_E3 {
+                        unpack_e3_64_neon(blk_ptr, q)
                     } else {
                         unpack_f600_64_neon(blk_ptr, q)
                     };
@@ -4396,10 +4396,10 @@ mod neon_dot {
                         unpack_f24_64_neon(
                             blk_ptr, q, tbl0, tbl1, tbl2, tbl3, map_lo, map_hi, sh_lo, sh_hi, mask63,
                         )
-                    } else if K == K_BITS_C2G_O15 {
-                        unpack_c2g_o15_64_neon(blk_ptr, q)
-                    } else if K == K_BITS_C3G_O15 {
-                        unpack_c3g_o15_64_neon(blk_ptr, q)
+                    } else if K == K_BITS_E2 {
+                        unpack_e2_64_neon(blk_ptr, q)
+                    } else if K == K_BITS_E3 {
+                        unpack_e3_64_neon(blk_ptr, q)
                     } else {
                         unpack_f600_64_neon(blk_ptr, q)
                     };
@@ -5134,11 +5134,11 @@ mod avx2_dot {
     const C3G_AVX2_SH_H: [i32; 8] = [0, 7, 0, 7, 0, 7, 0, 7];
     const C3G_AVX2_SH_T: [i32; 8] = [14, 18, 14, 18, 14, 18, 14, 18];
 
-    /// Vectorized AVX2 `vpshufb + vpsrlvd + vpgatherdd` unpack of 8 `Td-C2g-O15` chunks (32 weights = 10 bytes).
+    /// Vectorized AVX2 `vpshufb + vpsrlvd + vpgatherdd` unpack of 8 `Td-e2` chunks (32 weights = 10 bytes).
     /// Zero scalar bit-unpack loops and zero stack-array store-forwarding stalls.
     #[target_feature(enable = "avx2")]
     #[inline]
-    unsafe fn load_c2g_o15_g32_u32(blk_ptr: *const u8, g: usize) -> __m256i {
+    unsafe fn load_e2_g32_u32(blk_ptr: *const u8, g: usize) -> __m256i {
         let p = blk_ptr.add(g * 10);
         let lo8 = _mm_loadl_epi64(p as *const __m128i);
         let hi2 = _mm_cvtsi32_si128((p.add(8) as *const u16).read_unaligned() as i32);
@@ -5157,14 +5157,14 @@ mod avx2_dot {
             _mm256_set1_epi32(0x3),
         );
         let idx = _mm256_or_si256(_mm256_or_si256(h_part, t_part), d0_part);
-        _mm256_i32gather_epi32::<4>(OCT15_FULL_T2_U32.as_ptr() as *const i32, idx)
+        _mm256_i32gather_epi32::<4>(ETWIST_FULL_T2_U32.as_ptr() as *const i32, idx)
     }
 
-    /// Vectorized AVX2 `vpshufb + vpsrlvd + vpgatherdd` unpack of 8 `Td-C3g-O15` chunks (32 weights = 12 bytes).
+    /// Vectorized AVX2 `vpshufb + vpsrlvd + vpgatherdd` unpack of 8 `Td-e3` chunks (32 weights = 12 bytes).
     /// Zero scalar bit-unpack loops and zero stack-array store-forwarding stalls.
     #[target_feature(enable = "avx2")]
     #[inline]
-    unsafe fn load_c3g_o15_g32_u32(blk_ptr: *const u8, g: usize) -> __m256i {
+    unsafe fn load_e3_g32_u32(blk_ptr: *const u8, g: usize) -> __m256i {
         let p = blk_ptr.add(g * 12);
         let lo8 = _mm_loadl_epi64(p as *const __m128i);
         let hi4 = _mm_cvtsi32_si128((p.add(8) as *const i32).read_unaligned());
@@ -5180,13 +5180,13 @@ mod avx2_dot {
         );
         let d0_part = _mm256_and_si256(_mm256_srli_epi32::<14>(pv), _mm256_set1_epi32(0x3));
         let idx = _mm256_or_si256(_mm256_or_si256(h_part, t_part), d0_part);
-        _mm256_i32gather_epi32::<4>(OCT15_FULL_T3_U32.as_ptr() as *const i32, idx)
+        _mm256_i32gather_epi32::<4>(ETWIST_FULL_T3_U32.as_ptr() as *const i32, idx)
     }
 
     /// AVX2 grouped polytope kernel:
-    /// - `F24` (bias=2), `F600` (bias=30), `Td-C2g-O15` (bias=40): `vpmaddubsw + vpmaddwd` with zero `i16`
+    /// - `F24` (bias=2), `F600` (bias=30), `Td-e2` (bias=40): `vpmaddubsw + vpmaddwd` with zero `i16`
     ///   saturation even at full `A8` (`qmax=127`, max pairwise sum `80*127*2 = 20,320 < 32,767`).
-    /// - `Td-C3g-O15` (`|w| <= 88`): direct signed `i16` `vpmaddwd` (zero bias, zero `acc_s`, zero saturation at `A8`).
+    /// - `Td-e3` (`|w| <= 88`): direct signed `i16` `vpmaddwd` (zero bias, zero `acc_s`, zero saturation at `A8`).
     #[target_feature(enable = "avx2")]
     pub unsafe fn worker_grouped_polytope_avx2<const K: u8, const IS_G32: bool, const B: usize>(
         layer: &HTwistGroupedDotMatrix,
@@ -5203,9 +5203,9 @@ mod avx2_dot {
         let ng = layer.num_groups;
         let bias: i32 = if K == K_BITS_F24 {
             2
-        } else if K == K_BITS_C2G_O15 {
+        } else if K == K_BITS_E2 {
             40
-        } else if K == K_BITS_C3G_O15 {
+        } else if K == K_BITS_E3 {
             0
         } else {
             30
@@ -5235,8 +5235,8 @@ mod avx2_dot {
 
                 for g in 0..8usize {
                     let off = base_off + g * 32;
-                    if K == K_BITS_C3G_O15 {
-                        let w_i8 = load_c3g_o15_g32_u32(blk_ptr, g);
+                    if K == K_BITS_E3 {
+                        let w_i8 = load_e3_g32_u32(blk_ptr, g);
                         let w_lo16 = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(w_i8));
                         let w_hi16 = _mm256_cvtepi8_epi16(_mm256_extracti128_si256::<1>(w_i8));
                         for k in 0..B {
@@ -5249,8 +5249,8 @@ mod avx2_dot {
                     } else {
                         let w_u8 = if K == K_BITS_F24 {
                             load_f24_g32_u32(blk_ptr, g, &F24_LUT_U32_BIAS2)
-                        } else if K == K_BITS_C2G_O15 {
-                            _mm256_add_epi8(load_c2g_o15_g32_u32(blk_ptr, g), bias40_v)
+                        } else if K == K_BITS_E2 {
+                            _mm256_add_epi8(load_e2_g32_u32(blk_ptr, g), bias40_v)
                         } else {
                             load_f600_g32_u32(blk_ptr, g, &F600_LUT_U32_BIAS30)
                         };
@@ -5267,7 +5267,7 @@ mod avx2_dot {
                         if g_idx < ng {
                             let wsc = *sc_row.get_unchecked(g_idx);
                             for k in 0..B {
-                                let dot = if K == K_BITS_C3G_O15 {
+                                let dot = if K == K_BITS_E3 {
                                     hsum256_epi32(acc_u[k])
                                 } else {
                                     hsum256_epi32(acc_u[k]) - bias * hsum256_epi32(acc_s[k])
@@ -5287,7 +5287,7 @@ mod avx2_dot {
                         if g_idx < ng {
                             let wsc = *sc_row.get_unchecked(g_idx);
                             for k in 0..B {
-                                let dot = if K == K_BITS_C3G_O15 {
+                                let dot = if K == K_BITS_E3 {
                                     hsum256_epi32(acc_u[k])
                                 } else {
                                     hsum256_epi32(acc_u[k]) - bias * hsum256_epi32(acc_s[k])
@@ -5426,7 +5426,7 @@ mod avx2_dot {
         ]
     }
 
-    /// AVX-512 VBMI (`vpermb`) byte-gather maps placing 8 glued Oct1.5 pairs duplicated across
+    /// AVX-512 VBMI (`vpermb`) byte-gather maps placing 8 glued E-Twist pairs duplicated across
     /// all 16 `u32` ZMM lanes (`[p0,p0, p1,p1, ..., p7,p7]`), with byte 31 guaranteed zero.
     const C2G_AVX512_PAIR_MAP: [u8; 64] = [
         0, 1, 2, 31, 0, 1, 2, 31, 2, 3, 4, 31, 2, 3, 4, 31,
@@ -5448,11 +5448,11 @@ mod avx2_dot {
     const C3G_AVX512_SH_T: [i32; 16] = [14, 18, 14, 18, 14, 18, 14, 18, 14, 18, 14, 18, 14, 18, 14, 18];
 
     /// Pure 512-bit AVX-512 VBMI (`vpermb + vpsrlvd + vpternlogd + vpgatherdd + vpaddb`) decode of
-    /// 16 `Oct1.5` chunks (64 weights = 1 full ZMM) directly to biased `u8` for `vpdpbusd`.
+    /// 16 `E-Twist` chunks (64 weights = 1 full ZMM) directly to biased `u8` for `vpdpbusd`.
     /// Eliminates all scalar bit-unpack loops and GP register spills (11 instructions / 64 weights).
     #[target_feature(enable = "avx512f,avx512bw,avx512vbmi")]
     #[inline]
-    unsafe fn decode_oct15_zmm_u8<const K: u8>(
+    unsafe fn decode_etwist_zmm_u8<const K: u8>(
         blk_ptr: *const u8,
         q: usize,
         pair_map: __m512i,
@@ -5464,7 +5464,7 @@ mod avx2_dot {
         m_d0: __m512i,
         bias_v512: __m512i,
     ) -> __m512i {
-        if K == K_BITS_C2G_O15 {
+        if K == K_BITS_E2 {
             let p = blk_ptr.add(q * 20);
             let lo16 = _mm_loadu_si128(p as *const __m128i);
             let hi4 = _mm_cvtsi32_si128((p.add(16) as *const i32).read_unaligned());
@@ -5474,7 +5474,7 @@ mod avx2_dot {
             let t_part = _mm512_and_si512(_mm512_srlv_epi32(pv, sh_t), m_t);
             let d0_part = _mm512_and_si512(_mm512_srlv_epi32(pv, sh_d0), m_d0);
             let idx = _mm512_ternarylogic_epi32::<0xFE>(h_part, t_part, d0_part);
-            let w_i8 = _mm512_i32gather_epi32::<4>(idx, OCT15_FULL_T2_U32.as_ptr() as *const i32);
+            let w_i8 = _mm512_i32gather_epi32::<4>(idx, ETWIST_FULL_T2_U32.as_ptr() as *const i32);
             _mm512_add_epi8(w_i8, bias_v512)
         } else {
             let p = blk_ptr.add(q * 24);
@@ -5486,7 +5486,7 @@ mod avx2_dot {
             let t_part = _mm512_and_si512(_mm512_srlv_epi32(pv, sh_t), m_t);
             let d0_part = _mm512_and_si512(_mm512_srli_epi32::<14>(pv), m_d0);
             let idx = _mm512_ternarylogic_epi32::<0xFE>(h_part, t_part, d0_part);
-            let w_i8 = _mm512_i32gather_epi32::<4>(idx, OCT15_FULL_T3_U32.as_ptr() as *const i32);
+            let w_i8 = _mm512_i32gather_epi32::<4>(idx, ETWIST_FULL_T3_U32.as_ptr() as *const i32);
             _mm512_add_epi8(w_i8, bias_v512)
         }
     }
@@ -5507,26 +5507,26 @@ mod avx2_dot {
         let ng = layer.num_groups;
         let bias: i32 = if K == K_BITS_F24 {
             2
-        } else if K == K_BITS_C2G_O15 {
+        } else if K == K_BITS_E2 {
             40
-        } else if K == K_BITS_C3G_O15 {
+        } else if K == K_BITS_E3 {
             88
         } else {
             30
         };
         let bias_v512 = _mm512_set1_epi8(bias as i8);
         let oct_pair_map = _mm512_loadu_si512(
-            if K == K_BITS_C2G_O15 { C2G_AVX512_PAIR_MAP.as_ptr() } else { C3G_AVX512_PAIR_MAP.as_ptr() } as *const __m512i,
+            if K == K_BITS_E2 { C2G_AVX512_PAIR_MAP.as_ptr() } else { C3G_AVX512_PAIR_MAP.as_ptr() } as *const __m512i,
         );
         let oct_sh_h = _mm512_loadu_si512(
-            if K == K_BITS_C2G_O15 { C2G_AVX512_SH_H.as_ptr() } else { C3G_AVX512_SH_H.as_ptr() } as *const __m512i,
+            if K == K_BITS_E2 { C2G_AVX512_SH_H.as_ptr() } else { C3G_AVX512_SH_H.as_ptr() } as *const __m512i,
         );
         let oct_sh_t = _mm512_loadu_si512(
-            if K == K_BITS_C2G_O15 { C2G_AVX512_SH_T.as_ptr() } else { C3G_AVX512_SH_T.as_ptr() } as *const __m512i,
+            if K == K_BITS_E2 { C2G_AVX512_SH_T.as_ptr() } else { C3G_AVX512_SH_T.as_ptr() } as *const __m512i,
         );
         let oct_sh_d0 = _mm512_loadu_si512(C2G_AVX512_SH_D0.as_ptr() as *const __m512i);
-        let oct_m_h = _mm512_set1_epi32(if K == K_BITS_C2G_O15 { 0x7F0 } else { 0x1FC0 });
-        let oct_m_t = _mm512_set1_epi32(if K == K_BITS_C2G_O15 { 0xC } else { 0x3C });
+        let oct_m_h = _mm512_set1_epi32(if K == K_BITS_E2 { 0x7F0 } else { 0x1FC0 });
+        let oct_m_t = _mm512_set1_epi32(if K == K_BITS_E2 { 0xC } else { 0x3C });
         let oct_m_d0 = _mm512_set1_epi32(0x3);
 
         let tbl0 = _mm512_loadu_si512(F24_PLANAR_BIAS2_W0.as_ptr() as *const __m512i);
@@ -5589,17 +5589,17 @@ mod avx2_dot {
                     let bp1 = rp1.add(b * stride);
                     let base_off = b * DOT_BLOCK_WEIGHTS;
 
-                    if K == K_BITS_C2G_O15 || K == K_BITS_C3G_O15 {
+                    if K == K_BITS_E2 || K == K_BITS_E3 {
                         let g0 = b * 2;
                         if g0 < ng {
                             let x0 = _mm512_loadu_si512(xp.add(base_off) as *const __m512i);
                             let x1 = _mm512_loadu_si512(xp.add(base_off + 64) as *const __m512i);
-                            let w0_0 = decode_oct15_zmm_u8::<K>(bp0, 0, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
-                            let w1_0 = decode_oct15_zmm_u8::<K>(bp1, 0, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
+                            let w0_0 = decode_etwist_zmm_u8::<K>(bp0, 0, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
+                            let w1_0 = decode_etwist_zmm_u8::<K>(bp1, 0, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
                             let a0 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), w0_0, x0);
                             let a1 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), w1_0, x0);
-                            let w0_1 = decode_oct15_zmm_u8::<K>(bp0, 1, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
-                            let w1_1 = decode_oct15_zmm_u8::<K>(bp1, 1, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
+                            let w0_1 = decode_etwist_zmm_u8::<K>(bp0, 1, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
+                            let w1_1 = decode_etwist_zmm_u8::<K>(bp1, 1, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
                             let a0 = _mm512_dpbusd_epi32(a0, w0_1, x1);
                             let a1 = _mm512_dpbusd_epi32(a1, w1_1, x1);
                             let bxs = *bias_xsum.get_unchecked(g0);
@@ -5611,12 +5611,12 @@ mod avx2_dot {
                         if g1 < ng {
                             let x2 = _mm512_loadu_si512(xp.add(base_off + 128) as *const __m512i);
                             let x3 = _mm512_loadu_si512(xp.add(base_off + 192) as *const __m512i);
-                            let w0_2 = decode_oct15_zmm_u8::<K>(bp0, 2, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
-                            let w1_2 = decode_oct15_zmm_u8::<K>(bp1, 2, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
+                            let w0_2 = decode_etwist_zmm_u8::<K>(bp0, 2, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
+                            let w1_2 = decode_etwist_zmm_u8::<K>(bp1, 2, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
                             let a0 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), w0_2, x2);
                             let a1 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), w1_2, x2);
-                            let w0_3 = decode_oct15_zmm_u8::<K>(bp0, 3, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
-                            let w1_3 = decode_oct15_zmm_u8::<K>(bp1, 3, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
+                            let w0_3 = decode_etwist_zmm_u8::<K>(bp0, 3, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
+                            let w1_3 = decode_etwist_zmm_u8::<K>(bp1, 3, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512);
                             let a0 = _mm512_dpbusd_epi32(a0, w0_3, x3);
                             let a1 = _mm512_dpbusd_epi32(a1, w1_3, x3);
                             let bxs = *bias_xsum.get_unchecked(g1);
@@ -5715,8 +5715,8 @@ mod avx2_dot {
                 } else {
                     let mut acc_u = [_mm512_setzero_si512(); B];
                     for q in 0..4usize {
-                        let w64 = if K == K_BITS_C2G_O15 || K == K_BITS_C3G_O15 {
-                            decode_oct15_zmm_u8::<K>(blk_ptr, q, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512)
+                        let w64 = if K == K_BITS_E2 || K == K_BITS_E3 {
+                            decode_etwist_zmm_u8::<K>(blk_ptr, q, oct_pair_map, oct_sh_h, oct_sh_t, oct_sh_d0, oct_m_h, oct_m_t, oct_m_d0, bias_v512)
                         } else if K == K_BITS_F24 {
                             let w_lo = load_f24_g32_u32(blk_ptr, q * 2, &F24_LUT_U32_BIAS2);
                             let w_hi = load_f24_g32_u32(blk_ptr, q * 2 + 1, &F24_LUT_U32_BIAS2);
@@ -5846,10 +5846,10 @@ mod avx2_dot {
                     let sc = _mm256_set1_ps(*sc_row.get_unchecked(g_idx));
                     let w = if K == K_BITS_F24 {
                         load_f24_g32_u32(blk_ptr, g, &F24_LUT_U32)
-                    } else if K == K_BITS_C2G_O15 {
-                        load_c2g_o15_g32_u32(blk_ptr, g)
-                    } else if K == K_BITS_C3G_O15 {
-                        load_c3g_o15_g32_u32(blk_ptr, g)
+                    } else if K == K_BITS_E2 {
+                        load_e2_g32_u32(blk_ptr, g)
+                    } else if K == K_BITS_E3 {
+                        load_e3_g32_u32(blk_ptr, g)
                     } else {
                         load_f600_g32_u32(blk_ptr, g, &F600_LUT_U32)
                     };
@@ -8278,9 +8278,9 @@ impl HTwistGroupedDotMatrix {
         }
     }
 
-    /// Construct a grouped `Td-C2g-O15` (`k_bits = 102`, `2.625 bpw` w/ G128) or
-    /// `Td-C3g-O15` (`k_bits = 103`, `3.125 bpw` w/ G128) matrix from `E8`-glued pair words.
-    pub fn from_oct15_glued_pairs(
+    /// Construct a grouped `Td-e2` (`k_bits = 102`, `2.625 bpw` w/ G128) or
+    /// `Td-e3` (`k_bits = 103`, `3.125 bpw` w/ G128) matrix from `E8`-glued pair words.
+    pub fn from_etwist_glued_pairs(
         pairs: &[u32],
         rows: usize,
         chunks: usize,
@@ -8292,7 +8292,7 @@ impl HTwistGroupedDotMatrix {
     ) -> Self {
         assert!(group_chunks == 32 || group_chunks == 16 || group_chunks == 8);
         assert_eq!(chunks % group_chunks, 0);
-        let mat = HTwistDotMatrix::from_oct15_glued_pairs(pairs, rows, chunks, k_bits);
+        let mat = HTwistDotMatrix::from_etwist_glued_pairs(pairs, rows, chunks, k_bits);
         let num_groups = chunks / group_chunks;
         assert_eq!(row_major_scales.len(), rows * num_groups);
         let group_scales: Vec<f32> = row_major_scales.iter().map(|&s| s as f32).collect();
@@ -8363,8 +8363,8 @@ impl HTwistGroupedDotMatrix {
         if (self.mat.k_bits <= 5
             || self.mat.k_bits == K_BITS_F24
             || self.mat.k_bits == K_BITS_F600
-            || self.mat.k_bits == K_BITS_C2G_O15
-            || self.mat.k_bits == K_BITS_C3G_O15)
+            || self.mat.k_bits == K_BITS_E2
+            || self.mat.k_bits == K_BITS_E3)
             && cols == self.mat.num_blocks * DOT_BLOCK_WEIGHTS
             && (self.group_chunks == 32 || self.group_chunks == 8)
         {
@@ -8399,8 +8399,8 @@ impl HTwistGroupedDotMatrix {
         if (self.mat.k_bits <= 5
             || self.mat.k_bits == K_BITS_F24
             || self.mat.k_bits == K_BITS_F600
-            || self.mat.k_bits == K_BITS_C2G_O15
-            || self.mat.k_bits == K_BITS_C3G_O15)
+            || self.mat.k_bits == K_BITS_E2
+            || self.mat.k_bits == K_BITS_E3)
             && cols == self.mat.num_blocks * DOT_BLOCK_WEIGHTS
             && (self.group_chunks == 32 || self.group_chunks == 8)
             && std::is_x86_feature_detected!("avx2")
@@ -8709,8 +8709,8 @@ pub fn matvec_htwist_dot_grouped_rows_prequant(
     if (layer.mat.k_bits <= 5
         || layer.mat.k_bits == K_BITS_F24
         || layer.mat.k_bits == K_BITS_F600
-        || layer.mat.k_bits == K_BITS_C2G_O15
-        || layer.mat.k_bits == K_BITS_C3G_O15)
+        || layer.mat.k_bits == K_BITS_E2
+        || layer.mat.k_bits == K_BITS_E3)
         && (layer.group_chunks == 32 || layer.group_chunks == 8)
         && std::arch::is_aarch64_feature_detected!("dotprod")
     {
@@ -8718,8 +8718,8 @@ pub fn matvec_htwist_dot_grouped_rows_prequant(
         unsafe {
             if layer.mat.k_bits == K_BITS_F24
                 || layer.mat.k_bits == K_BITS_F600
-                || layer.mat.k_bits == K_BITS_C2G_O15
-                || layer.mat.k_bits == K_BITS_C3G_O15
+                || layer.mat.k_bits == K_BITS_E2
+                || layer.mat.k_bits == K_BITS_E3
             {
                 let xt_b = [x_t0];
                 let xs_b = [x_scales];
@@ -8826,8 +8826,8 @@ pub fn matvec_htwist_dot_grouped_rows_prequant(
     #[cfg(target_arch = "x86_64")]
     if (layer.mat.k_bits == K_BITS_F24
         || layer.mat.k_bits == K_BITS_F600
-        || layer.mat.k_bits == K_BITS_C2G_O15
-        || layer.mat.k_bits == K_BITS_C3G_O15)
+        || layer.mat.k_bits == K_BITS_E2
+        || layer.mat.k_bits == K_BITS_E3)
         && std::is_x86_feature_detected!("avx2")
         && (layer.group_chunks == 32 || layer.group_chunks == 8)
     {
@@ -11866,8 +11866,8 @@ pub fn matmat_htwist_dot_grouped_par(
             || uses_q8_rht64_xside(layer)
             || layer.mat.k_bits == K_BITS_F24
             || layer.mat.k_bits == K_BITS_F600
-            || layer.mat.k_bits == K_BITS_C2G_O15
-            || layer.mat.k_bits == K_BITS_C3G_O15)
+            || layer.mat.k_bits == K_BITS_E2
+            || layer.mat.k_bits == K_BITS_E3)
         && !layer.r4_interleaved
         && (layer.group_chunks == 32 || layer.group_chunks == 8)
     {
@@ -11900,7 +11900,7 @@ pub fn matmat_htwist_dot_grouped_par(
                 ];
                 let is_polytope = matches!(
                     layer.mat.k_bits,
-                    K_BITS_F24 | K_BITS_F600 | K_BITS_C2G_O15 | K_BITS_C3G_O15
+                    K_BITS_F24 | K_BITS_F600 | K_BITS_E2 | K_BITS_E3
                 );
                 let xt1_refs: [&[i8]; 4] = if is_polytope {
                     [&[], &[], &[], &[]]
@@ -12449,12 +12449,12 @@ pub fn matvec_htwist_dot_grouped_pow2_i64_par(
 }
 
 #[cfg(test)]
-mod oct15_cpu_tests {
+mod etwist_cpu_tests {
     use super::*;
-    use twindragon_core::{pack_oct15_c2g_pair, pack_oct15_c3g_pair};
+    use twindragon_core::{pack_etwist_e2_pair, pack_etwist_e3_pair};
 
     #[test]
-    fn test_oct15_c2g_c3g_cpu_parity() {
+    fn test_etwist_e2_e3_cpu_parity() {
         let rows = 64usize;
         let cols = 512usize;
         let ch = cols / 4;
@@ -12462,7 +12462,7 @@ mod oct15_cpu_tests {
         let x_b4: Vec<Vec<f32>> = (0..4)
             .map(|b| (0..cols).map(|i| (((i * (29 + b * 7) + 13) % 200) as f32 - 100.0) * 0.01).collect())
             .collect();
-        for &k_bits in &[K_BITS_C2G_O15, K_BITS_C3G_O15] {
+        for &k_bits in &[K_BITS_E2, K_BITS_E3] {
             for &gc in &[32usize, 8usize] {
                 let ng = ch / gc;
                 let sc: Vec<f64> = (0..rows * ng).map(|i| 0.005 + ((i * 19 + 5) % 17) as f64 * 0.002).collect();
@@ -12472,14 +12472,14 @@ mod oct15_cpu_tests {
                         let h0 = ((i * 17 + 3) % 128) as u8;
                         let h1 = ((i * 31 + 7) % 128) as u8;
                         let d0 = (i & 3) as u8;
-                        if k_bits == K_BITS_C2G_O15 {
-                            pack_oct15_c2g_pair(h0, h1, d0, ((i >> 2) & 3) as u8, ((i >> 4) & 3) as u8)
+                        if k_bits == K_BITS_E2 {
+                            pack_etwist_e2_pair(h0, h1, d0, ((i >> 2) & 3) as u8, ((i >> 4) & 3) as u8)
                         } else {
-                            pack_oct15_c3g_pair(h0, h1, d0, ((i >> 2) & 15) as u8, ((i >> 6) & 15) as u8)
+                            pack_etwist_e3_pair(h0, h1, d0, ((i >> 2) & 15) as u8, ((i >> 6) & 15) as u8)
                         }
                     })
                     .collect();
-                let layer = HTwistGroupedDotMatrix::from_oct15_glued_pairs(&pairs, rows, ch, k_bits, gc, &sc, None, 0);
+                let layer = HTwistGroupedDotMatrix::from_etwist_glued_pairs(&pairs, rows, ch, k_bits, gc, &sc, None, 0);
 
                 // Verify decode_rows_f32_raw matches scalar decode_block_i8
                 let mut dec_simd = vec![0.0f32; rows * cols];
@@ -12552,7 +12552,7 @@ mod oct15_cpu_tests {
 
     #[test]
     #[ignore]
-    fn bench_oct15_cpu_ab_4096() {
+    fn bench_etwist_cpu_ab_4096() {
         use std::time::Instant;
         let rows = 4096usize;
         let cols = 4096usize;
@@ -12571,21 +12571,21 @@ mod oct15_cpu_tests {
                 let mod_n = if k_bits == K_BITS_F24 { 64usize } else { 256usize };
                 let idx: Vec<u8> = (0..rows * ch).map(|i| ((i * 17 + 3) % mod_n) as u8).collect();
                 HTwistGroupedDotMatrix::from_polytope_indices(&idx, rows, ch, k_bits, gc, &sc, None, 0)
-            } else if k_bits == K_BITS_C2G_O15 || k_bits == K_BITS_C3G_O15 {
+            } else if k_bits == K_BITS_E2 || k_bits == K_BITS_E3 {
                 let n_pairs = rows * (ch / 2);
                 let pairs: Vec<u32> = (0..n_pairs)
                     .map(|i| {
                         let h0 = ((i * 17 + 3) % 121) as u8;
                         let h1 = ((i * 31 + 7) % 121) as u8;
                         let d0 = (i & 3) as u8;
-                        if k_bits == K_BITS_C2G_O15 {
-                            pack_oct15_c2g_pair(h0, h1, d0, ((i >> 2) & 3) as u8, ((i >> 4) & 3) as u8)
+                        if k_bits == K_BITS_E2 {
+                            pack_etwist_e2_pair(h0, h1, d0, ((i >> 2) & 3) as u8, ((i >> 4) & 3) as u8)
                         } else {
-                            pack_oct15_c3g_pair(h0, h1, d0, ((i >> 2) & 15) as u8, ((i >> 6) & 15) as u8)
+                            pack_etwist_e3_pair(h0, h1, d0, ((i >> 2) & 15) as u8, ((i >> 6) & 15) as u8)
                         }
                     })
                     .collect();
-                HTwistGroupedDotMatrix::from_oct15_glued_pairs(&pairs, rows, ch, k_bits, gc, &sc, None, 0)
+                HTwistGroupedDotMatrix::from_etwist_glued_pairs(&pairs, rows, ch, k_bits, gc, &sc, None, 0)
             } else {
                 let syms: Vec<HTwistSymbol> = (0..rows * ch)
                     .map(|i| HTwistSymbol::from_odd_coords([1, -1, 1, -1], (i & 1) as u8, k_bits))
@@ -12598,8 +12598,8 @@ mod oct15_cpu_tests {
             ("F24 (1.63 bpw)", K_BITS_F24),
             ("F600 (2.13 bpw)", K_BITS_F600),
             ("H2 (2.38 bpw)", 2u8),
-            ("Td-C2g-O15 (2.63)", K_BITS_C2G_O15),
-            ("Td-C3g-O15 (3.13)", K_BITS_C3G_O15),
+            ("Td-e2 (2.63)", K_BITS_E2),
+            ("Td-e3 (3.13)", K_BITS_E3),
             ("H3 (3.38 bpw)", 3u8),
         ] {
             let lyr = make_cpu_layer(k);

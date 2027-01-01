@@ -3,7 +3,7 @@
 
 //! Microbenchmark comparing `BetaTrellis` AVX-512 VNNI (`vpdpbusd`) / AVX2 / NEON `sdot`
 //! super-block GEMV kernels against `Td-600` (`K_BITS_F600`), `Td-24` (`K_BITS_F24`), and
-//! `Oct1.5` (`K_BITS_C2G_O15`) baselines on `4096 x 4096` (WS-3 Part B1).
+//! `E-Twist` (`K_BITS_E2`) baselines on `4096 x 4096` (WS-3 Part B1).
 //!
 //! Verifies exact `det_mode=2` `i64` bit-parity (`max |delta| == 0`) across scalar, AVX2, and
 //! AVX-512 VNNI for all 9 `(rate, S)` configurations.
@@ -11,7 +11,7 @@
 use std::time::Instant;
 
 use twindragon_core::{
-    BetaTrellisConfig, K_BITS_C2G_O15, K_BITS_F24, K_BITS_F600,
+    BetaTrellisConfig, K_BITS_E2, K_BITS_F24, K_BITS_F600,
 };
 use twindragon_kernels::{
     has_avx2_trellis, has_avx512_vnni_htwist_dot, has_avx512_vnni_trellis,
@@ -45,7 +45,7 @@ fn make_random_codes(config: BetaTrellisConfig, len: usize, seed: u64) -> Vec<u1
     out
 }
 
-fn make_random_oct15_pairs(len: usize, seed: u64) -> Vec<u32> {
+fn make_random_etwist_pairs(len: usize, seed: u64) -> Vec<u32> {
     let mut s = seed;
     let mut out = Vec::with_capacity(len);
     for _ in 0..len {
@@ -132,14 +132,14 @@ fn main() {
     println!();
 
     // ------------------------------------------------------------------------
-    // 1. Baselines: Td-24 (F24), Td-600 (F600), Oct1.5 (Td-C2g-O15)
+    // 1. Baselines: Td-24 (F24), Td-600 (F600), E-Twist (Td-e2)
     // ------------------------------------------------------------------------
     let f24_idx: Vec<u8> = make_random_u8(rows * chunks, 0x2400)
         .into_iter()
         .map(|b| b & 63)
         .collect();
     let f600_idx = make_random_u8(rows * chunks, 0x6000);
-    let oct15_pairs = make_random_oct15_pairs(rows * (chunks / 2), 0x1020);
+    let etwist_pairs = make_random_etwist_pairs(rows * (chunks / 2), 0x1020);
 
     let layer_f24 = HTwistGroupedDotMatrix::from_polytope_indices(
         &f24_idx, rows, chunks, K_BITS_F24, group_chunks, &scales_f64, None, 0,
@@ -147,8 +147,8 @@ fn main() {
     let layer_f600 = HTwistGroupedDotMatrix::from_polytope_indices(
         &f600_idx, rows, chunks, K_BITS_F600, group_chunks, &scales_f64, None, 0,
     );
-    let layer_oct15 = HTwistGroupedDotMatrix::from_oct15_glued_pairs(
-        &oct15_pairs, rows, chunks, K_BITS_C2G_O15, group_chunks, &scales_f64, None, 0,
+    let layer_etwist = HTwistGroupedDotMatrix::from_etwist_glued_pairs(
+        &etwist_pairs, rows, chunks, K_BITS_E2, group_chunks, &scales_f64, None, 0,
     );
 
     let mut out_f32 = vec![0.0f32; rows];
@@ -162,8 +162,8 @@ fn main() {
         || matvec_htwist_dot_grouped_par(&layer_f600, &x_f32, &mut out_f32, 127, threads),
         warmup, iters, runs,
     );
-    let dt_oct15_g128 = bench_median_secs(
-        || matvec_htwist_dot_grouped_par(&layer_oct15, &x_f32, &mut out_f32, 127, threads),
+    let dt_etwist_g128 = bench_median_secs(
+        || matvec_htwist_dot_grouped_par(&layer_etwist, &x_f32, &mut out_f32, 127, threads),
         warmup, iters, runs,
     );
 
@@ -187,11 +187,11 @@ fn main() {
         },
         warmup, iters, runs,
     );
-    let dt_oct15_preq = bench_median_secs(
+    let dt_etwist_preq = bench_median_secs(
         || {
             parallel_for_mut(&mut out_f32, 4, threads, |r0, r1, slice| {
                 matvec_htwist_dot_grouped_rows_prequant(
-                    &layer_oct15, &x_i8, &x_i8, &x_scales_g128, false, slice, r0, r1,
+                    &layer_etwist, &x_i8, &x_i8, &x_scales_g128, false, slice, r0, r1,
                 );
             });
         },
@@ -201,25 +201,25 @@ fn main() {
     println!("--- Part 1: Grouped G128 End-to-End GEMV (f32 -> i8 quant -> AVX-512 vpdpbusd -> f32) ---");
     println!(
         "{:<22} | {:>7} | {:>8} | {:>9} | {:>8} | {:>9} | {:>9} | {:>9}",
-        "Kernel", "BPW", "Size MB", "ms/mv", "GB/s", "GMAC/s", "% Td-600", "% Oct1.5"
+        "Kernel", "BPW", "Size MB", "ms/mv", "GB/s", "GMAC/s", "% Td-600", "% E-Twist"
     );
     println!("{}", "-".repeat(102));
 
-    let print_row = |name: &str, bpw: f64, bytes: usize, dt: f64, ref_f600: f64, ref_oct15: f64| {
+    let print_row = |name: &str, bpw: f64, bytes: usize, dt: f64, ref_f600: f64, ref_etwist: f64| {
         let mb = (bytes as f64) / (1024.0 * 1024.0);
         let gbs = (bytes as f64) / dt / 1e9;
         let gmacs = (macs / dt) / 1e9;
         let pct_f600 = (ref_f600 / dt) * 100.0;
-        let pct_oct15 = (ref_oct15 / dt) * 100.0;
+        let pct_etwist = (ref_etwist / dt) * 100.0;
         println!(
             "{:<22} | {:>7.3} | {:>8.2} | {:>9.3} | {:>8.2} | {:>9.2} | {:>8.1}% | {:>8.1}%",
-            name, bpw, mb, dt * 1e3, gbs, gmacs, pct_f600, pct_oct15
+            name, bpw, mb, dt * 1e3, gbs, gmacs, pct_f600, pct_etwist
         );
     };
 
-    print_row("Td-24 (F24, G128)", layer_f24.bits_per_weight(), layer_f24.packed_bytes, dt_f24_g128, dt_f600_g128, dt_oct15_g128);
-    print_row("Td-600 (F600, G128)", layer_f600.bits_per_weight(), layer_f600.packed_bytes, dt_f600_g128, dt_f600_g128, dt_oct15_g128);
-    print_row("Oct1.5 (C2g-O15,G128)", layer_oct15.bits_per_weight(), layer_oct15.packed_bytes, dt_oct15_g128, dt_f600_g128, dt_oct15_g128);
+    print_row("Td-24 (F24, G128)", layer_f24.bits_per_weight(), layer_f24.packed_bytes, dt_f24_g128, dt_f600_g128, dt_etwist_g128);
+    print_row("Td-600 (F600, G128)", layer_f600.bits_per_weight(), layer_f600.packed_bytes, dt_f600_g128, dt_f600_g128, dt_etwist_g128);
+    print_row("E2-Twist (G128)", layer_etwist.bits_per_weight(), layer_etwist.packed_bytes, dt_etwist_g128, dt_f600_g128, dt_etwist_g128);
     println!("{}", "-".repeat(102));
 
     let mut trellis_mats = Vec::new();
@@ -245,7 +245,7 @@ fn main() {
             layer_g128.packed_bytes,
             dt_g128,
             dt_f600_g128,
-            dt_oct15_g128,
+            dt_etwist_g128,
         );
         trellis_mats.push((config, mat, layer_g128));
     }
@@ -254,7 +254,7 @@ fn main() {
     println!("--- Part 2: Prequant i8 Grouped G128 + Raw Exact det_mode=2 (i8 -> i64) GEMV ---");
     println!(
         "{:<22} | {:>7} | {:>9} | {:>8} | {:>9} | {:>9} | {:>9} | {:>11}",
-        "Kernel", "BPW", "ms/mv", "GB/s", "GMAC/s", "% Td-600", "% Oct1.5", "max |delta|"
+        "Kernel", "BPW", "ms/mv", "GB/s", "GMAC/s", "% Td-600", "% E-Twist", "max |delta|"
     );
     println!("{}", "-".repeat(104));
 
@@ -262,16 +262,16 @@ fn main() {
         let gbs = (bytes as f64) / dt / 1e9;
         let gmacs = (macs / dt) / 1e9;
         let pct_f600 = (dt_f600_preq / dt) * 100.0;
-        let pct_oct15 = (dt_oct15_preq / dt) * 100.0;
+        let pct_etwist = (dt_etwist_preq / dt) * 100.0;
         println!(
             "{:<22} | {:>7.3} | {:>9.3} | {:>8.2} | {:>9.2} | {:>8.1}% | {:>8.1}% | {:>11}",
-            name, bpw, dt * 1e3, gbs, gmacs, pct_f600, pct_oct15, delta_str
+            name, bpw, dt * 1e3, gbs, gmacs, pct_f600, pct_etwist, delta_str
         );
     };
 
     print_p2("Td-24 prequant G128", layer_f24.bits_per_weight(), layer_f24.packed_bytes, dt_f24_preq, "baseline");
     print_p2("Td-600 prequant G128", layer_f600.bits_per_weight(), layer_f600.packed_bytes, dt_f600_preq, "baseline");
-    print_p2("Oct1.5 prequant G128", layer_oct15.bits_per_weight(), layer_oct15.packed_bytes, dt_oct15_preq, "baseline");
+    print_p2("E-Twist prequant G128", layer_etwist.bits_per_weight(), layer_etwist.packed_bytes, dt_etwist_preq, "baseline");
     println!("{}", "-".repeat(104));
 
     for (config, mat, layer_g128) in &trellis_mats {

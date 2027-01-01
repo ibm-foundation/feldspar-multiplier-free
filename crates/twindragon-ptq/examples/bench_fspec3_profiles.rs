@@ -1,10 +1,10 @@
 // Copyright IBM Corp. 2026
 // SPDX-License-Identifier: Apache-2.0
 
-//! Benchmark the new Twindragon `Fspec3Profile` ladder (`Td-C0`..`Td-C4g-I8`) in pure Rust:
+//! Benchmark the new Twindragon `Fspec3Profile` ladder (`Td-d0w`..`Td-e4w`) in pure Rust:
 //! 1. Correlated-Hessian Block-4 / 4-state DP E8-glue LDLQ rate-distortion frontier on Gaussian
 //!    and real BF16 `Inkling-2-Mini` (`wq_du.weight`) `[64x512]`.
-//! 2. `Td-C4g-I8` / `Td-C4-I8` single-limb `int8` (`|w| <= 127`) verification and `drop=1` elastic SQNR.
+//! 2. `Td-e4w` / `Td-d4w` single-limb `int8` (`|w| <= 127`) verification and `drop=1` elastic SQNR.
 
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
@@ -111,15 +111,15 @@ fn run_suite(label: &str, w: &[f64], rows: usize, cols: usize, h: &[f64]) {
     );
     println!("{}", "-".repeat(86));
     let profiles = [
-        Fspec3Profile::C0,
-        Fspec3Profile::C1g,
-        Fspec3Profile::C1,
-        Fspec3Profile::C2g,
-        Fspec3Profile::C2,
-        Fspec3Profile::C3g,
-        Fspec3Profile::C3,
-        Fspec3Profile::C4gI8,
-        Fspec3Profile::C4I8,
+        Fspec3Profile::D0Wide,
+        Fspec3Profile::E1Wide,
+        Fspec3Profile::D1Wide,
+        Fspec3Profile::E2Wide,
+        Fspec3Profile::D2Wide,
+        Fspec3Profile::E3Wide,
+        Fspec3Profile::D3Wide,
+        Fspec3Profile::E4Wide,
+        Fspec3Profile::D4Wide,
     ];
     for p in profiles {
         let mut cfg = Fspec3PtqConfig::new(p);

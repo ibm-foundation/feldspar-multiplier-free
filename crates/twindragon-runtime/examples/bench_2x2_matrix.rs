@@ -3,7 +3,7 @@
 
 //! Controlled 2×2 Architectural Matrix Benchmark:
 //!   Axis 1 (Weight Codebook):  H-Twist / Polytopes (`Td-24`, `Td-h2`, `Td-h3`, `Td-h4`)
-//!                          vs  Original Feldspar D4/E8 `Oct1.5` (`Td-C0`, `Td-C2g-O15`, `Td-C3g-O15`)
+//!                          vs  Original Feldspar `E-Twist` (`Td-d0w`, `Td-e2`, `Td-e3`)
 //!   Axis 2 (Execution Substrate):
 //!     - Col A: 0-Float Coded-Activation Loop (`CodedLinear` / `CodedTransformerModel`, 0 floats, 0 multiplies in GEMV)
 //!     - Col B: Hybrid FP + INT8-MAC CPU (`HTwistGroupedDotMatrix` NEON `sdot` B=1 + AMX B=64)
@@ -20,8 +20,8 @@ use std::path::Path;
 use std::time::Instant;
 
 use twindragon_core::{
-    enumerate_rate_class, pack_oct15_c2g_pair, pack_oct15_c3g_pair, Dy, EmitRule, ExactTables,
-    Fspec3Profile, HTwistSymbol, Symbol, K_BITS_C2G_O15, K_BITS_C3G_O15, K_BITS_F24, K_BITS_F600,
+    enumerate_rate_class, pack_etwist_e2_pair, pack_etwist_e3_pair, Dy, EmitRule, ExactTables,
+    Fspec3Profile, HTwistSymbol, Symbol, K_BITS_E2, K_BITS_E3, K_BITS_F24, K_BITS_F600,
     TD_RHT64_SIGN_MASK,
 };
 use twindragon_kernels::{
@@ -41,7 +41,7 @@ use twindragon_runtime::engine::{
 };
 use twindragon_runtime::safetensors::SafetensorsReader;
 
-fn make_fspec3_syms(rows: usize, chunks: usize, tail_len: u8, oct15: bool, seed: u64) -> Vec<Symbol> {
+fn make_fspec3_syms(rows: usize, chunks: usize, tail_len: u8, etwist: bool, seed: u64) -> Vec<Symbol> {
     let mut s = seed;
     let mut out = Vec::with_capacity(rows * chunks);
     for _ in 0..(rows * chunks) {
@@ -51,7 +51,7 @@ fn make_fspec3_syms(rows: usize, chunks: usize, tail_len: u8, oct15: bool, seed:
             out.push(Symbol::ZERO);
             continue;
         }
-        let (oct, tw, unit) = if oct15 {
+        let (oct, tw, unit) = if etwist {
             let slot = h / 24;
             (slot / 2, slot & 1, h % 24)
         } else {
@@ -93,21 +93,21 @@ fn make_dot_layer(rows: usize, cols: usize, k_bits: u8, gc: usize) -> HTwistGrou
         let mod_n = if k_bits == K_BITS_F24 { 64usize } else { 256usize };
         let idx: Vec<u8> = (0..rows * ch).map(|i| ((i * 17 + 3) % mod_n) as u8).collect();
         HTwistGroupedDotMatrix::from_polytope_indices(&idx, rows, ch, k_bits, gc, &sc, None, 0)
-    } else if k_bits == K_BITS_C2G_O15 || k_bits == K_BITS_C3G_O15 {
+    } else if k_bits == K_BITS_E2 || k_bits == K_BITS_E3 {
         let n_pairs = rows * (ch / 2);
         let pairs: Vec<u32> = (0..n_pairs)
             .map(|i| {
                 let h0 = ((i * 17 + 3) % 121) as u8;
                 let h1 = ((i * 31 + 7) % 121) as u8;
                 let d0 = (i & 3) as u8;
-                if k_bits == K_BITS_C2G_O15 {
-                    pack_oct15_c2g_pair(h0, h1, d0, ((i >> 2) & 3) as u8, ((i >> 4) & 3) as u8)
+                if k_bits == K_BITS_E2 {
+                    pack_etwist_e2_pair(h0, h1, d0, ((i >> 2) & 3) as u8, ((i >> 4) & 3) as u8)
                 } else {
-                    pack_oct15_c3g_pair(h0, h1, d0, ((i >> 2) & 15) as u8, ((i >> 6) & 15) as u8)
+                    pack_etwist_e3_pair(h0, h1, d0, ((i >> 2) & 15) as u8, ((i >> 6) & 15) as u8)
                 }
             })
             .collect();
-        HTwistGroupedDotMatrix::from_oct15_glued_pairs(&pairs, rows, ch, k_bits, gc, &sc, None, 0)
+        HTwistGroupedDotMatrix::from_etwist_glued_pairs(&pairs, rows, ch, k_bits, gc, &sc, None, 0)
     } else {
         let syms = make_htwist_syms(rows, ch, k_bits, 0x1234 + k_bits as u64);
         HTwistGroupedDotMatrix::from_parts(&syms, rows, ch, k_bits, gc, &sc, None, 0)
@@ -198,9 +198,9 @@ fn bench_single_layer_4096(threads: usize) {
         ("Td-h2 (H2-Twist)", "H-Twist", Some(CodedSpec::HTwist(2)), Some(2)),
         ("Td-h3 (H3-Twist)", "H-Twist", Some(CodedSpec::HTwist(3)), Some(3)),
         ("Td-h4 (H4-Twist)", "H-Twist", Some(CodedSpec::HTwist(4)), Some(4)),
-        ("Td-C0-O15 (T=0)", "D4/E8 O15", Some(CodedSpec::Fspec3(0)), None),
-        ("Td-C2g-O15 (T=2)", "D4/E8 O15", Some(CodedSpec::Fspec3(2)), Some(K_BITS_C2G_O15)),
-        ("Td-C3g-O15 (T=3)", "D4/E8 O15", Some(CodedSpec::Fspec3(3)), Some(K_BITS_C3G_O15)),
+        ("Td-d0 (T=0)", "E-Twist", Some(CodedSpec::Fspec3(0)), None),
+        ("Td-e2 (T=2)", "E-Twist", Some(CodedSpec::Fspec3(2)), Some(K_BITS_E2)),
+        ("Td-e3 (T=3)", "E-Twist", Some(CodedSpec::Fspec3(3)), Some(K_BITS_E3)),
     ];
 
     for (name, family, coded_opt, dot_opt) in rows_spec {
@@ -403,9 +403,9 @@ fn bench_full_body_qwen17b(threads: usize) {
         ("Td-h2 (H2-Twist)", "H-Twist", Some(CodedSpec::HTwist(2)), Some(2)),
         ("Td-h3 (H3-Twist)", "H-Twist", Some(CodedSpec::HTwist(3)), Some(3)),
         ("Td-h4 (H4-Twist)", "H-Twist", Some(CodedSpec::HTwist(4)), Some(4)),
-        ("Td-C0-O15 (T=0)", "D4/E8 O15", Some(CodedSpec::Fspec3(0)), None),
-        ("Td-C2g-O15 (T=2)", "D4/E8 O15", Some(CodedSpec::Fspec3(2)), Some(K_BITS_C2G_O15)),
-        ("Td-C3g-O15 (T=3)", "D4/E8 O15", Some(CodedSpec::Fspec3(3)), Some(K_BITS_C3G_O15)),
+        ("Td-d0 (T=0)", "E-Twist", Some(CodedSpec::Fspec3(0)), None),
+        ("Td-e2 (T=2)", "E-Twist", Some(CodedSpec::Fspec3(2)), Some(K_BITS_E2)),
+        ("Td-e3 (T=3)", "E-Twist", Some(CodedSpec::Fspec3(3)), Some(K_BITS_E3)),
     ];
 
     for (name, family, coded_opt, dot_opt) in specs {
@@ -694,9 +694,9 @@ fn bench_real_weight_fidelity(threads: usize) {
     }
 
     for &profile in &[
-        Fspec3Profile::C0Oct15,
-        Fspec3Profile::C2gOct15,
-        Fspec3Profile::C3gOct15,
+        Fspec3Profile::D0,
+        Fspec3Profile::E2,
+        Fspec3Profile::E3,
     ] {
         let cfg = Fspec3PtqConfig {
             profile,
@@ -730,7 +730,7 @@ fn bench_real_weight_fidelity(threads: usize) {
             .map(|d| d.to_f64())
             .collect();
 
-        // Exact FP+A8 matvec against the quantized Oct1.5 weights
+        // Exact FP+A8 matvec against the quantized E-Twist weights
         let w_hat = layer.dequantize_dense();
         let mut y_fp = vec![0.0f64; rows];
         for r in 0..rows {
@@ -746,7 +746,7 @@ fn bench_real_weight_fidelity(threads: usize) {
         println!(
             "{:<18} | {:<9} | {:>5.2} | {:>5.2}dB | {:>12.2}dB | {:>12.2}dB | {:>12.2}dB",
             profile.name(),
-            "D4/E8 O15",
+            "E-Twist",
             m.bits_per_weight,
             m.weight_sqnr_db,
             s2,

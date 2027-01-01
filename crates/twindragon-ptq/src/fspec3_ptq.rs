@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! PTQ engine for original Feldspar (`fspec3`) Twindragon profiles:
-//! - Full ladder: `C0-`, `C0`, `C1g`, `C1`, `C2g`, `C2`, `C3g`, `C3`, `C4gI8`, `C4g`, `C4I8`, `C4`
+//! - Full ladder: `d0w-fixed`, `d0w`, `e1w`, `d1w`, `e2w`, `d2w`, `e3w`, `d3w`, `e4w`, `e4w-full`, `d4w`, `d4w-full`
 //! - Exact norm-pruned 4D codebook projection preserving canonical `d_0 == 0` tie-breaking
 //! - Exact E8-glue pair selection (`d_0(2m) == d_0(2m+1)` or `ZERO`)
 //! - Exact Hessian-aware Block-4 LDLQ (unglued) and **4-state DP E8-glue Block-4 LDLQ**
 //!   (propagates exact intra-pair `L_{2m+1, 2m}^T e_{b,g}` error into chunk `2m` for every
 //!   candidate glue digit `g ∈ {0, 1, 2, 3}` and `ZERO` escape!)
-//! - Single-limb `int8` (`|w| <= 127`) enforcement for `C4I8`/`C4gI8` (and automatic on `C0-`..`C3g`)
+//! - Single-limb `int8` (`|w| <= 127`) enforcement for `d4w`/`e4w` (and automatic on `d0w-fixed`..`e3w`)
 //! - Serve-time elastic truncation (`drop`, `centroid`) evaluation
 
 use std::collections::HashMap;
@@ -1093,13 +1093,13 @@ mod tests {
         let w = make_gaussian(rows, cols, 42);
         let h = make_correlated_hessian(cols, 77);
 
-        // 1. Block-8 LDLQ strictly beats RTN on C2g under correlated Hessian
-        let mut cfg_rtn = Fspec3PtqConfig::new(Fspec3Profile::C2g);
+        // 1. Block-8 LDLQ strictly beats RTN on e2w under correlated Hessian
+        let mut cfg_rtn = Fspec3PtqConfig::new(Fspec3Profile::E2Wide);
         cfg_rtn.use_ldlq = false;
         let (l_rtn, m_rtn) = quantize_matrix_fspec3(&w, rows, cols, Some(&h), &cfg_rtn);
         l_rtn.verify_invariants().unwrap();
 
-        let cfg_ldlq = Fspec3PtqConfig::new(Fspec3Profile::C2g);
+        let cfg_ldlq = Fspec3PtqConfig::new(Fspec3Profile::E2Wide);
         let (l_ldlq, m_ldlq) = quantize_matrix_fspec3(&w, rows, cols, Some(&h), &cfg_ldlq);
         l_ldlq.verify_invariants().unwrap();
         assert!(
@@ -1109,23 +1109,23 @@ mod tests {
             m_rtn.hessian_sqnr_db
         );
 
-        // 2. C2g (2.75 bpw) beats linear midpoint of C1 (2.50) and C2 (3.00)
+        // 2. e2w (2.75 bpw) beats linear midpoint of d1w (2.50) and d2w (3.00)
         let (_, m_c1) =
-            quantize_matrix_fspec3(&w, rows, cols, Some(&h), &Fspec3PtqConfig::new(Fspec3Profile::C1));
+            quantize_matrix_fspec3(&w, rows, cols, Some(&h), &Fspec3PtqConfig::new(Fspec3Profile::D1Wide));
         let (_, m_c2) =
-            quantize_matrix_fspec3(&w, rows, cols, Some(&h), &Fspec3PtqConfig::new(Fspec3Profile::C2));
+            quantize_matrix_fspec3(&w, rows, cols, Some(&h), &Fspec3PtqConfig::new(Fspec3Profile::D2Wide));
         let unglued_mid = 0.5 * (m_c1.hessian_sqnr_db + m_c2.hessian_sqnr_db);
         assert!(
             m_ldlq.hessian_sqnr_db > unglued_mid + 0.2,
-            "C2g ({:.3} dB) should beat unglued midpoint ({:.3} dB)",
+            "e2w ({:.3} dB) should beat unglued midpoint ({:.3} dB)",
             m_ldlq.hessian_sqnr_db,
             unglued_mid
         );
 
-        // 3. C4gI8 and C4I8 strictly enforce |w| <= 127 even on extreme outlier tensors
+        // 3. e4w and d4w strictly enforce |w| <= 127 even on extreme outlier tensors
         let mut w_out = w.clone();
         w_out[0] = 25.0;
-        for p in [Fspec3Profile::C4I8, Fspec3Profile::C4gI8] {
+        for p in [Fspec3Profile::D4Wide, Fspec3Profile::E4Wide] {
             let mut cfg = Fspec3PtqConfig::new(p);
             cfg.use_ldlq = false;
             let (layer, _) = quantize_matrix_fspec3(&w_out[..4 * cols], 4, cols, None, &cfg);

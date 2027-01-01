@@ -3761,8 +3761,8 @@ static bool ggml_backend_cuda_device_supports_op(ggml_backend_dev_t dev, const g
                     case GGML_TYPE_TD_H1:
                     case GGML_TYPE_TD_F24:
                     case GGML_TYPE_TD_F600:
-                    case GGML_TYPE_TD_C2G_O15:
-                    case GGML_TYPE_TD_C3G_O15:
+                    case GGML_TYPE_TD_E2:
+                    case GGML_TYPE_TD_E3:
                     case GGML_TYPE_TD_H2:
                     case GGML_TYPE_TD_H3:
                     case GGML_TYPE_TD_H4:
@@ -3806,8 +3806,8 @@ static bool ggml_backend_cuda_device_supports_op(ggml_backend_dev_t dev, const g
                     case GGML_TYPE_TD_H1:
                     case GGML_TYPE_TD_F24:
                     case GGML_TYPE_TD_F600:
-                    case GGML_TYPE_TD_C2G_O15:
-                    case GGML_TYPE_TD_C3G_O15:
+                    case GGML_TYPE_TD_E2:
+                    case GGML_TYPE_TD_E3:
                     case GGML_TYPE_TD_H2:
                     case GGML_TYPE_TD_H3:
                     case GGML_TYPE_TD_H4:

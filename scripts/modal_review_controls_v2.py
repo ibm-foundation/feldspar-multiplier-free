@@ -20,12 +20,12 @@ Covers all 4 WS-7 review controls cleanly without modifying existing legacy scri
                 (2d) Bonus fast-path: `seq-plain` + Theorem 5 gauge + Stage 3 uniform-8p KL
                      (0 Soft H-Twist GD steps, 0 Stage 2 BCD sweeps)
   Control 3 — Refined Dense `Meta-Llama-3.1-8B-Instruct` Ladder:
-              Full 5-tier pipeline (`Td-24`, `Td-600`, `Td-h2`, `Td-h23`, `Td-C2g-O15`)
+              Full 5-tier pipeline (`Td-24`, `Td-600`, `Td-h2`, `Td-h23`, `Td-e2`)
               with unified `rt_v2` scoring + comparison runners/slots for BF16,
               QuIP#, QTIP, AQLM, and llama.cpp GGUFs.
-  Control 4 — `Oct1.5` at 30B MoE Scale (`Qwen3-30B-A3B`):
+  Control 4 — `E-Twist` at 30B MoE Scale (`Qwen3-30B-A3B`):
               Sequential 4-state DP LDLQ + frozen-code uniform-8p forward-KL distillation
-              for `Td-C2g-O15` (2.625 body bpw) and `Td-C3g-O15` (3.125 body bpw),
+              for `Td-e2` (2.625 body bpw) and `Td-e3` (3.125 body bpw),
               exported to native `.fspr` v3 (`k_bits=102/103`) and scored on `rt_v2` +
               4-domain fidelity + `det_mode=2` FNV-64 logit digest.
 
@@ -152,11 +152,11 @@ VOLUME_NAME = "feldspar-moe-cache"
 CACHE_DIR = "/cache"
 MAX_SEQ_V2 = 17408
 
-# Bit-exact Oct1.5 constants matching `crates/twindragon-core/src/polytope.rs`
+# Bit-exact E-Twist constants matching `crates/twindragon-core/src/polytope.rs`
 K_BITS_F24 = 24
 K_BITS_F600 = 60
-K_BITS_C2G_O15 = 102
-K_BITS_C3G_O15 = 103
+K_BITS_E2 = 102
+K_BITS_E3 = 103
 TD_RHT64_SIGN_MASK = 0x9E3779B97F4A7C15
 
 PILLARS_UNIF8P: List[str] = [
@@ -316,9 +316,9 @@ CONTROL3_PROFILES: Dict[str, Dict[str, Any]] = {
         "attn_k": 5, "head_k": 5, "mlp_gu_k": 2, "mlp_dn_k": 3, "gs": 128,
         "wire_bpw": 2.625, "body_bpw": 2.830, "kind": "htwist",
     },
-    "Td-C2g-O15": {
-        "attn_k": 5, "head_k": 5, "mlp_gu_k": K_BITS_C2G_O15, "mlp_dn_k": K_BITS_C2G_O15, "gs": 128,
-        "wire_bpw": 2.500, "body_bpw": 2.625, "kind": "oct15",
+    "Td-e2": {
+        "attn_k": 5, "head_k": 5, "mlp_gu_k": K_BITS_E2, "mlp_dn_k": K_BITS_E2, "gs": 128,
+        "wire_bpw": 2.500, "body_bpw": 2.625, "kind": "etwist",
     },
 }
 
@@ -348,27 +348,27 @@ CONTROL3_COMPETITORS: Dict[str, Dict[str, Any]] = {
     },
 }
 
-# Control 4: Oct1.5 at 30B MoE Scale
+# Control 4: E-Twist at 30B MoE Scale
 CONTROL4_PROFILES: Dict[str, Dict[str, Any]] = {
-    "Td-C2g-O15": {
-        "profile_key": "c2g-o15", "tail_len": 2, "k_bits": K_BITS_C2G_O15, "glued": True,
+    "Td-e2": {
+        "profile_key": "e2", "tail_len": 2, "k_bits": K_BITS_E2, "glued": True,
         "wire_bpw": 2.500, "body_bpw": 2.625, "enum_bpw": 2.54,
     },
-    "Td-C3g-O15": {
-        "profile_key": "c3g-o15", "tail_len": 3, "k_bits": K_BITS_C3G_O15, "glued": True,
+    "Td-e3": {
+        "profile_key": "e3", "tail_len": 3, "k_bits": K_BITS_E3, "glued": True,
         "wire_bpw": 3.000, "body_bpw": 3.125, "enum_bpw": 3.05,
     },
 }
 
 
 # ---------------------------------------------------------------------------
-# Bit-Exact Oct1.5 Pair & Block Packing (Matches Rust `polytope.rs` & `htwist_dot.rs`)
+# Bit-Exact E-Twist Pair & Block Packing (Matches Rust `polytope.rs` & `htwist_dot.rs`)
 # ---------------------------------------------------------------------------
 
 
-def pack_oct15_c2g_pair(h0: int, h1: int, d0: int, d1_0: int, d1_1: int) -> int:
+def pack_etwist_e2_pair(h0: int, h1: int, d0: int, d1_0: int, d1_1: int) -> int:
     """
-    Bit-exact replica of `crates/twindragon-core/src/polytope.rs::pack_oct15_c2g_pair`.
+    Bit-exact replica of `crates/twindragon-core/src/polytope.rs::pack_etwist_e2_pair`.
     20-bit word: `[6:0]=h0, [13:7]=h1, [15:14]=d0_shared, [17:16]=d1_0, [19:18]=d1_1`.
     """
     return (
@@ -380,9 +380,9 @@ def pack_oct15_c2g_pair(h0: int, h1: int, d0: int, d1_0: int, d1_1: int) -> int:
     )
 
 
-def pack_oct15_c3g_pair(h0: int, h1: int, d0: int, d12_0: int, d12_1: int) -> int:
+def pack_etwist_e3_pair(h0: int, h1: int, d0: int, d12_0: int, d12_1: int) -> int:
     """
-    Bit-exact replica of `crates/twindragon-core/src/polytope.rs::pack_oct15_c3g_pair`.
+    Bit-exact replica of `crates/twindragon-core/src/polytope.rs::pack_etwist_e3_pair`.
     24-bit word: `[6:0]=h0, [13:7]=h1, [15:14]=d0_shared, [19:16]=d12_0, [23:20]=d12_1`.
     """
     return (
@@ -394,23 +394,23 @@ def pack_oct15_c3g_pair(h0: int, h1: int, d0: int, d12_0: int, d12_1: int) -> in
     )
 
 
-def pack_oct15_dot_blocks_py(
+def pack_etwist_dot_blocks_py(
     pairs_2d: Sequence[Sequence[int]],
     rows: int,
     chunks: int,
     k_bits: int,
 ) -> Tuple[bytes, int, int, int]:
     """
-    Bit-exact replica of `crates/twindragon-kernels/src/htwist_dot.rs::from_oct15_glued_pairs`.
+    Bit-exact replica of `crates/twindragon-kernels/src/htwist_dot.rs::from_etwist_glued_pairs`.
     Returns `(data_bytes, num_blocks, qs_bytes_per_block, block_stride)`.
-    - `k_bits=102` (`Td-C2g-O15`): 80 bytes / 256w (8 groups x 4 x 20-bit = 10 bytes each).
-    - `k_bits=103` (`Td-C3g-O15`): 96 bytes / 256w (32 x 24-bit = 3 bytes each).
+    - `k_bits=102` (`Td-e2`): 80 bytes / 256w (8 groups x 4 x 20-bit = 10 bytes each).
+    - `k_bits=103` (`Td-e3`): 96 bytes / 256w (32 x 24-bit = 3 bytes each).
     """
     assert chunks % 2 == 0, f"chunks must be even, got {chunks}"
-    assert k_bits in (K_BITS_C2G_O15, K_BITS_C3G_O15), f"unsupported Oct1.5 k_bits={k_bits}"
+    assert k_bits in (K_BITS_E2, K_BITS_E3), f"unsupported E-Twist k_bits={k_bits}"
     pairs_per_row = chunks // 2
     num_blocks = (chunks + 63) // 64
-    block_stride = 80 if k_bits == K_BITS_C2G_O15 else 96
+    block_stride = 80 if k_bits == K_BITS_E2 else 96
     zero_pair = 120 | (120 << 7)
     out = bytearray(rows * num_blocks * block_stride)
 
@@ -419,7 +419,7 @@ def pack_oct15_dot_blocks_py(
         for b in range(num_blocks):
             p_base = b * 32
             blk_off = (r * num_blocks + b) * block_stride
-            if k_bits == K_BITS_C2G_O15:
+            if k_bits == K_BITS_E2:
                 for g in range(8):
                     gp = p_base + g * 4
                     p0 = (int(row_p[gp]) & 0xFFFFF) if gp < pairs_per_row else zero_pair
@@ -443,22 +443,22 @@ def pack_oct15_dot_blocks_py(
     return bytes(out), num_blocks, block_stride, block_stride
 
 
-def unpack_oct15_dot_blocks_py(
+def unpack_etwist_dot_blocks_py(
     data_bytes: bytes,
     rows: int,
     chunks: int,
     k_bits: int,
 ) -> List[List[int]]:
-    """Exact inverse of `pack_oct15_dot_blocks_py` for unit-testing & verification."""
+    """Exact inverse of `pack_etwist_dot_blocks_py` for unit-testing & verification."""
     pairs_per_row = chunks // 2
     num_blocks = (chunks + 63) // 64
-    block_stride = 80 if k_bits == K_BITS_C2G_O15 else 96
+    block_stride = 80 if k_bits == K_BITS_E2 else 96
     out: List[List[int]] = []
     for r in range(rows):
         row_out: List[int] = []
         for b in range(num_blocks):
             blk_off = (r * num_blocks + b) * block_stride
-            if k_bits == K_BITS_C2G_O15:
+            if k_bits == K_BITS_E2:
                 for g in range(8):
                     off = blk_off + g * 10
                     lo64 = struct.unpack("<Q", data_bytes[off : off + 8])[0]
@@ -478,8 +478,8 @@ def unpack_oct15_dot_blocks_py(
     return out
 
 
-def pack_oct15_dot_blocks_np(pairs_np, k_bits: int) -> Tuple[bytes, int, int, int]:
-    """Vectorized NumPy version of `pack_oct15_dot_blocks_py` for fast 30B export."""
+def pack_etwist_dot_blocks_np(pairs_np, k_bits: int) -> Tuple[bytes, int, int, int]:
+    """Vectorized NumPy version of `pack_etwist_dot_blocks_py` for fast 30B export."""
     import numpy as np
 
     rows, pairs_per_row = pairs_np.shape
@@ -491,7 +491,7 @@ def pack_oct15_dot_blocks_np(pairs_np, k_bits: int) -> Tuple[bytes, int, int, in
     if pad_pairs > 0:
         p = np.concatenate([p, np.full((rows, pad_pairs), zero_pair, dtype=np.uint32)], axis=1)
     p_blk = p.reshape(rows, num_blocks, 32)
-    if k_bits == K_BITS_C2G_O15:
+    if k_bits == K_BITS_E2:
         p4 = (p_blk & np.uint32(0xFFFFF)).reshape(rows, num_blocks, 8, 4).astype(np.uint64)
         lo64 = p4[..., 0] | (p4[..., 1] << np.uint64(20)) | (p4[..., 2] << np.uint64(40)) | ((p4[..., 3] & np.uint64(0xF)) << np.uint64(60))
         out = np.empty((rows, num_blocks, 8, 10), dtype=np.uint8)
@@ -508,7 +508,7 @@ def pack_oct15_dot_blocks_np(pairs_np, k_bits: int) -> Tuple[bytes, int, int, in
         return out.reshape(rows, num_blocks, 96).tobytes(), num_blocks, 96, 96
 
 
-def write_fspr_oct15_dot_linear(
+def write_fspr_etwist_dot_linear(
     f,
     *,
     pairs_u32,
@@ -519,7 +519,7 @@ def write_fspr_oct15_dot_linear(
     rht_block_size: int = 64,
     qmax: int = 63,
 ) -> int:
-    """Write one `TAG_HTWIST_DOT` Oct1.5 (`k_bits=102/103`) linear block to `.fspr` v3/v4."""
+    """Write one `TAG_HTWIST_DOT` E-Twist (`k_bits=102/103`) linear block to `.fspr` v3/v4."""
     import numpy as np
 
     TAG_HTWIST_DOT = 2
@@ -527,7 +527,7 @@ def write_fspr_oct15_dot_linear(
     chunks = pairs_per_row * 2
     group_chunks = group_size // 4
     num_groups = chunks // group_chunks
-    data_bytes, num_blocks, qs_bytes, block_stride = pack_oct15_dot_blocks_np(pairs_u32, k_bits)
+    data_bytes, num_blocks, qs_bytes, block_stride = pack_etwist_dot_blocks_np(pairs_u32, k_bits)
     scales_f16 = np.ascontiguousarray(group_scales, dtype="<f2").reshape(-1)
     packed_bytes = len(data_bytes) + scales_f16.size * 2
 
@@ -2624,7 +2624,7 @@ def run_control3_llama31_8b_quant_and_kl(
 ) -> dict:
     """
     Control 3: Full dense Stage 1 (Sequential Cauchy-Schwarz gauge + RHT64 +
-    LDLQ/Oct1.5 4-state DP + Soft relaxation) + Stage 2 (strictly 1-epoch
+    LDLQ/E-Twist 4-state DP + Soft relaxation) + Stage 2 (strictly 1-epoch
     `uniform-8p` BOS-prefixed E2E forward-KL over continuous FP16 scales & RMSNorms)
     on `Meta-Llama-3.1-8B-Instruct`, exporting native `.fspr` v4 (`FSPR0004`).
     """
@@ -2720,7 +2720,7 @@ def run_control3_llama31_8b_quant_and_kl(
     )
     tie_emb = bool(getattr(cfg, "tie_word_embeddings", False))
 
-    # Stage 1: Sequential error-compensated dense PTQ with Theorem 5 gauges + Soft H-Twist / Oct1.5
+    # Stage 1: Sequential error-compensated dense PTQ with Theorem 5 gauges + Soft H-Twist / E-Twist
     t_s1 = time.time()
     hess_ids = cal_ids[32 : 32 + cal_samples]
     with torch.no_grad():
@@ -2736,7 +2736,7 @@ def run_control3_llama31_8b_quant_and_kl(
     gauge_cfg = {"steps": 60, "mode": "unprojected", "refine_scales_h": True, "scale_update_every": 15, "cd_sweeps": 2}
     poly_gauge_cfg = {**gauge_cfg, "steps": 40, "poly_mu_ratio": 0.02, "poly_lr": 0.50}
 
-    oct_cb = _build_oct15_codebook_with_meta_gpu(tail_len=2, device=device) if mlp_gu_k == K_BITS_C2G_O15 else None
+    oct_cb = _build_etwist_codebook_with_meta_gpu(tail_len=2, device=device) if mlp_gu_k == K_BITS_E2 else None
 
     with torch.no_grad():
         res_head = quantize_htwist_torch(
@@ -2794,13 +2794,13 @@ def run_control3_llama31_8b_quant_and_kl(
             h_dn_g = h_dn * s_ffn.unsqueeze(1) * s_ffn.unsqueeze(0)
 
             def _q_dense(w_t, h_t, kb: int, seed: int):
-                if kb == K_BITS_C2G_O15:
-                    w_dq, q_i8, sc, pairs_u32, rht_s = _quantize_oct15_with_pairs_gpu(
+                if kb == K_BITS_E2:
+                    w_dq, q_i8, sc, pairs_u32, rht_s = _quantize_etwist_with_pairs_gpu(
                         w_t.unsqueeze(0), h_t.unsqueeze(0), oct_cb, tail_len=2, group_size=gs
                     )
                     return {
                         "pairs_u32": pairs_u32[0].cpu().numpy(), "group_scales": sc[0].cpu().numpy(),
-                        "k_bits": K_BITS_C2G_O15, "group_size": gs, "rht_signs": rht_s, "rht_block_size": 64, "qmax": 63,
+                        "k_bits": K_BITS_E2, "group_size": gs, "rht_signs": rht_s, "rht_block_size": 64, "qmax": 63,
                         "w_dequant": w_dq[0],
                     }
                 if kb in (K_BITS_F24, K_BITS_F600):
@@ -2959,7 +2959,7 @@ def run_control3_llama31_8b_quant_and_kl(
             mult = torch.exp(torch.clamp(adapters_by_layer[l][key].dl.detach(), -0.5, 0.5)).cpu().numpy()
             pl[key]["group_scales"] = (pl[key]["group_scales"] * mult).astype(np.float16).astype(np.float32)
             pl[key].pop("w_dequant", None)
-        if mlp_gu_k == K_BITS_C2G_O15:
+        if mlp_gu_k == K_BITS_E2:
             # Write v4 dense layer matching `format.rs`: q/k/v/o -> 3 bias flags (0,0,0) -> TAG_MLP_DENSE -> g/u/d
             f = writer._f
             from export_tdgn import TAG_MLP_DENSE, _write_f32_slice, write_fspr_htwist_dot_linear
@@ -2972,7 +2972,7 @@ def run_control3_llama31_8b_quant_and_kl(
             f.write(struct.pack("<BBB", 0, 0, 0))  # v4: no q_bias / k_bias / v_bias
             f.write(struct.pack("<B", TAG_MLP_DENSE))
             for key in ("g", "u", "d"):
-                write_fspr_oct15_dot_linear(f, **pl[key])
+                write_fspr_etwist_dot_linear(f, **pl[key])
         else:
             writer.write_dense_layer(
                 input_norm=sl.input_layernorm.weight.detach().to(torch.float32).cpu().numpy(),
@@ -3076,15 +3076,15 @@ def eval_control3_llama31_8b_gguf(
 
 
 # ---------------------------------------------------------------------------
-# CONTROL 4 — Oct1.5 at 30B MoE Scale (Sequential 4-State DP LDLQ + Frozen-Code KL)
+# CONTROL 4 — E-Twist at 30B MoE Scale (Sequential 4-State DP LDLQ + Frozen-Code KL)
 # ---------------------------------------------------------------------------
 
 
-def _build_oct15_codebook_with_meta_gpu(tail_len: int, device):
+def _build_etwist_codebook_with_meta_gpu(tail_len: int, device):
     """
-    Build exact Oct1.5 codebook partitioned by E8 glue digit `d0 in 0..3`, returning
+    Build exact E-Twist codebook partitioned by E8 glue digit `d0 in 0..3`, returning
     both 4D float32 vectors AND packed `(head_code, tail_hi_code)` tables matching
-    `crates/twindragon-core/src/polytope.rs::pack_oct15_c2g_pair / pack_oct15_c3g_pair`!
+    `crates/twindragon-core/src/polytope.rs::pack_etwist_e2_pair / pack_etwist_e3_pair`!
     """
     import torch
 
@@ -3147,7 +3147,7 @@ def _build_oct15_codebook_with_meta_gpu(tail_len: int, device):
     return vecs_t, vecs_f16, h_t, hi_t
 
 
-def _quantize_oct15_with_pairs_gpu(
+def _quantize_etwist_with_pairs_gpu(
     w_b_bf16,
     h_b_f32,
     codebook_meta_gpu,
@@ -3156,9 +3156,9 @@ def _quantize_oct15_with_pairs_gpu(
     damp_ratio: float = 0.05,
 ):
     """
-    Batched exact Oct1.5 4-state DP E8-glued Block-4 LDLQ returning:
+    Batched exact E-Twist 4-state DP E8-glued Block-4 LDLQ returning:
       `(w_hat [B, R, C], q_int_rot [B, R, C] int8, scales [B, R, G] fp32, pairs_u32 [B, R, C/8] int32, rht_signs_np)`
-    where `pairs_u32` matches `pack_oct15_c2g_pair` / `pack_oct15_c3g_pair` bit-for-bit!
+    where `pairs_u32` matches `pack_etwist_e2_pair` / `pack_etwist_e3_pair` bit-for-bit!
     """
     import numpy as np
     import torch
@@ -3275,8 +3275,8 @@ def _quantize_oct15_with_pairs_gpu(
 
 
 @app.function(image=ptq_gpu_image, volumes={CACHE_DIR: vol}, gpu="A100-80GB", memory=96 * 1024, timeout=28800)
-def run_control4_oct15_30b_seq_kl(
-    profile: str = "Td-C2g-O15",
+def run_control4_etwist_30b_seq_kl(
+    profile: str = "Td-e2",
     n_hess_seq: int = 128,
     kl_steps: int = 240,
     lr_scale: float = 2e-3,
@@ -3286,7 +3286,7 @@ def run_control4_oct15_30b_seq_kl(
     force: bool = False,
 ) -> dict:
     """
-    Control 4: `Oct1.5` at 30B MoE Scale (`Qwen3-30B-A3B`) on 1x H100 (80 GB VRAM, 96 GB RAM) —
+    Control 4: `E-Twist` at 30B MoE Scale (`Qwen3-30B-A3B`) on 1x H100 (80 GB VRAM, 96 GB RAM) —
     Sequential 4-State DP LDLQ (CPU teacher streamed 1 layer at a time to CUDA) + Frozen-Code
     uniform-8p Forward-KL Distillation against cached top-64 teacher logits (zero BF16 teacher in VRAM!)
     -> native `.fspr` v3 (`k_bits=102/103`) ready for `rt_v2`!
@@ -3374,7 +3374,7 @@ def run_control4_oct15_30b_seq_kl(
     rope_theta = float(getattr(cfg, "rope_theta", None) or (getattr(cfg, "rope_parameters", None) or {}).get("rope_theta", 1_000_000.0))
     moe_inter = int(getattr(cfg, "moe_intermediate_size", teacher.model.layers[0].mlp.experts.intermediate_dim))
 
-    cb_meta = _build_oct15_codebook_with_meta_gpu(tail_len=tail_len, device=device)
+    cb_meta = _build_etwist_codebook_with_meta_gpu(tail_len=tail_len, device=device)
     h64_bf16 = torch.tensor([[1.0]], device=device, dtype=torch.float32)
     for _ in range(6):
         h64_bf16 = torch.cat([torch.cat([h64_bf16, h64_bf16], dim=1), torch.cat([h64_bf16, -h64_bf16], dim=1)], dim=0)
@@ -3384,7 +3384,7 @@ def run_control4_oct15_30b_seq_kl(
         s = [-1.0 if ((TD_RHT64_SIGN_MASK >> (j & 63)) & 1) else 1.0 for j in range(c)]
         return torch.tensor(s, device=device, dtype=torch.bfloat16)
 
-    class FrozenOct15Linear(nn.Module):
+    class FrozenETwistLinear(nn.Module):
         def __init__(self, q_i8: torch.Tensor, sc_init: torch.Tensor):
             super().__init__()
             self.register_buffer("q_int", q_i8)
@@ -3399,7 +3399,7 @@ def run_control4_oct15_30b_seq_kl(
             w_rot = self.q_int.to(x.dtype) * torch.exp(torch.clamp(self.log_scales, -20.0, 10.0)).to(x.dtype).repeat_interleave(128, dim=-1)
             return F.linear(x_rot, w_rot).reshape(*orig[:-1], self.rows)
 
-    class FrozenOct15Experts(nn.Module):
+    class FrozenETwistExperts(nn.Module):
         def __init__(self, q_gu, sc_gu, q_dn, sc_dn, act_fn):
             super().__init__()
             self.register_buffer("q_gu", q_gu)
@@ -3523,17 +3523,17 @@ def run_control4_oct15_30b_seq_kl(
             h_dn_f = torch.stack([(h_dn[e] / max(n_dn[e], 1)).to(torch.float32) if n_dn[e] > 0 else h_dn_mean for e in range(n_exp)], dim=0)
             del h_gu, h_dn
 
-            # Quantize attention projections with Oct1.5 4-state DP LDLQ
+            # Quantize attention projections with E-Twist 4-state DP LDLQ
             attn_pairs: Dict[str, Any] = {}
             for attr, hm_mat in [("q_proj", h_attn), ("k_proj", h_attn), ("v_proj", h_attn), ("o_proj", h_o)]:
                 w_orig = getattr(t_layer.self_attn, attr).weight.data
-                _, q_i8, sc, pw_u32, rht_s = _quantize_oct15_with_pairs_gpu(w_orig.unsqueeze(0), hm_mat.unsqueeze(0), cb_meta, tail_len=tail_len)
-                fmod = FrozenOct15Linear(q_i8[0], sc[0])
+                _, q_i8, sc, pw_u32, rht_s = _quantize_etwist_with_pairs_gpu(w_orig.unsqueeze(0), hm_mat.unsqueeze(0), cb_meta, tail_len=tail_len)
+                fmod = FrozenETwistLinear(q_i8[0], sc[0])
                 setattr(s_layer.self_attn, attr, fmod)
                 trainable_scales.append(fmod.log_scales)
                 attn_pairs[attr] = (pw_u32[0].cpu().numpy(), rht_s)
 
-            # Quantize all 128 experts (batched 16 at a time) with Theorem 5 CS gauge + Oct1.5 4-state DP LDLQ
+            # Quantize all 128 experts (batched 16 at a time) with Theorem 5 CS gauge + E-Twist 4-state DP LDLQ
             q_gu_l, sc_gu_l, q_dn_l, sc_dn_l = [], [], [], []
             pw_gu_l, pw_dn_l = [], []
             rht_gu_s, rht_dn_s = None, None
@@ -3552,8 +3552,8 @@ def run_control4_oct15_30b_seq_kl(
                 w_gu_w = w_gu_b.clone()
                 w_gu_w[:, ri:, :] = (w_gu_w[:, ri:, :].to(torch.float32) * s_ffn_b.unsqueeze(-1)).to(w_gu_b.dtype)
                 w_dn_w, h_dn_b = apply_column_gauge_to_downstream_batch_torch(w_dn_b, h_dn_b, s_ffn_b)
-                _, q_gu, sc_gu, pw_gu, rht_gu_s = _quantize_oct15_with_pairs_gpu(w_gu_w, h_gu_b, cb_meta, tail_len=tail_len)
-                _, q_dn, sc_dn, pw_dn, rht_dn_s = _quantize_oct15_with_pairs_gpu(w_dn_w, h_dn_b, cb_meta, tail_len=tail_len)
+                _, q_gu, sc_gu, pw_gu, rht_gu_s = _quantize_etwist_with_pairs_gpu(w_gu_w, h_gu_b, cb_meta, tail_len=tail_len)
+                _, q_dn, sc_dn, pw_dn, rht_dn_s = _quantize_etwist_with_pairs_gpu(w_dn_w, h_dn_b, cb_meta, tail_len=tail_len)
                 q_gu_l.append(q_gu)
                 sc_gu_l.append(sc_gu)
                 q_dn_l.append(q_dn)
@@ -3561,7 +3561,7 @@ def run_control4_oct15_30b_seq_kl(
                 pw_gu_l.append(pw_gu.cpu().numpy())
                 pw_dn_l.append(pw_dn.cpu().numpy())
 
-            exp_mod = FrozenOct15Experts(torch.cat(q_gu_l, 0), torch.cat(sc_gu_l, 0), torch.cat(q_dn_l, 0), torch.cat(sc_dn_l, 0), t_exp.act_fn)
+            exp_mod = FrozenETwistExperts(torch.cat(q_gu_l, 0), torch.cat(sc_gu_l, 0), torch.cat(q_dn_l, 0), torch.cat(sc_dn_l, 0), t_exp.act_fn)
             s_layer.mlp.experts = exp_mod
             trainable_scales.extend([exp_mod.log_sc_gu, exp_mod.log_sc_dn])
             layer_export_meta.append({
@@ -3684,16 +3684,16 @@ def run_control4_oct15_30b_seq_kl(
                 mod_a = getattr(sl.self_attn, attr)
                 pw, rht_s = lm["attn_pairs"][attr]
                 sc_fin = torch.exp(torch.clamp(mod_a.log_scales.detach(), -20.0, 10.0)).to(torch.float16).to(torch.float32).cpu().numpy()
-                write_fspr_oct15_dot_linear(f, pairs_u32=pw, group_scales=sc_fin, k_bits=k_bits_oct, group_size=128, rht_signs=rht_s, rht_block_size=64, qmax=63)
+                write_fspr_etwist_dot_linear(f, pairs_u32=pw, group_scales=sc_fin, k_bits=k_bits_oct, group_size=128, rht_signs=rht_s, rht_block_size=64, qmax=63)
             f.write(struct.pack("<BIIB", TAG_MLP_MOE, n_exp, top_k, 1 if norm_topk else 0))
             _write_f32_slice(f, sl.mlp.gate.weight.detach().to(torch.float32).cpu().numpy())
             sc_gu_fin = torch.exp(torch.clamp(sl.mlp.experts.log_sc_gu.detach(), -20.0, 10.0)).to(torch.float16).to(torch.float32).cpu().numpy()
             sc_dn_fin = torch.exp(torch.clamp(sl.mlp.experts.log_sc_dn.detach(), -20.0, 10.0)).to(torch.float16).to(torch.float32).cpu().numpy()
             ri = moe_inter
             for e in range(n_exp):
-                write_fspr_oct15_dot_linear(f, pairs_u32=lm["pw_gu"][e, :ri], group_scales=sc_gu_fin[e, :ri], k_bits=k_bits_oct, group_size=128, rht_signs=lm["rht_gu"], rht_block_size=64, qmax=63)
-                write_fspr_oct15_dot_linear(f, pairs_u32=lm["pw_gu"][e, ri:], group_scales=sc_gu_fin[e, ri:], k_bits=k_bits_oct, group_size=128, rht_signs=lm["rht_gu"], rht_block_size=64, qmax=63)
-                write_fspr_oct15_dot_linear(f, pairs_u32=lm["pw_dn"][e], group_scales=sc_dn_fin[e], k_bits=k_bits_oct, group_size=128, rht_signs=lm["rht_dn"], rht_block_size=64, qmax=63)
+                write_fspr_etwist_dot_linear(f, pairs_u32=lm["pw_gu"][e, :ri], group_scales=sc_gu_fin[e, :ri], k_bits=k_bits_oct, group_size=128, rht_signs=lm["rht_gu"], rht_block_size=64, qmax=63)
+                write_fspr_etwist_dot_linear(f, pairs_u32=lm["pw_gu"][e, ri:], group_scales=sc_gu_fin[e, ri:], k_bits=k_bits_oct, group_size=128, rht_signs=lm["rht_gu"], rht_block_size=64, qmax=63)
+                write_fspr_etwist_dot_linear(f, pairs_u32=lm["pw_dn"][e], group_scales=sc_dn_fin[e], k_bits=k_bits_oct, group_size=128, rht_signs=lm["rht_dn"], rht_block_size=64, qmax=63)
             f.write(struct.pack("<BB", 0, 0))
     writer.close()
     Path(fspr_out).parent.mkdir(parents=True, exist_ok=True)
@@ -3729,8 +3729,8 @@ def build_dry_run_plan(
     c1_models: str = "qwen3-1.7b,qwen3-30b-a3b",
     c1_baselines: str = "IQ1_M,IQ2_XS,scalar-2b-g128,d4star-2b-g128",
     c2_profiles: str = "moe-h23,moe-h2",
-    c3_profiles: str = "Td-24,Td-600,Td-h2,Td-h23,Td-C2g-O15",
-    c4_profiles: str = "Td-C2g-O15,Td-C3g-O15",
+    c3_profiles: str = "Td-24,Td-600,Td-h2,Td-h23,Td-e2",
+    c4_profiles: str = "Td-e2,Td-e3",
     tasks: str = "humaneval_plus,mbpp_plus,math500,gpqa_diamond,simpleqa,ruler_longctx",
 ) -> Dict[str, Any]:
     """
@@ -3901,7 +3901,7 @@ def build_dry_run_plan(
             c4_res.append({
                 "id": prof,
                 "model": "qwen3-30b-a3b",
-                "family": "twindragon-oct15",
+                "family": "twindragon-etwist",
                 "k_bits": pc["k_bits"],
                 "calibration": cal_c4,
                 "storage": compute_storage_metrics(
@@ -3938,9 +3938,9 @@ def main(
     c1_models: str = "qwen3-1.7b,qwen3-30b-a3b",
     c1_baselines: str = "IQ1_M,IQ2_XS,scalar-2b-g128,d4star-2b-g128",
     c2_profiles: str = "moe-h23,moe-h2",
-    c3_profiles: str = "Td-24,Td-600,Td-h2,Td-h23,Td-C2g-O15",
+    c3_profiles: str = "Td-24,Td-600,Td-h2,Td-h23,Td-e2",
     c3_ggufs: str = "IQ1_M,IQ2_XS,UD-Q2_K_XL,Q3_K_M,Q4_K_M",
-    c4_profiles: str = "Td-C2g-O15,Td-C3g-O15",
+    c4_profiles: str = "Td-e2,Td-e3",
     tasks: str = "humaneval_plus,mbpp_plus,math500,gpqa_diamond,simpleqa,ruler_longctx",
     force: bool = False,
 ):
@@ -4108,7 +4108,7 @@ def main(
     if "4" in selected:
         max_kl = max(int(x.strip()) for x in kl_steps.split(",") if x.strip())
         c4_q_handles = [
-            (prof, run_control4_oct15_30b_seq_kl.spawn(profile=prof, kl_steps=max_kl, force=force))
+            (prof, run_control4_etwist_30b_seq_kl.spawn(profile=prof, kl_steps=max_kl, force=force))
             for prof in [x.strip() for x in c4_profiles.split(",") if x.strip()]
         ]
         c4_eval_handles = []
@@ -4124,7 +4124,7 @@ def main(
                     wire_bpw=pc["wire_bpw"],
                     calibration_meta=qres["calibration"],
                     tasks=task_list,
-                    extra_fields={"family": "twindragon-oct15", "k_bits": pc["k_bits"], "wall_time_s": qres["wall_time_s"]},
+                    extra_fields={"family": "twindragon-etwist", "k_bits": pc["k_bits"], "wall_time_s": qres["wall_time_s"]},
                     force=force,
                 )
             )
@@ -4151,9 +4151,9 @@ if __name__ == "__main__":
     parser.add_argument("--c1-models", default="qwen3-1.7b,qwen3-30b-a3b")
     parser.add_argument("--c1-baselines", default="IQ1_M,IQ2_XS,scalar-2b-g128,d4star-2b-g128")
     parser.add_argument("--c2-profiles", default="moe-h23,moe-h2")
-    parser.add_argument("--c3-profiles", default="Td-24,Td-600,Td-h2,Td-h23,Td-C2g-O15")
+    parser.add_argument("--c3-profiles", default="Td-24,Td-600,Td-h2,Td-h23,Td-e2")
     parser.add_argument("--c3-ggufs", default="IQ1_M,IQ2_XS,UD-Q2_K_XL,Q3_K_M,Q4_K_M")
-    parser.add_argument("--c4-profiles", default="Td-C2g-O15,Td-C3g-O15")
+    parser.add_argument("--c4-profiles", default="Td-e2,Td-e3")
     parser.add_argument("--tasks", default="humaneval_plus,mbpp_plus,math500,gpqa_diamond,simpleqa,ruler_longctx")
     parser.add_argument("--force", action="store_true")
     cli_args = parser.parse_args()

@@ -171,8 +171,8 @@ extern "C" {
         LLAMA_FTYPE_MOSTLY_TD_MOE_H34    = 151, // experts H3 gate/up, H4 down; rest H5
         LLAMA_FTYPE_MOSTLY_TD_MOE_H23    = 152, // experts H2 gate/up, H3 down; rest H5
         LLAMA_FTYPE_MOSTLY_TD_MOE_F600   = 153, // experts Twindragon-600; rest H5
-        LLAMA_FTYPE_MOSTLY_TD_C2G_O15    = 154, // 2.625 bpw Td-C2g-O15 (Oct1.5)
-        LLAMA_FTYPE_MOSTLY_TD_C3G_O15    = 155, // 3.125 bpw Td-C3g-O15 (Oct1.5)
+        LLAMA_FTYPE_MOSTLY_TD_E2    = 154, // 2.625 bpw Td-e2 (E-Twist)
+        LLAMA_FTYPE_MOSTLY_TD_E3    = 155, // 3.125 bpw Td-e3 (E-Twist)
         LLAMA_FTYPE_MOSTLY_TD_H45        = 156, // H4, with H5 on sensitive layers
         LLAMA_FTYPE_MOSTLY_TD_H45P       = 157, // H4, with H5 on all attn_v and ffn_down
         LLAMA_FTYPE_MOSTLY_TD_H23        = 158, // H2, with H3 on sensitive layers
@@ -182,8 +182,8 @@ extern "C" {
         LLAMA_FTYPE_MOSTLY_TD_MOE_H12    = 162, // experts H1 gate/up, H2 down; rest H5
         LLAMA_FTYPE_MOSTLY_TD_MOE_H1     = 163, // experts H1; rest H5
         LLAMA_FTYPE_MOSTLY_TD_MOE_F24    = 164, // experts Twindragon-24; rest H5
-        LLAMA_FTYPE_MOSTLY_TD_MOE_C2G_O15 = 165, // experts Td-C2g-O15; rest H5
-        LLAMA_FTYPE_MOSTLY_TD_MOE_C3G_O15 = 166, // experts Td-C3g-O15; rest H5
+        LLAMA_FTYPE_MOSTLY_TD_MOE_E2 = 165, // experts Td-e2; rest H5
+        LLAMA_FTYPE_MOSTLY_TD_MOE_E3 = 166, // experts Td-e3; rest H5
         LLAMA_FTYPE_MOSTLY_TD_MOE_H34_A4 = 167, // experts H3 gate/up, H4 down; rest H4
         LLAMA_FTYPE_MOSTLY_TD_MOE_H23_A4 = 168, // experts H2 gate/up, H3 down; rest H4
 

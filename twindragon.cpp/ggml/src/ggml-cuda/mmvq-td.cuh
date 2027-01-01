@@ -8,8 +8,8 @@ static constexpr __host__ __device__ bool ggml_cuda_is_twindragon(const ggml_typ
     return type == GGML_TYPE_TD_H1   ||
            type == GGML_TYPE_TD_F24  ||
            type == GGML_TYPE_TD_F600 ||
-           type == GGML_TYPE_TD_C2G_O15 ||
-           type == GGML_TYPE_TD_C3G_O15 ||
+           type == GGML_TYPE_TD_E2 ||
+           type == GGML_TYPE_TD_E3 ||
            type == GGML_TYPE_TD_H2   ||
            type == GGML_TYPE_TD_H3   ||
            type == GGML_TYPE_TD_H4   ||

@@ -20,7 +20,7 @@ use std::time::Instant;
 use twindragon_core::{
     cdp_fields, Dy, EmitRule, ExactTables, Fspec3Profile, Symbol, TD_RHT64_SIGN_MASK,
 };
-use twindragon_kernels::oct15_coded::unpack_oct15_coded_blocks_to_symbols;
+use twindragon_kernels::etwist_coded::unpack_etwist_coded_blocks_to_symbols;
 use twindragon_kernels::pool::parallel_for_mut;
 use twindragon_ptq::{
     quantize_matrix_fspec3_layer_par, Fspec3Layer, Fspec3PtqConfig, IncoherenceMode, ScaleMode,
@@ -818,10 +818,10 @@ fn fspec3_layer_to_coded_linear(layer: &Fspec3Layer) -> CodedLinear {
     };
     if matches!(
         layer.profile,
-        Fspec3Profile::C2gOct15 | Fspec3Profile::C3gOct15
+        Fspec3Profile::E2 | Fspec3Profile::E3
     ) && layer.group_chunks % 2 == 0
     {
-        return CodedLinear::from_grouped_oct15_symbols(
+        return CodedLinear::from_grouped_etwist_symbols(
             &layer.symbols,
             layer.rows,
             layer.chunks,
@@ -1110,8 +1110,8 @@ fn unpack_symbols_from_coded_linear(lin: &CodedLinear) -> Vec<Symbol> {
         lin.num_groups, 1,
         "unpack_symbols_from_coded_linear expects single-group lm_head"
     );
-    if let Some(t) = lin.oct15_tail_len {
-        return unpack_oct15_coded_blocks_to_symbols(&lin.block_code, lin.rows, lin.chunks, t);
+    if let Some(t) = lin.etwist_tail_len {
+        return unpack_etwist_coded_blocks_to_symbols(&lin.block_code, lin.rows, lin.chunks, t);
     }
     let rows = lin.rows;
     let chunks = lin.chunks;
@@ -1165,9 +1165,9 @@ fn write_linear<W: Write>(w: &mut W, lin: &CodedLinear) -> Result<(), String> {
     write_u32(w, lin.rows as u32)?;
     write_u32(w, lin.chunks as u32)?;
     write_u32(w, lin.group_chunks as u32)?;
-    // Tag bit 7 indicates bit-packed zero-bloat Oct1.5 (0x82 = Td-C2g-O15, 0x83 = Td-C3g-O15);
+    // Tag bit 7 indicates bit-packed zero-bloat E-Twist (0x82 = Td-e2, 0x83 = Td-e3);
     // 0..=4 preserves 100% backwards compatibility with existing .fsc3 v4 checkpoints.
-    let tail_tag = if let Some(t) = lin.oct15_tail_len {
+    let tail_tag = if let Some(t) = lin.etwist_tail_len {
         0x80 | t
     } else {
         lin.tail_len
@@ -1254,7 +1254,7 @@ fn read_linear<R: Read>(r: &mut R) -> Result<CodedLinear, String> {
         group_codes.push(code);
     }
     if (tail_tag & 0x80) != 0 {
-        CodedLinear::from_raw_oct15_groups(
+        CodedLinear::from_raw_etwist_groups(
             rows,
             chunks,
             group_chunks,
@@ -1402,6 +1402,7 @@ pub fn load_fsc3<P: AsRef<Path>>(
     let mut pname_bytes = vec![0u8; pname_len];
     r.read_exact(&mut pname_bytes).map_err(|e| e.to_string())?;
     let profile_name = String::from_utf8(pname_bytes).map_err(|e| e.to_string())?;
+    let profile_name = Fspec3Profile::from_name(&profile_name).map_or(profile_name, |p| p.name().to_string());
 
     let vocab = read_u32(&mut r)? as usize;
     let hidden = read_u32(&mut r)? as usize;
@@ -1797,7 +1798,7 @@ mod tests {
 
     #[test]
     fn verify_fspec3_to_coded_linear_exact_scale_factor_of_2() {
-        // Verify BOTH RowFloat AND G128+RHT64 Oct1.5 match `W_hat @ x` (> 28 dB) with 0 floats!
+        // Verify BOTH RowFloat AND G128+RHT64 E-Twist match `W_hat @ x` (> 28 dB) with 0 floats!
         let rows = 64usize;
         let cols = 256usize;
         let mut s = 0xCAFE_BABEu64;
@@ -1818,9 +1819,9 @@ mod tests {
         };
 
         for (profile, scale_mode, inc) in [
-            (Fspec3Profile::C2g, ScaleMode::RowFloat, IncoherenceMode::None),
+            (Fspec3Profile::E2Wide, ScaleMode::RowFloat, IncoherenceMode::None),
             (
-                Fspec3Profile::C3gOct15,
+                Fspec3Profile::E3,
                 ScaleMode::GroupFloat { group_size: 128 },
                 IncoherenceMode::RightRhtPeriodic64 {
                     mask: TD_RHT64_SIGN_MASK,
@@ -1906,7 +1907,7 @@ mod tests {
             n_kv_heads,
             head_dim,
             rope_theta: 10000.0,
-            profile_name: "Td-C2g".to_string(),
+            profile_name: "Td-e2w".to_string(),
             embed_syms,
             embed_scales,
             embed_mult: Dy::int(12),
@@ -1957,7 +1958,7 @@ mod tests {
     }
 
     #[test]
-    fn verify_oct15_zero_bloat_transformer_multiprompt_and_fsc3_parity() {
+    fn verify_etwist_zero_bloat_transformer_multiprompt_and_fsc3_parity() {
         let vocab = 64usize;
         let hidden = 256usize;
         let ff = 512usize;
@@ -1971,7 +1972,7 @@ mod tests {
             window: 16,
         };
 
-        let make_oct15_syms_and_scales = |rows: usize, cols: usize, tail_len: u8, gc: usize, seed: u64| -> (Vec<Symbol>, Vec<Dy>) {
+        let make_etwist_syms_and_scales = |rows: usize, cols: usize, tail_len: u8, gc: usize, seed: u64| -> (Vec<Symbol>, Vec<Dy>) {
             let chunks = cols / 4;
             let ng = chunks / gc;
             let mut s = seed;
@@ -2006,13 +2007,13 @@ mod tests {
         };
 
         for (tail_len, expected_payload_bpw, expected_total_bpw, name) in [
-            (2u8, 2.500f64, 2.625f64, "Td-C2g-O15"),
-            (3u8, 3.000f64, 3.125f64, "Td-C3g-O15"),
+            (2u8, 2.500f64, 2.625f64, "Td-e2"),
+            (3u8, 3.000f64, 3.125f64, "Td-e3"),
         ] {
             let build_lin_pair = |rows: usize, cols: usize, gc: usize, mask: Option<u64>, seed: u64| -> (CodedLinear, CodedLinear) {
                 let chunks = cols / 4;
-                let (syms, scales) = make_oct15_syms_and_scales(rows, cols, tail_len, gc, seed);
-                let packed = CodedLinear::from_grouped_oct15_symbols(&syms, rows, chunks, gc, tail_len, scales.clone(), mask);
+                let (syms, scales) = make_etwist_syms_and_scales(rows, cols, tail_len, gc, seed);
+                let packed = CodedLinear::from_grouped_etwist_symbols(&syms, rows, chunks, gc, tail_len, scales.clone(), mask);
                 let unpacked = CodedLinear::from_grouped_symbols(&syms, rows, chunks, gc, tail_len, scales, mask);
                 let n_w = (rows * cols) as f64;
                 let payload_bpw = (packed.weight_bytes() as f64) * 8.0 / n_w;
@@ -2099,12 +2100,12 @@ mod tests {
             let model_packed = mk_model(blocks_p, lm_p);
             let model_unpacked = mk_model(blocks_u, lm_u);
 
-            // Verify .fsc3 v4 save/load preserves zero-bloat Oct1.5 packing
-            let tmp = std::env::temp_dir().join(format!("twindragon_oct15_t{tail_len}.fsc3"));
-            save_fsc3(&model_packed, &tmp).expect("save_fsc3 oct15 failed");
-            let model_loaded = load_fsc3(&tmp, 64).expect("load_fsc3 oct15 failed");
+            // Verify .fsc3 v4 save/load preserves zero-bloat E-Twist packing
+            let tmp = std::env::temp_dir().join(format!("twindragon_etwist_t{tail_len}.fsc3"));
+            save_fsc3(&model_packed, &tmp).expect("save_fsc3 etwist failed");
+            let model_loaded = load_fsc3(&tmp, 64).expect("load_fsc3 etwist failed");
             let _ = std::fs::remove_file(&tmp);
-            assert_eq!(model_loaded.blocks[0].wq.oct15_tail_len, Some(tail_len));
+            assert_eq!(model_loaded.blocks[0].wq.etwist_tail_len, Some(tail_len));
             assert_eq!(model_loaded.body_weight_bytes(), model_packed.body_weight_bytes());
             assert!(
                 model_packed.body_weight_bytes() < model_unpacked.body_weight_bytes(),

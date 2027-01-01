@@ -65,7 +65,7 @@ constant uint F600_LUT_I8X4[256] = {
     0x050505FBu, 0xFB0505FBu, 0x05FB05FBu, 0xFBFB05FBu, 0x0505FBFBu, 0xFB05FBFBu, 0x05FBFBFBu, 0xFBFBFBFBu,
 };
 
-constant uint OCT15_FULL_T2_I8X4[2048] = {
+constant uint ETWIST_FULL_T2_I8X4[2048] = {
     0x00000400u, 0x00000402u, 0x01010501u, 0xFF010501u, 0x000002FEu, 0x00000200u, 0x010103FFu, 0xFF0103FFu,
     0xFE000200u, 0xFE000202u, 0xFF010301u, 0xFD010301u, 0x00FE0200u, 0x00FE0202u, 0x01FF0301u, 0xFFFF0301u,
     0x000000FCu, 0x000000FEu, 0x010101FDu, 0xFF0101FDu, 0x0000FEFAu, 0x0000FEFCu, 0x0101FFFBu, 0xFF01FFFBu,
@@ -324,7 +324,7 @@ constant uint OCT15_FULL_T2_I8X4[2048] = {
     0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u,
 };
 
-constant uint OCT15_BASE_T3_I8X4[3136] = {
+constant uint ETWIST_BASE_T3_I8X4[3136] = {
     0x0000FC04u, 0x0000FC06u, 0x0101FD05u, 0xFF01FD05u, 0x0000FA02u, 0x0000FA04u, 0x0101FB03u, 0xFF01FB03u,
     0xFE00FA04u, 0xFE00FA06u, 0xFF01FB05u, 0xFD01FB05u, 0x00FEFA04u, 0x00FEFA06u, 0x01FFFB05u, 0xFFFFFB05u,
     0x00000004u, 0x00000006u, 0x01010105u, 0xFF010105u, 0x0000FE02u, 0x0000FE04u, 0x0101FF03u, 0xFF01FF03u,
@@ -800,8 +800,8 @@ inline void load_c3g_g8(
 inline int32_t dot_c2g_pair_s32(uint p, short4 x0, short4 x1) {
     uint i0 = ((p & 0x7Fu) << 4u) | ((p >> 14u) & 0xFu);
     uint i1 = ((p & 0x3F80u) >> 3u) | ((p >> 14u) & 3u) | ((p >> 16u) & 0xCu);
-    return int32_t(short(dot_i8x4_s16(OCT15_FULL_T2_I8X4[i0], x0)
-                       + dot_i8x4_s16(OCT15_FULL_T2_I8X4[i1], x1)));
+    return int32_t(short(dot_i8x4_s16(ETWIST_FULL_T2_I8X4[i0], x0)
+                       + dot_i8x4_s16(ETWIST_FULL_T2_I8X4[i1], x1)));
 }
 
 inline int32_t dot_c3g_pair_s32(uint p, short4 x0, short4 x1) {
@@ -813,8 +813,8 @@ inline int32_t dot_c3g_pair_s32(uint p, short4 x0, short4 x1) {
     uint oct1 = uint(h1 >= 48u) + uint(h1 >= 96u);
     uint utw0 = (h0 >= 120u) ? 48u : ((h0 >= 96u) ? (h0 - 96u) : ((h0 >= 48u) ? (h0 - 48u) : h0));
     uint utw1 = (h1 >= 120u) ? 48u : ((h1 >= 96u) ? (h1 - 96u) : ((h1 >= 48u) ? (h1 - 48u) : h1));
-    int32_t v0 = as_type<int32_t>(uint(int32_t(dot_i8x4_s16(OCT15_BASE_T3_I8X4[(utw0 << 6u) | t0], x0))) << oct0);
-    int32_t v1 = as_type<int32_t>(uint(int32_t(dot_i8x4_s16(OCT15_BASE_T3_I8X4[(utw1 << 6u) | t1], x1))) << oct1);
+    int32_t v0 = as_type<int32_t>(uint(int32_t(dot_i8x4_s16(ETWIST_BASE_T3_I8X4[(utw0 << 6u) | t0], x0))) << oct0);
+    int32_t v1 = as_type<int32_t>(uint(int32_t(dot_i8x4_s16(ETWIST_BASE_T3_I8X4[(utw1 << 6u) | t1], x1))) << oct1);
     return v0 + v1;
 }
 
@@ -825,7 +825,7 @@ inline uint c2g_half_idx(uint p, uint side) {
 }
 
 inline short4 decode_c2g_half_s4(uint p, uint side) {
-    return short4(as_type<char4>(OCT15_FULL_T2_I8X4[c2g_half_idx(p, side)]));
+    return short4(as_type<char4>(ETWIST_FULL_T2_I8X4[c2g_half_idx(p, side)]));
 }
 
 inline short4 decode_c3g_half_s4(uint p, uint side) {
@@ -833,11 +833,11 @@ inline short4 decode_c3g_half_s4(uint p, uint side) {
     uint t = (side == 0u) ? ((p >> 14u) & 0x3Fu) : (((p >> 14u) & 3u) | ((p >> 18u) & 0x3Cu));
     uint oct = uint(h >= 48u) + uint(h >= 96u);
     uint utw = (h >= 120u) ? 48u : ((h >= 96u) ? (h - 96u) : ((h >= 48u) ? (h - 48u) : h));
-    return short4(as_type<char4>(OCT15_BASE_T3_I8X4[(utw << 6u) | t])) * short(1u << oct);
+    return short4(as_type<char4>(ETWIST_BASE_T3_I8X4[(utw << 6u) | t])) * short(1u << oct);
 }
 
 inline half4 decode_c2g_half_h4(uint p, uint side, half sc) {
-    return half4(as_type<char4>(OCT15_FULL_T2_I8X4[c2g_half_idx(p, side)])) * sc;
+    return half4(as_type<char4>(ETWIST_FULL_T2_I8X4[c2g_half_idx(p, side)])) * sc;
 }
 
 inline half4 decode_c3g_half_h4(uint p, uint side, half sc) {
@@ -845,7 +845,7 @@ inline half4 decode_c3g_half_h4(uint p, uint side, half sc) {
     uint t = (side == 0u) ? ((p >> 14u) & 0x3Fu) : (((p >> 14u) & 3u) | ((p >> 18u) & 0x3Cu));
     uint oct = uint(h >= 48u) + uint(h >= 96u);
     uint utw = (h >= 120u) ? 48u : ((h >= 96u) ? (h - 96u) : ((h >= 48u) ? (h - 48u) : h));
-    return half4(as_type<char4>(OCT15_BASE_T3_I8X4[(utw << 6u) | t])) * (sc * half(1u << oct));
+    return half4(as_type<char4>(ETWIST_BASE_T3_I8X4[(utw << 6u) | t])) * (sc * half(1u << oct));
 }
 
 struct RmsNormParams {

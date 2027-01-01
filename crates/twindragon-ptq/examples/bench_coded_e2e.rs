@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! End-to-end In-Codebook Fidelity Probe:
-//! 1. Coded weights (`Td-C0`, `Td-C2g`, `Td-C3g`, `Td-C4g-I8`) x coded activations
+//! 1. Coded weights (`Td-d0w`, `Td-e2w`, `Td-e3w`, `Td-e4w`) x coded activations
 //!    (`emit_f64_to_terms` with `max_terms = 1, 2, 3, 4`) on real BF16 `Inkling-2-Mini` `wq_du` `[64x512]`.
 //! 2. Full In-Codebook Attention (`Q*K` + softmax + `A*V`) with `Q`, `K`, `A`, `V` ALL in-codebook
 //!    (`seq = 256, head_dim = 128`), measuring score SQNR and attention output SQNR vs float!
@@ -121,10 +121,10 @@ fn main() {
     }
 
     let profiles = [
-        Fspec3Profile::C0,
-        Fspec3Profile::C2g,
-        Fspec3Profile::C3g,
-        Fspec3Profile::C4gI8,
+        Fspec3Profile::D0Wide,
+        Fspec3Profile::E2Wide,
+        Fspec3Profile::E3Wide,
+        Fspec3Profile::E4Wide,
     ];
     for p in profiles {
         let mut cfg = Fspec3PtqConfig::new(p);
@@ -216,7 +216,7 @@ fn main() {
     );
     println!("{}", "-".repeat(68));
 
-    for kv_p in [Fspec3Profile::C0, Fspec3Profile::C2g] {
+    for kv_p in [Fspec3Profile::D0Wide, Fspec3Profile::E2Wide] {
         let mut cfg = Fspec3PtqConfig::new(kv_p);
         cfg.scale_mode = ScaleMode::PowerOfTwo;
         cfg.use_ldlq = false;

@@ -5,7 +5,7 @@
 //!   - `thinkingmachines/Inkling-2-Mini` (`models/thinkingmachines/Inkling-2-Mini`)
 //!   - `Qwen/Qwen4-35B-A3B` (`models/Qwen/Qwen4-35B-A3B`)
 //!
-//! Measures across `Td-C0`, `Td-C1g`, `Td-C2g`, `Td-C3g`, `Td-C4g-I8`:
+//! Measures across `Td-d0w`, `Td-e1w`, `Td-e2w`, `Td-e3w`, `Td-e4w`:
 //!   - Exact weight SQNR, true bpw, `max |w|` (all single-limb `int8`, `<= 120 <= 127`)
 //!   - Real 0-mul Arm NEON `vqtbl` (`CodedPermuteMatrix`) 10T throughput & matvec latency
 //!   - Real single-limb `int8` Arm NEON `sdot` (`Fspec3SdotMatrix`) 10T throughput & matvec latency

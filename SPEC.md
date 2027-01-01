@@ -306,6 +306,22 @@ At exact `2.00 bpw` (256 points per 4 weights), `Td-600` replaces fixed-directio
 
 ---
 
+### 8.3 `D-Twist` and `E-Twist` (`Td-d0`, `Td-e1` to `Td-e4`)
+
+A codeword is zero, or $2^o(\beta^{t+T}u + \sum_{k<T}\beta^{t+k}d_k)$ with $u \in \mathcal{U}_{24}$ and two-bit digits $d_k \in \mathcal{D}_4$. The head $(o, t)$ MUST be one of $(0,0), (0,1), (1,0), (1,1), (2,0)$, which gives 120 nonzero heads and packs with zero into 7 bits. In E-Twist, chunks $2m$ and $2m+1$ share the finest digit $d_0$. D-Twist shares no digit.
+
+| Profile | Tail digits $T$ | Shared digit | Base bpw | With `G128` scales | Max $\lvert w \rvert$ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `Td-d0` | 0 | no | 1.75 | 1.88 | 8 |
+| `Td-e1` | 1 | yes | 2.00 | 2.12 | 16 |
+| `Td-e2` | 2 | yes | 2.50 | 2.62 | 28 |
+| `Td-e3` | 3 | yes | 3.00 | 3.12 | 36 |
+| `Td-e4` | 4 | yes | 3.50 | 3.62 | 60 |
+
+The wide profiles, `Td-e1w` to `Td-e4w` and `Td-d0w` to `Td-d4w`, allow all four octaves (192 heads) and cost 0.25 bpw more. Earlier names are accepted as input: see the [data guide](docs/DATA_GUIDE.md#4-profile-names-in-recorded-results).
+
+---
+
 ## 9. Conformance & Reference Implementation
 
 The reference implementation lives in the Apache-2.0 Rust workspace (internal crate directories retain their original `twindragon-*` package identifiers for ABI/import compatibility):

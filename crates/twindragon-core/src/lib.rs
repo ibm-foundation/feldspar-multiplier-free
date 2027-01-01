@@ -55,10 +55,10 @@ pub use pair::{
     TAIL2_I_DIRS_32,
 };
 pub use polytope::{
-    build_f24_table24, decode_oct15_c2g_pair, decode_oct15_c3g_pair, eval_f24_t24,
-    pack_oct15_c2g_pair, pack_oct15_c2g_symbols, pack_oct15_c3g_pair, pack_oct15_c3g_symbols,
-    F24_CONJ_LUT, F24_LUT, F600_CONJ_LUT, F600_LUT, K_BITS_C2G_O15, K_BITS_C3G_O15, K_BITS_F24,
-    K_BITS_F600, OCT15_HEAD_T2_LUT, OCT15_HEAD_T3_LUT, OCT15_TAIL_T2_LUT, OCT15_TAIL_T3_LUT,
+    build_f24_table24, decode_etwist_e2_pair, decode_etwist_e3_pair, eval_f24_t24,
+    pack_etwist_e2_pair, pack_etwist_e2_symbols, pack_etwist_e3_pair, pack_etwist_e3_symbols,
+    F24_CONJ_LUT, F24_LUT, F600_CONJ_LUT, F600_LUT, K_BITS_E2, K_BITS_E3, K_BITS_F24,
+    K_BITS_F600, ETWIST_HEAD_T2_LUT, ETWIST_HEAD_T3_LUT, ETWIST_TAIL_T2_LUT, ETWIST_TAIL_T3_LUT,
 };
 pub use quat::{
     build_ladder_i64, build_table24, build_table48, mul_beta_bar_i32, mul_beta_bar_i64, DIGITS_4,

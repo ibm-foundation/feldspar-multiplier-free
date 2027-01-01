@@ -20,7 +20,7 @@ pub mod htwist_nested;
 #[cfg(target_arch = "aarch64")]
 pub mod htwist_neon;
 pub mod layout;
-pub mod oct15_coded;
+pub mod etwist_coded;
 pub mod packed_t2_t4;
 pub mod permtf_1p;
 pub mod pool;
@@ -90,12 +90,12 @@ pub use layout::{
     Dq16Matrix, FactoredGeneralMatrix, LutSmBlockedMatrix, LutSmRowMajorMatrix,
     PermTfRowMajorMatrix,
 };
-pub use oct15_coded::{
-    oct15_coded_pair_bytes, pack_oct15_coded_blocks_from_pairs,
-    pack_oct15_coded_blocks_from_symbols, run_oct15_block_single_plan_overwrite,
-    run_oct15_block_with_plans_overwrite, run_oct15_half_block_single_plan_overwrite,
-    run_oct15_half_block_with_plans_overwrite, unpack_oct15_coded_blocks_to_symbols,
-    Oct15CdpTable, Oct15CodedMatrix,
+pub use etwist_coded::{
+    etwist_coded_pair_bytes, pack_etwist_coded_blocks_from_pairs,
+    pack_etwist_coded_blocks_from_symbols, run_etwist_block_single_plan_overwrite,
+    run_etwist_block_with_plans_overwrite, run_etwist_half_block_single_plan_overwrite,
+    run_etwist_half_block_with_plans_overwrite, unpack_etwist_coded_blocks_to_symbols,
+    ETwistCdpTable, ETwistCodedMatrix,
 };
 pub use packed_t2_t4::{
     PackedT2BlockedMatrix, PackedT2RowMajorMatrix, PackedT4BlockedMatrix, PackedT4RowMajorMatrix,

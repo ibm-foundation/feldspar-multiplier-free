@@ -614,40 +614,40 @@ static __device__ __forceinline__ void td_f600_unpack_pair(
     w1 = (int) (int8_t) ((w >> 8) & 0xFFu);
 }
 
-// Oct1.5: decodes 4-weight chunk c (0..63) of a block to packed int8x4
-static __device__ __forceinline__ uint32_t td_oct15_add_i8x4(uint32_t a, uint32_t b) {
+// E-Twist: decodes 4-weight chunk c (0..63) of a block to packed int8x4
+static __device__ __forceinline__ uint32_t td_etwist_add_i8x4(uint32_t a, uint32_t b) {
     return ((a & 0x7F7F7F7Fu) + (b & 0x7F7F7F7Fu)) ^ ((a ^ b) & 0x80808080u);
 }
 
-static __device__ __forceinline__ uint32_t td_c2g_o15_chunk(const uint8_t * qs, const int c) {
+static __device__ __forceinline__ uint32_t td_e2_chunk(const uint8_t * qs, const int c) {
     const int bit = 20 * (c >> 1);
     const int o   = bit >> 3;
     const uint32_t p = ((uint32_t) qs[o] | ((uint32_t) qs[o + 1] << 8) | ((uint32_t) qs[o + 2] << 16)) >> (bit & 7);
     const uint32_t h = (p >> (7 * (c & 1))) & 0x7Fu;
     const uint32_t t = ((p >> 14) & 3u) | (((p >> (16 + 2 * (c & 1))) & 3u) << 2);
-    return td_oct15_add_i8x4(td_oct15_head_t2_lut[h], td_oct15_tail_t2_lut[(((h * 171u) >> 12) << 4) | t]);
+    return td_etwist_add_i8x4(td_etwist_head_t2_lut[h], td_etwist_tail_t2_lut[(((h * 171u) >> 12) << 4) | t]);
 }
 
-static __device__ __forceinline__ uint32_t td_c3g_o15_chunk(const uint8_t * qs, const int c) {
+static __device__ __forceinline__ uint32_t td_e3_chunk(const uint8_t * qs, const int c) {
     const int o = 3 * (c >> 1);
     const uint32_t p = (uint32_t) qs[o] | ((uint32_t) qs[o + 1] << 8) | ((uint32_t) qs[o + 2] << 16);
     const uint32_t h = (p >> (7 * (c & 1))) & 0x7Fu;
     const uint32_t t = ((p >> 14) & 3u) | (((p >> (16 + 4 * (c & 1))) & 15u) << 2);
-    return td_oct15_add_i8x4(td_oct15_head_t3_lut[h], td_oct15_tail_t3_lut[(((h * 171u) >> 12) << 6) | t]);
+    return td_etwist_add_i8x4(td_etwist_head_t3_lut[h], td_etwist_tail_t3_lut[(((h * 171u) >> 12) << 6) | t]);
 }
 
-static __device__ __forceinline__ void td_c2g_o15_unpack_pair(
+static __device__ __forceinline__ void td_e2_unpack_pair(
         const uint8_t * qs, const int s, const int lane, int & w0, int & w1) {
     const int c = s * 16 + (lane >> 1);
-    const uint32_t w = td_c2g_o15_chunk(qs, c) >> ((lane & 1) * 16);
+    const uint32_t w = td_e2_chunk(qs, c) >> ((lane & 1) * 16);
     w0 = (int) (int8_t) ( w       & 0xFFu);
     w1 = (int) (int8_t) ((w >> 8) & 0xFFu);
 }
 
-static __device__ __forceinline__ void td_c3g_o15_unpack_pair(
+static __device__ __forceinline__ void td_e3_unpack_pair(
         const uint8_t * qs, const int s, const int lane, int & w0, int & w1) {
     const int c = s * 16 + (lane >> 1);
-    const uint32_t w = td_c3g_o15_chunk(qs, c) >> ((lane & 1) * 16);
+    const uint32_t w = td_e3_chunk(qs, c) >> ((lane & 1) * 16);
     w0 = (int) (int8_t) ( w       & 0xFFu);
     w1 = (int) (int8_t) ((w >> 8) & 0xFFu);
 }
@@ -740,8 +740,8 @@ static __device__ __forceinline__ void dequantize_td_f600(const void * vx, const
 }
 
 template <typename dst_t>
-static __device__ __forceinline__ void dequantize_td_c2g_o15(const void * vx, const int64_t ib, dst_t * yy, const int tid) {
-    const block_td_c2g_o15 & xb = ((const block_td_c2g_o15 *) vx)[ib];
+static __device__ __forceinline__ void dequantize_td_e2(const void * vx, const int64_t ib, dst_t * yy, const int tid) {
+    const block_td_e2 & xb = ((const block_td_e2 *) vx)[ib];
     const float d0 = __half2float(xb.d[0]);
     const float d1 = __half2float(xb.d[1]);
     const int lane = tid & 31;
@@ -749,7 +749,7 @@ static __device__ __forceinline__ void dequantize_td_c2g_o15(const void * vx, co
 #pragma unroll
     for (int s = 0; s < 4; ++s) {
         int w0, w1;
-        td_c2g_o15_unpack_pair(xb.qs, s, lane, w0, w1);
+        td_e2_unpack_pair(xb.qs, s, lane, w0, w1);
         const float d = (s < 2) ? d0 : d1;
         float v0 = d * (float) w0;
         float v1 = d * (float) w1;
@@ -760,8 +760,8 @@ static __device__ __forceinline__ void dequantize_td_c2g_o15(const void * vx, co
 }
 
 template <typename dst_t>
-static __device__ __forceinline__ void dequantize_td_c3g_o15(const void * vx, const int64_t ib, dst_t * yy, const int tid) {
-    const block_td_c3g_o15 & xb = ((const block_td_c3g_o15 *) vx)[ib];
+static __device__ __forceinline__ void dequantize_td_e3(const void * vx, const int64_t ib, dst_t * yy, const int tid) {
+    const block_td_e3 & xb = ((const block_td_e3 *) vx)[ib];
     const float d0 = __half2float(xb.d[0]);
     const float d1 = __half2float(xb.d[1]);
     const int lane = tid & 31;
@@ -769,7 +769,7 @@ static __device__ __forceinline__ void dequantize_td_c3g_o15(const void * vx, co
 #pragma unroll
     for (int s = 0; s < 4; ++s) {
         int w0, w1;
-        td_c3g_o15_unpack_pair(xb.qs, s, lane, w0, w1);
+        td_e3_unpack_pair(xb.qs, s, lane, w0, w1);
         const float d = (s < 2) ? d0 : d1;
         float v0 = d * (float) w0;
         float v1 = d * (float) w1;

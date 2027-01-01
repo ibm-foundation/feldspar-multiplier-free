@@ -5,142 +5,143 @@
 //! single-limb `int8` (`|w| <= 127`) capping, and serve-time elastic truncation + centroid tables.
 //!
 //! Brings the full original Feldspar numeral ladder into Twindragon as first-class profiles:
-//! - Unglued ladder: `C0-`, `C0`, `C1`, `C2`, `C3`, `C4`
+//! - Unglued ladder: `d0w-fixed`, `d0w`, `d1w`, `d2w`, `d3w`, `d4w-full`
 //! - E8-glued ladder (shared finest tail digit `d_0` across chunk pairs `(2m, 2m+1)`):
-//!   `C1g` (`2.25 bpw`), `C2g` (`2.75 bpw`), `C3g` (`3.25 bpw`), `C4g` (`3.75 bpw`)
-//! - Single-limb `int8` (`|w| <= 127`) profiles: `C4I8`, `C4gI8` (max `|w| = 120 <= 127`,
+//!   `e1w` (`2.25 bpw`), `e2w` (`2.75 bpw`), `e3w` (`3.25 bpw`), `e4w-full` (`3.75 bpw`)
+//! - Single-limb `int8` (`|w| <= 127`) profiles: `d4w`, `e4w` (max `|w| = 120 <= 127`,
 //!   eliminating the second weight limb on NEON `sdot`, x86 AMX, and CUDA IMMA for `< 0.003 dB`
-//!   distortion loss; all `C0-`..`C3`/`C1g`..`C3g` already satisfy `|w| <= 112 <= 127`).
+//!   distortion loss; all `d0w-fixed`..`d3w`/`e1w`..`e3w` already satisfy `|w| <= 112 <= 127`).
 
 use crate::quat::{Quat2, DIGITS_4, UNITS_24};
 use crate::symbol::Symbol;
 
 /// First-class Twindragon profiles corresponding to the original Feldspar (`fspec3`) ladder,
-/// extended with `E8` glued pairs and single-limb `int8`-capped `C4` profiles.
+/// extended with `E8` glued pairs and single-limb `int8`-capped `d4w-full` profiles.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Fspec3Profile {
     /// `T = 0`, twist fixed to `0`, unglued (`1.75` fixed bpw, max `|w| = 16`).
-    C0Minus,
+    D0WideFixed,
     /// `T = 0`, twist free, unglued (`2.00` fixed bpw, max `|w| = 16`).
-    C0,
+    D0Wide,
     /// `T = 1`, twist free, E8 glued pair (`2.25` fixed bpw, max `|w| = 48`).
-    C1g,
+    E1Wide,
     /// `T = 1`, twist free, unglued (`2.50` fixed bpw, max `|w| = 48`).
-    C1,
+    D1Wide,
     /// `T = 2`, twist free, E8 glued pair (`2.75` fixed bpw, max `|w| = 64`).
-    C2g,
+    E2Wide,
     /// `T = 2`, twist free, unglued (`3.00` fixed bpw, max `|w| = 64`).
-    C2,
+    D2Wide,
     /// `T = 3`, twist free, E8 glued pair (`3.25` fixed bpw, max `|w| = 112`).
-    C3g,
+    E3Wide,
     /// `T = 3`, twist free, unglued (`3.50` fixed bpw, max `|w| = 112`).
-    C3,
+    D3Wide,
     /// `T = 4`, twist free, E8 glued pair, single-limb `|w| <= 127` (`3.75` fixed bpw, max `|w| = 120`).
-    C4gI8,
+    E4Wide,
     /// `T = 4`, twist free, E8 glued pair, unrestricted (`3.75` fixed bpw, max `|w| = 160`).
-    C4g,
+    E4WideFull,
     /// `T = 4`, twist free, unglued, single-limb `|w| <= 127` (`4.00` fixed bpw, max `|w| = 120`).
-    C4I8,
+    D4Wide,
     /// `T = 4`, twist free, unglued, unrestricted (`4.00` fixed bpw, max `|w| = 160`).
-    C4,
-    /// `T = 0`, Oct1.5 (120 heads: `o ∈ {0,1}` + `(o=2,t=0)`), unglued (`1.75` base / `1.88` G128 bpw, max `|w| = 8`).
-    C0Oct15,
-    /// `T = 1`, Oct1.5 (120 heads), E8 glued (`2.00` base / `2.12` G128 bpw, max `|w| = 16`).
-    C1gOct15,
-    /// `T = 2`, Oct1.5 (120 heads), E8 glued (`2.50` base / `2.62` G128 bpw, max `|w| = 28`).
-    C2gOct15,
-    /// `T = 3`, Oct1.5 (120 heads), E8 glued (`3.00` base / `3.12` G128 bpw, max `|w| = 36`).
-    C3gOct15,
-    /// `T = 4`, Oct1.5 (120 heads), E8 glued (`3.50` base / `3.62` G128 bpw, max `|w| = 60`).
-    C4gOct15,
+    D4WideFull,
+    /// `T = 0`, E-Twist (120 heads: `o ∈ {0,1}` + `(o=2,t=0)`), unglued (`1.75` base / `1.88` G128 bpw, max `|w| = 8`).
+    D0,
+    /// `T = 1`, E-Twist (120 heads), E8 glued (`2.00` base / `2.12` G128 bpw, max `|w| = 16`).
+    E1,
+    /// `T = 2`, E-Twist (120 heads), E8 glued (`2.50` base / `2.62` G128 bpw, max `|w| = 28`).
+    E2,
+    /// `T = 3`, E-Twist (120 heads), E8 glued (`3.00` base / `3.12` G128 bpw, max `|w| = 36`).
+    E3,
+    /// `T = 4`, E-Twist (120 heads), E8 glued (`3.50` base / `3.62` G128 bpw, max `|w| = 60`).
+    E4,
 }
 
 impl Fspec3Profile {
     /// All 17 profiles in ascending rate order.
     pub const ALL: [Self; 17] = [
-        Self::C0Minus,
-        Self::C0Oct15,
-        Self::C0,
-        Self::C1gOct15,
-        Self::C1g,
-        Self::C1,
-        Self::C2gOct15,
-        Self::C2g,
-        Self::C2,
-        Self::C3gOct15,
-        Self::C3g,
-        Self::C3,
-        Self::C4gOct15,
-        Self::C4gI8,
-        Self::C4g,
-        Self::C4I8,
-        Self::C4,
+        Self::D0WideFixed,
+        Self::D0,
+        Self::D0Wide,
+        Self::E1,
+        Self::E1Wide,
+        Self::D1Wide,
+        Self::E2,
+        Self::E2Wide,
+        Self::D2Wide,
+        Self::E3,
+        Self::E3Wide,
+        Self::D3Wide,
+        Self::E4,
+        Self::E4Wide,
+        Self::E4WideFull,
+        Self::D4Wide,
+        Self::D4WideFull,
     ];
 
     /// The original 4-octave Pareto-optimal glued ladder (all fitting single-limb `int8`, `|w| <= 120`).
     pub const GLUED_INT8_LADDER: [Self; 5] = [
-        Self::C0,
-        Self::C1g,
-        Self::C2g,
-        Self::C3g,
-        Self::C4gI8,
+        Self::D0Wide,
+        Self::E1Wide,
+        Self::E2Wide,
+        Self::E3Wide,
+        Self::E4Wide,
     ];
 
-    /// Zero-redundancy `Oct1.5` (120-head) E8-glued ladder for `G128+RHT64` (matches/beats `H-Twist`
+    /// Zero-redundancy `E-Twist` (120-head) E8-glued ladder for `G128+RHT64` (matches/beats `H-Twist`
     /// rate-distortion while cutting `max |w|` by 2–3× and keeping 100% compatibility with 0-mul `vqtbl`).
-    pub const OCT15_LADDER: [Self; 5] = [
-        Self::C0Oct15,
-        Self::C1gOct15,
-        Self::C2gOct15,
-        Self::C3gOct15,
-        Self::C4gOct15,
+    pub const ETWIST_LADDER: [Self; 5] = [
+        Self::D0,
+        Self::E1,
+        Self::E2,
+        Self::E3,
+        Self::E4,
     ];
 
     /// Canonical profile name.
     pub const fn name(self) -> &'static str {
         match self {
-            Self::C0Minus => "Td-C0-",
-            Self::C0 => "Td-C0",
-            Self::C1g => "Td-C1g",
-            Self::C1 => "Td-C1",
-            Self::C2g => "Td-C2g",
-            Self::C2 => "Td-C2",
-            Self::C3g => "Td-C3g",
-            Self::C3 => "Td-C3",
-            Self::C4gI8 => "Td-C4g-I8",
-            Self::C4g => "Td-C4g",
-            Self::C4I8 => "Td-C4-I8",
-            Self::C4 => "Td-C4",
-            Self::C0Oct15 => "Td-C0-O15",
-            Self::C1gOct15 => "Td-C1g-O15",
-            Self::C2gOct15 => "Td-C2g-O15",
-            Self::C3gOct15 => "Td-C3g-O15",
-            Self::C4gOct15 => "Td-C4g-O15",
+            Self::D0WideFixed => "Td-d0w-fixed",
+            Self::D0Wide => "Td-d0w",
+            Self::E1Wide => "Td-e1w",
+            Self::D1Wide => "Td-d1w",
+            Self::E2Wide => "Td-e2w",
+            Self::D2Wide => "Td-d2w",
+            Self::E3Wide => "Td-e3w",
+            Self::D3Wide => "Td-d3w",
+            Self::E4Wide => "Td-e4w",
+            Self::E4WideFull => "Td-e4w-full",
+            Self::D4Wide => "Td-d4w",
+            Self::D4WideFull => "Td-d4w-full",
+            Self::D0 => "Td-d0",
+            Self::E1 => "Td-e1",
+            Self::E2 => "Td-e2",
+            Self::E3 => "Td-e3",
+            Self::E4 => "Td-e4",
         }
     }
 
-    /// Parse a profile from either `"Td-C2g"` / `"Td-C3g-O15"` or short names (case-insensitive).
+    /// Parse a profile name, with or without `td-` (case-insensitive). Names used before the
+    /// E-Twist rename (`Td-C2g-O15`, `Td-C2g`, ...) are still accepted.
     pub fn from_name(s: &str) -> Option<Self> {
         let norm = s.trim().to_ascii_lowercase();
         let norm = norm.strip_prefix("td-").unwrap_or(&norm);
         match norm {
-            "c0-" | "c0minus" => Some(Self::C0Minus),
-            "c0" => Some(Self::C0),
-            "c1g" => Some(Self::C1g),
-            "c1" => Some(Self::C1),
-            "c2g" => Some(Self::C2g),
-            "c2" => Some(Self::C2),
-            "c3g" => Some(Self::C3g),
-            "c3" => Some(Self::C3),
-            "c4g-i8" | "c4gi8" => Some(Self::C4gI8),
-            "c4g" => Some(Self::C4g),
-            "c4-i8" | "c4i8" => Some(Self::C4I8),
-            "c4" => Some(Self::C4),
-            "c0-o15" | "c0o15" | "c0-oct15" => Some(Self::C0Oct15),
-            "c1g-o15" | "c1go15" | "c1g-oct15" => Some(Self::C1gOct15),
-            "c2g-o15" | "c2go15" | "c2g-oct15" => Some(Self::C2gOct15),
-            "c3g-o15" | "c3go15" | "c3g-oct15" => Some(Self::C3gOct15),
-            "c4g-o15" | "c4go15" | "c4g-oct15" => Some(Self::C4gOct15),
+            "d0" | "c0-o15" | "c0o15" | "c0-oct15" => Some(Self::D0),
+            "e1" | "c1g-o15" | "c1go15" | "c1g-oct15" => Some(Self::E1),
+            "e2" | "c2g-o15" | "c2go15" | "c2g-oct15" => Some(Self::E2),
+            "e3" | "c3g-o15" | "c3go15" | "c3g-oct15" => Some(Self::E3),
+            "e4" | "c4g-o15" | "c4go15" | "c4g-oct15" => Some(Self::E4),
+            "d0w-fixed" | "c0-" | "c0minus" => Some(Self::D0WideFixed),
+            "d0w" | "c0" => Some(Self::D0Wide),
+            "e1w" | "c1g" => Some(Self::E1Wide),
+            "d1w" | "c1" => Some(Self::D1Wide),
+            "e2w" | "c2g" => Some(Self::E2Wide),
+            "d2w" | "c2" => Some(Self::D2Wide),
+            "e3w" | "c3g" => Some(Self::E3Wide),
+            "d3w" | "c3" => Some(Self::D3Wide),
+            "e4w" | "c4g-i8" | "c4gi8" => Some(Self::E4Wide),
+            "e4w-full" | "c4g" => Some(Self::E4WideFull),
+            "d4w" | "c4-i8" | "c4i8" => Some(Self::D4Wide),
+            "d4w-full" | "c4" => Some(Self::D4WideFull),
             _ => None,
         }
     }
@@ -149,21 +150,21 @@ impl Fspec3Profile {
     #[inline]
     pub const fn tail_len(self) -> u8 {
         match self {
-            Self::C0Minus | Self::C0 | Self::C0Oct15 => 0,
-            Self::C1g | Self::C1 | Self::C1gOct15 => 1,
-            Self::C2g | Self::C2 | Self::C2gOct15 => 2,
-            Self::C3g | Self::C3 | Self::C3gOct15 => 3,
-            Self::C4gI8 | Self::C4g | Self::C4I8 | Self::C4 | Self::C4gOct15 => 4,
+            Self::D0WideFixed | Self::D0Wide | Self::D0 => 0,
+            Self::E1Wide | Self::D1Wide | Self::E1 => 1,
+            Self::E2Wide | Self::D2Wide | Self::E2 => 2,
+            Self::E3Wide | Self::D3Wide | Self::E3 => 3,
+            Self::E4Wide | Self::E4WideFull | Self::D4Wide | Self::D4WideFull | Self::E4 => 4,
         }
     }
 
-    /// Whether this profile uses the zero-redundancy `Oct1.5` 120-head subset
+    /// Whether this profile uses the zero-redundancy `E-Twist` 120-head subset
     /// (`o ∈ {0, 1}` plus `(o = 2, twist = 0)` — packs cleanly into 7 head bits).
     #[inline]
-    pub const fn is_oct15(self) -> bool {
+    pub const fn is_120_head(self) -> bool {
         matches!(
             self,
-            Self::C0Oct15 | Self::C1gOct15 | Self::C2gOct15 | Self::C3gOct15 | Self::C4gOct15
+            Self::D0 | Self::E1 | Self::E2 | Self::E3 | Self::E4
         )
     }
 
@@ -173,17 +174,17 @@ impl Fspec3Profile {
         if !self.twist_free() && twist != 0 {
             return false;
         }
-        if self.is_oct15() {
+        if self.is_120_head() {
             octave <= 1 || (octave == 2 && twist == 0)
         } else {
             octave < 4
         }
     }
 
-    /// Whether twist `t ∈ {0, 1}` is free (`false` only for `C0-`).
+    /// Whether twist `t ∈ {0, 1}` is free (`false` only for `d0w-fixed`).
     #[inline]
     pub const fn twist_free(self) -> bool {
-        !matches!(self, Self::C0Minus)
+        !matches!(self, Self::D0WideFixed)
     }
 
     /// Whether adjacent chunks `(2m, 2m+1)` share the finest tail digit `d_0` (E8 glue).
@@ -191,45 +192,45 @@ impl Fspec3Profile {
     pub const fn is_glued(self) -> bool {
         matches!(
             self,
-            Self::C1g
-                | Self::C2g
-                | Self::C3g
-                | Self::C4gI8
-                | Self::C4g
-                | Self::C1gOct15
-                | Self::C2gOct15
-                | Self::C3gOct15
-                | Self::C4gOct15
+            Self::E1Wide
+                | Self::E2Wide
+                | Self::E3Wide
+                | Self::E4Wide
+                | Self::E4WideFull
+                | Self::E1
+                | Self::E2
+                | Self::E3
+                | Self::E4
         )
     }
 
     /// Whether the encoder caps decoded doubled integer weights to signed `int8` (`|w_i| <= 127`).
     #[inline]
     pub const fn cap_int8(self) -> bool {
-        matches!(self, Self::C4gI8 | Self::C4I8)
+        matches!(self, Self::E4Wide | Self::D4Wide)
     }
 
     /// Whether every valid symbol in this profile is guaranteed to fit in signed `i8` (`|w_i| <= 127`).
     #[inline]
     pub const fn fits_int8(self) -> bool {
-        !matches!(self, Self::C4 | Self::C4g)
+        !matches!(self, Self::D4WideFull | Self::E4WideFull)
     }
 
     /// Exact maximum `|w_i|` across all encodable doubled integer vectors in this profile.
     #[inline]
     pub const fn max_abs_w(self) -> i32 {
         match self {
-            Self::C0Minus | Self::C0 => 16,
-            Self::C1g | Self::C1 => 48,
-            Self::C2g | Self::C2 => 64,
-            Self::C3g | Self::C3 => 112,
-            Self::C4gI8 | Self::C4I8 => 120,
-            Self::C4g | Self::C4 => 160,
-            Self::C0Oct15 => 8,
-            Self::C1gOct15 => 16,
-            Self::C2gOct15 => 28,
-            Self::C3gOct15 => 36,
-            Self::C4gOct15 => 60,
+            Self::D0WideFixed | Self::D0Wide => 16,
+            Self::E1Wide | Self::D1Wide => 48,
+            Self::E2Wide | Self::D2Wide => 64,
+            Self::E3Wide | Self::D3Wide => 112,
+            Self::E4Wide | Self::D4Wide => 120,
+            Self::E4WideFull | Self::D4WideFull => 160,
+            Self::D0 => 8,
+            Self::E1 => 16,
+            Self::E2 => 28,
+            Self::E3 => 36,
+            Self::E4 => 60,
         }
     }
 
@@ -246,7 +247,7 @@ impl Fspec3Profile {
     /// Per-chunk code count (free symbols only for glued classes; glue digit accounted in bpw).
     #[inline]
     pub const fn free_code_count(self) -> usize {
-        let heads = if self.is_oct15() {
+        let heads = if self.is_120_head() {
             120usize
         } else if self.twist_free() {
             192usize
@@ -281,9 +282,9 @@ impl Fspec3Profile {
         if !self.is_glued() {
             return None;
         }
-        // Oct2 (192h): free_bits = 8 + 2*(T-1) => pair = 18 + 4*(T-1) (2.25..3.75 bpw)
-        // Oct1.5 (120h): free_bits = 7 + 2*(T-1) => pair = 16 + 4*(T-1) (2.00..3.50 bpw)
-        let base = if self.is_oct15() { 16u32 } else { 18u32 };
+        // wide (192h): free_bits = 8 + 2*(T-1) => pair = 18 + 4*(T-1) (2.25..3.75 bpw)
+        // E-Twist (120h): free_bits = 7 + 2*(T-1) => pair = 16 + 4*(T-1) (2.00..3.50 bpw)
+        let base = if self.is_120_head() { 16u32 } else { 18u32 };
         Some(base + 4 * (self.tail_len() as u32 - 1))
     }
 }
@@ -383,7 +384,7 @@ fn qmul_f64(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
 /// ties toward `d_0 == 0` at the lowest octave — yielding `+0.6` to `+2.7 dB` better `drop = 1`
 /// elastic truncation SQNR at zero `drop = 0` cost.
 ///
-/// For `cap_int8` profiles (`C4I8`, `C4gI8`), symbols with `max(|w_i|) > 127` are excluded.
+/// For `cap_int8` profiles (`d4w`, `e4w`), symbols with `max(|w_i|) > 127` are excluded.
 pub fn enumerate_profile(profile: Fspec3Profile) -> Vec<Symbol> {
     let tail_len = profile.tail_len();
     let twists: u8 = if profile.twist_free() { 2 } else { 1 };
@@ -438,7 +439,7 @@ pub fn verify_e8_glue_row(row: &[Symbol]) -> bool {
     true
 }
 
-/// Pack an E8-glued chunk pair `(a, b)` for a glued profile (`C1g`..`C4g`, `C4gI8`) into a single
+/// Pack an E8-glued chunk pair `(a, b)` for a glued profile (`e1w`..`e4w-full`, `e4w`) into a single
 /// `u32` using exactly `profile.glued_pair_bits()` bits:
 /// - `bits [1:0]`: shared glue digit `d_0` (or the live chunk's `d_0` if the other is `ZERO`)
 /// - `bits [2 + free_bits - 1 : 2]`: chunk `a` free code (`0` = ZERO, else `1 + free_id`)
@@ -464,7 +465,7 @@ pub fn pack_e8_glue_pair(profile: Fspec3Profile, a: Symbol, b: Symbol) -> Option
         0
     };
     let free_t = (big_t - 1) as u32;
-    let free_bits = 8 + 2 * free_t; // 8, 10, 12, 14 for C1g..C4g
+    let free_bits = 8 + 2 * free_t; // 8, 10, 12, 14 for e1w..e4w-full
     let encode_free = |s: Symbol| -> u32 {
         if s.is_zero {
             return 0;
@@ -542,11 +543,11 @@ mod tests {
             }
         }
         // Check exact fixed bpw rungs on the glued ladder: 2.00, 2.25, 2.75, 3.25, 3.75
-        assert!((Fspec3Profile::C0.fixed_bpw() - 2.00).abs() < 1e-12);
-        assert!((Fspec3Profile::C1g.fixed_bpw() - 2.25).abs() < 1e-12);
-        assert!((Fspec3Profile::C2g.fixed_bpw() - 2.75).abs() < 1e-12);
-        assert!((Fspec3Profile::C3g.fixed_bpw() - 3.25).abs() < 1e-12);
-        assert!((Fspec3Profile::C4gI8.fixed_bpw() - 3.75).abs() < 1e-12);
+        assert!((Fspec3Profile::D0Wide.fixed_bpw() - 2.00).abs() < 1e-12);
+        assert!((Fspec3Profile::E1Wide.fixed_bpw() - 2.25).abs() < 1e-12);
+        assert!((Fspec3Profile::E2Wide.fixed_bpw() - 2.75).abs() < 1e-12);
+        assert!((Fspec3Profile::E3Wide.fixed_bpw() - 3.25).abs() < 1e-12);
+        assert!((Fspec3Profile::E4Wide.fixed_bpw() - 3.75).abs() < 1e-12);
     }
 
     #[test]
@@ -587,13 +588,28 @@ mod tests {
     }
 
     #[test]
+    fn test_old_profile_names_are_accepted() {
+        for (old, new) in [
+            ("Td-C0-O15", "Td-d0"), ("Td-C1g-O15", "Td-e1"), ("Td-C2g-O15", "Td-e2"), ("Td-C3g-O15", "Td-e3"),
+            ("Td-C4g-O15", "Td-e4"), ("Td-C0-", "Td-d0w-fixed"), ("Td-C0", "Td-d0w"), ("Td-C1g", "Td-e1w"),
+            ("Td-C1", "Td-d1w"), ("Td-C2g", "Td-e2w"), ("Td-C2", "Td-d2w"), ("Td-C3g", "Td-e3w"), ("Td-C3", "Td-d3w"),
+            ("Td-C4g-I8", "Td-e4w"), ("Td-C4g", "Td-e4w-full"), ("Td-C4-I8", "Td-d4w"), ("Td-C4", "Td-d4w-full"),
+        ] {
+            let p = Fspec3Profile::from_name(old).unwrap();
+            assert_eq!(p.name(), new);
+            assert_eq!(Fspec3Profile::from_name(new), Some(p));
+            assert_eq!(Fspec3Profile::from_name(&new.to_uppercase()), Some(p));
+        }
+    }
+
+    #[test]
     fn verify_e8_glue_pair_pack_unpack_roundtrip() {
         for p in [
-            Fspec3Profile::C1g,
-            Fspec3Profile::C2g,
-            Fspec3Profile::C3g,
-            Fspec3Profile::C4gI8,
-            Fspec3Profile::C4g,
+            Fspec3Profile::E1Wide,
+            Fspec3Profile::E2Wide,
+            Fspec3Profile::E3Wide,
+            Fspec3Profile::E4Wide,
+            Fspec3Profile::E4WideFull,
         ] {
             let bits = p.glued_pair_bits().unwrap();
             let syms = enumerate_profile(p);

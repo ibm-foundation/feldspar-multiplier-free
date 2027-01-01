@@ -796,10 +796,10 @@ uint32_t ggml_td_get_activation_qmax(void) {
 #endif
 
 // ============================================================================
-// Oct1.5 (E8-glued pairs): Td-C2g-O15 & Td-C3g-O15
+// E-Twist (E8-glued pairs): Td-e2 & Td-e3
 // ============================================================================
 
-static inline void td_oct15_pack(const uint32_t p[32], uint8_t * qs, int t) {
+static inline void td_etwist_pack(const uint32_t p[32], uint8_t * qs, int t) {
     if (t == 2) {
         memset(qs, 0, 80);
         for (int m = 0; m < 32; ++m) {
@@ -824,33 +824,33 @@ typedef struct {
     double  * norm;
     double  * vec;  // 4 per entry
     uint32_t* code; // h | (tail digits above d0) << 8
-} td_oct15_table;
+} td_etwist_table;
 
-typedef struct { double norm; int ord; double v[4]; uint32_t code; } td_oct15_entry;
+typedef struct { double norm; int ord; double v[4]; uint32_t code; } td_etwist_entry;
 
-static td_oct15_table * td_oct15_tables[2]; // [t - 2][d0]
+static td_etwist_table * td_etwist_tables[2]; // [t - 2][d0]
 
-static int td_oct15_cmp(const void * a, const void * b) {
-    const td_oct15_entry * x = (const td_oct15_entry *) a;
-    const td_oct15_entry * y = (const td_oct15_entry *) b;
+static int td_etwist_cmp(const void * a, const void * b) {
+    const td_etwist_entry * x = (const td_etwist_entry *) a;
+    const td_etwist_entry * y = (const td_etwist_entry *) b;
     if (x->norm != y->norm) return x->norm < y->norm ? -1 : 1;
     return x->ord < y->ord ? -1 : 1;
 }
 
-static const td_oct15_table * td_oct15_get_tables(int t) {
+static const td_etwist_table * td_etwist_get_tables(int t) {
     ggml_critical_section_start();
-    if (td_oct15_tables[t - 2] == NULL) {
-        td_oct15_table * tabs = (td_oct15_table *) calloc(4, sizeof(td_oct15_table));
+    if (td_etwist_tables[t - 2] == NULL) {
+        td_etwist_table * tabs = (td_etwist_table *) calloc(4, sizeof(td_etwist_table));
         const int n_hi  = t == 2 ? 4 : 16;
         const int n_max = 120 * n_hi;
-        td_oct15_entry * e = (td_oct15_entry *) malloc(n_max * sizeof(td_oct15_entry));
+        td_etwist_entry * e = (td_etwist_entry *) malloc(n_max * sizeof(td_etwist_entry));
         uint32_t     * key = (uint32_t *)       malloc(n_max * sizeof(uint32_t));
         GGML_ASSERT(tabs && e && key);
         for (uint32_t d0 = 0; d0 < 4; ++d0) {
             int n = 0;
             for (uint32_t h = 0; h < 120; ++h) {
                 for (uint32_t hi = 0; hi < (uint32_t) n_hi; ++hi) {
-                    const uint32_t w = td_oct15_decode(h | (d0 << 14) | (hi << 16), 0, t);
+                    const uint32_t w = td_etwist_decode(h | (d0 << 14) | (hi << 16), 0, t);
                     bool seen = false;
                     for (int i = 0; i < n && !seen; ++i) seen = key[i] == w; // the first code for a vector wins
                     if (seen) continue;
@@ -866,8 +866,8 @@ static const td_oct15_table * td_oct15_get_tables(int t) {
                     n++;
                 }
             }
-            qsort(e, n, sizeof(e[0]), td_oct15_cmp);
-            td_oct15_table * tab = &tabs[d0];
+            qsort(e, n, sizeof(e[0]), td_etwist_cmp);
+            td_etwist_table * tab = &tabs[d0];
             tab->n    = n;
             tab->norm = (double *)   malloc(n * sizeof(double));
             tab->vec  = (double *)   malloc(n * 4 * sizeof(double));
@@ -881,19 +881,19 @@ static const td_oct15_table * td_oct15_get_tables(int t) {
         }
         free(e);
         free(key);
-        td_oct15_tables[t - 2] = tabs;
+        td_etwist_tables[t - 2] = tabs;
     }
-    const td_oct15_table * res = td_oct15_tables[t - 2];
+    const td_etwist_table * res = td_etwist_tables[t - 2];
     ggml_critical_section_end();
     return res;
 }
 
-static inline double td_oct15_dist(const double t[4], const double * v) {
+static inline double td_etwist_dist(const double t[4], const double * v) {
     const double d0 = t[0] - v[0], d1 = t[1] - v[1], d2 = t[2] - v[2], d3 = t[3] - v[3];
     return d0*d0 + d1*d1 + d2*d2 + d3*d3;
 }
 
-static int td_oct15_nearest(const td_oct15_table * tab, const double t[4], double * cost) {
+static int td_etwist_nearest(const td_etwist_table * tab, const double t[4], double * cost) {
     const double tn = sqrt(t[0]*t[0] + t[1]*t[1] + t[2]*t[2] + t[3]*t[3]);
     const int n = tab->n;
     int lo = 0, hi = n;
@@ -902,18 +902,18 @@ static int td_oct15_nearest(const td_oct15_table * tab, const double t[4], doubl
         if (tab->norm[m] < tn) lo = m + 1; else hi = m;
     }
     int    best = lo < n ? lo : n - 1;
-    double bc   = td_oct15_dist(t, tab->vec + 4*best);
+    double bc   = td_etwist_dist(t, tab->vec + 4*best);
     for (int r = lo; r < n; ++r) {
         const double d = tab->norm[r] - tn;
         if (d*d > bc) break;
-        const double c = td_oct15_dist(t, tab->vec + 4*r);
+        const double c = td_etwist_dist(t, tab->vec + 4*r);
         if (c < bc) { bc = c; best = r; }
     }
     for (int l = lo; l > 0; ) {
         l--;
         const double d = tn - tab->norm[l];
         if (d*d > bc) break;
-        const double c = td_oct15_dist(t, tab->vec + 4*l);
+        const double c = td_etwist_dist(t, tab->vec + 4*l);
         if (c < bc) { bc = c; best = l; }
     }
     *cost = bc;
@@ -921,7 +921,7 @@ static int td_oct15_nearest(const td_oct15_table * tab, const double t[4], doubl
 }
 
 // Nearest glued pair: both chunks share d0, or one or both are zero
-static uint32_t td_oct15_quantize_pair(const td_oct15_table * tabs, const double t[8], double q[8], double * cost) {
+static uint32_t td_etwist_quantize_pair(const td_etwist_table * tabs, const double t[8], double q[8], double * cost) {
     const uint32_t zero = 120u;
     double za = 0.0, zb = 0.0;
     for (int i = 0; i < 4; ++i) { za += t[i]*t[i]; zb += t[4 + i]*t[4 + i]; }
@@ -932,8 +932,8 @@ static uint32_t td_oct15_quantize_pair(const td_oct15_table * tabs, const double
     int ga_any = -1, gb_any = -1, ia_any = 0, ib_any = 0;
     for (int g = 0; g < 4; ++g) {
         double ca, cb;
-        const int a = td_oct15_nearest(&tabs[g], t,     &ca);
-        const int b = td_oct15_nearest(&tabs[g], t + 4, &cb);
+        const int a = td_etwist_nearest(&tabs[g], t,     &ca);
+        const int b = td_etwist_nearest(&tabs[g], t + 4, &cb);
         if (ca < ca_any) { ca_any = ca; ga_any = g; ia_any = a; }
         if (cb < cb_any) { cb_any = cb; gb_any = g; ib_any = b; }
         if (ca + cb < best) { best = ca + cb; ga = gb = g; ia = a; ib = b; }
@@ -949,12 +949,12 @@ static uint32_t td_oct15_quantize_pair(const td_oct15_table * tabs, const double
     }
     *cost = best;
     const uint32_t d0 = ga >= 0 ? (uint32_t) ga : gb >= 0 ? (uint32_t) gb : 0u;
-    // tail digits above d0: 2 bits per chunk in C2g, 4 in C3g; the caller places them
+    // tail digits above d0: 2 bits per chunk in e2, 4 in e3; the caller places them
     return (a & 0x7Fu) | ((b & 0x7Fu) << 7) | (d0 << 14) | ((a >> 8) << 16) | ((b >> 8) << 20);
 }
 
-static void td_quantize_block_oct15(const float * GGML_RESTRICT x, int t, ggml_half d_out[2], uint8_t * qs) {
-    const td_oct15_table * tabs = td_oct15_get_tables(t);
+static void td_quantize_block_etwist(const float * GGML_RESTRICT x, int t, ggml_half d_out[2], uint8_t * qs) {
+    const td_etwist_table * tabs = td_etwist_get_tables(t);
     double xr[QK_TD];
     for (int s = 0; s < 4; ++s) {
         td_rht64_forward_f64(x + s*64, xr + s*64);
@@ -979,7 +979,7 @@ static void td_quantize_block_oct15(const float * GGML_RESTRICT x, int t, ggml_h
                 double total = 0.0;
                 for (int m = 0; m < 16; ++m) {
                     for (int i = 0; i < 8; ++i) v[i] = xg[8*m + i] * inv_s;
-                    td_oct15_quantize_pair(tabs, v, q, &cost);
+                    td_etwist_quantize_pair(tabs, v, q, &cost);
                     total += cost * s2;
                 }
                 if (total < best) { best = total; best_e = e0 + de; }
@@ -990,7 +990,7 @@ static void td_quantize_block_oct15(const float * GGML_RESTRICT x, int t, ggml_h
                 double num = 0.0, den = 0.0;
                 for (int m = 0; m < 16; ++m) {
                     for (int i = 0; i < 8; ++i) v[i] = xg[8*m + i] * inv_s;
-                    td_oct15_quantize_pair(tabs, v, q, &cost);
+                    td_etwist_quantize_pair(tabs, v, q, &cost);
                     for (int i = 0; i < 4; ++i) {
                         num += xg[8*m + i] * q[i];
                         den += q[i] * q[i];
@@ -1006,21 +1006,21 @@ static void td_quantize_block_oct15(const float * GGML_RESTRICT x, int t, ggml_h
         const double inv_s = scale > 0.0 ? 1.0 / scale : 0.0;
         for (int m = 0; m < 16; ++m) {
             for (int i = 0; i < 8; ++i) v[i] = xg[8*m + i] * inv_s;
-            const uint32_t c = td_oct15_quantize_pair(tabs, v, q, &cost);
+            const uint32_t c = td_etwist_quantize_pair(tabs, v, q, &cost);
             p[grp*16 + m] = t == 2 ? ((c & 0x3FFFFu) | (((c >> 20) & 3u) << 18)) : c;
         }
     }
-    td_oct15_pack(p, qs, t);
+    td_etwist_pack(p, qs, t);
 }
 
-static void td_dequantize_block_oct15(const ggml_half d_in[2], const uint8_t * qs, int t, float * GGML_RESTRICT y) {
+static void td_dequantize_block_etwist(const ggml_half d_in[2], const uint8_t * qs, int t, float * GGML_RESTRICT y) {
     uint32_t p[32];
-    td_oct15_unpack(qs, p, t);
+    td_etwist_unpack(qs, p, t);
     for (int s = 0; s < 4; ++s) {
         const float d = GGML_FP16_TO_FP32(d_in[s >> 1]);
         float buf[64];
         for (int lc = 0; lc < 16; ++lc) {
-            const uint32_t w = td_oct15_decode(p[8*s + lc/2], lc & 1, t);
+            const uint32_t w = td_etwist_decode(p[8*s + lc/2], lc & 1, t);
             for (int i = 0; i < 4; ++i) buf[4*lc + i] = d * (float) (int8_t) (w >> (8*i));
         }
         td_rht64_inverse_f32(buf);
@@ -1028,29 +1028,29 @@ static void td_dequantize_block_oct15(const ggml_half d_in[2], const uint8_t * q
     }
 }
 
-#define DEFINE_TD_OCT15_FNS(name, block_t, T)                                                   \
+#define DEFINE_TD_ETWIST_FNS(name, block_t, T)                                                   \
 void quantize_row_##name##_ref(const float * GGML_RESTRICT x, block_t * GGML_RESTRICT y, int64_t k) { \
     GGML_ASSERT(k % QK_TD == 0);                                                                \
     for (int64_t i = 0; i < k / QK_TD; ++i) {                                                   \
-        td_quantize_block_oct15(x + i*QK_TD, (T), y[i].d, y[i].qs);                             \
+        td_quantize_block_etwist(x + i*QK_TD, (T), y[i].d, y[i].qs);                             \
     }                                                                                           \
 }                                                                                               \
 void dequantize_row_##name(const block_t * GGML_RESTRICT x, float * GGML_RESTRICT y, int64_t k) { \
     GGML_ASSERT(k % QK_TD == 0);                                                                \
     for (int64_t i = 0; i < k / QK_TD; ++i) {                                                   \
-        td_dequantize_block_oct15(x[i].d, x[i].qs, (T), y + i*QK_TD);                           \
+        td_dequantize_block_etwist(x[i].d, x[i].qs, (T), y + i*QK_TD);                           \
     }                                                                                           \
 }                                                                                               \
 size_t quantize_##name(const float * GGML_RESTRICT src, void * GGML_RESTRICT dst,               \
         int64_t nrows, int64_t n_per_row, const float * imatrix) {                              \
     GGML_ASSERT(n_per_row % QK_TD == 0);                                                        \
-    (void) imatrix; /* the Oct1.5 scale search is unweighted, in both engines */                \
+    (void) imatrix; /* the E-Twist scale search is unweighted, in both engines */                \
     quantize_row_##name##_ref(src, (block_t *) dst, nrows * n_per_row);                         \
     return (size_t) nrows * (size_t) (n_per_row / QK_TD) * sizeof(block_t);                     \
 }
 
-DEFINE_TD_OCT15_FNS(td_c2g_o15, block_td_c2g_o15, 2)
-DEFINE_TD_OCT15_FNS(td_c3g_o15, block_td_c3g_o15, 3)
+DEFINE_TD_ETWIST_FNS(td_e2, block_td_e2, 2)
+DEFINE_TD_ETWIST_FNS(td_e3, block_td_e3, 3)
 
 // Companion rotated INT8 activation block (Q8_RHT64)
 void quantize_row_q8_rht64_ref(const float * GGML_RESTRICT x, block_q8_rht64 * GGML_RESTRICT y, int64_t k) {

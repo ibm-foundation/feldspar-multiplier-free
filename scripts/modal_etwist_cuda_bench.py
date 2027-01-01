@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-NVIDIA H100 CUDA Parity & Full-Model Speed Benchmark for Bit-Packed Oct1.5 (`Td-C2g-O15`, `Td-C3g-O15`)
+NVIDIA H100 CUDA Parity & Full-Model Speed Benchmark for Bit-Packed E-Twist (`Td-e2`, `Td-e3`)
 vs `F600`, `H2-Twist`, `H3-Twist`, and `H4-Twist`.
 
 Compiles `twindragon-runtime` with `cuda/twindragon_cuda_rt.cu` on NVIDIA H100 (`sm_90`),
@@ -11,7 +11,7 @@ verifies 100% CPU-vs-CUDA parity (Dense, MoE, MMA prefill, and 0-bit-mismatch `d
 and benchmarks full-model Dense (`Qwen3-1.7B` 28L) and MoE (`Qwen3-30B-A3B` 48L est) tok/s!
 
 Usage:
-  uvx modal run scripts/modal_oct15_cuda_bench.py
+  uvx modal run scripts/modal_etwist_cuda_bench.py
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import modal
 
-APP_NAME = "twindragon-oct15-cuda-bench"
+APP_NAME = "twindragon-etwist-cuda-bench"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 cuda_image = (
@@ -49,14 +49,14 @@ app = modal.App(APP_NAME, image=cuda_image)
 
 
 @app.function(gpu="H100", memory=32 * 1024, timeout=1800)
-def run_h100_oct15_cuda_bench() -> dict:
+def run_h100_etwist_cuda_bench() -> dict:
     smi = subprocess.run(
         ["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
         capture_output=True,
         text=True,
         check=True,
     ).stdout.strip()
-    print(f"[H100 Oct1.5 CUDA Bench] GPU: {smi}", flush=True)
+    print(f"[H100 E-Twist CUDA Bench] GPU: {smi}", flush=True)
 
     env = os.environ.copy()
     env["TWINDRAGON_CUDA_ARCH"] = "sm_90"
@@ -65,7 +65,7 @@ def run_h100_oct15_cuda_bench() -> dict:
     p_cpu = subprocess.run(
         [
             "cargo", "test", "--release", "-p", "twindragon-kernels", "--lib",
-            "test_oct15_c2g_c3g_cpu_parity", "--", "--nocapture",
+            "test_etwist_e2_e3_cpu_parity", "--", "--nocapture",
         ],
         cwd="/workspace/twindragon",
         env=env,
@@ -82,7 +82,7 @@ def run_h100_oct15_cuda_bench() -> dict:
     p_cpub = subprocess.run(
         [
             "cargo", "test", "--release", "-p", "twindragon-kernels", "--lib",
-            "bench_oct15_cpu_ab_4096", "--", "--ignored", "--nocapture",
+            "bench_etwist_cpu_ab_4096", "--", "--ignored", "--nocapture",
         ],
         cwd="/workspace/twindragon",
         env=env,
@@ -97,7 +97,7 @@ def run_h100_oct15_cuda_bench() -> dict:
     p_parity = subprocess.run(
         [
             "cargo", "test", "--release", "-p", "twindragon-runtime", "--lib",
-            "verify_oct15", "--", "--nocapture",
+            "verify_etwist", "--", "--nocapture",
         ],
         cwd="/workspace/twindragon",
         env=env,
@@ -115,7 +115,7 @@ def run_h100_oct15_cuda_bench() -> dict:
     p_bench = subprocess.run(
         [
             "cargo", "test", "--release", "-p", "twindragon-runtime", "--lib",
-            "bench_oct15_c2g_c3g_vs_htwist_local_mac", "--", "--ignored", "--nocapture",
+            "bench_etwist_e2_e3_vs_htwist_local_mac", "--", "--ignored", "--nocapture",
         ],
         cwd="/workspace/twindragon",
         env=env,
@@ -131,5 +131,5 @@ def run_h100_oct15_cuda_bench() -> dict:
 
 @app.local_entrypoint()
 def main():
-    res = run_h100_oct15_cuda_bench.remote()
+    res = run_h100_etwist_cuda_bench.remote()
     print("\nFINAL RESULT:", res, flush=True)

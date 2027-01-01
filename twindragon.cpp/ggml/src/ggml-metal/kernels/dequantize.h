@@ -1002,36 +1002,36 @@ void dequantize_td_f600(device const block_td_f600 * xb, short il, thread type4x
     reg = (type4x4) reg_f;
 }
 
-// Oct1.5: decodes 4-weight chunk c (0..63) of a block to packed int8x4
-static inline uint32_t td_oct15_add_i8x4(uint32_t a, uint32_t b) {
+// E-Twist: decodes 4-weight chunk c (0..63) of a block to packed int8x4
+static inline uint32_t td_etwist_add_i8x4(uint32_t a, uint32_t b) {
     return ((a & 0x7F7F7F7Fu) + (b & 0x7F7F7F7Fu)) ^ ((a ^ b) & 0x80808080u);
 }
 
-static inline uint32_t td_c2g_o15_chunk(device const uint8_t * qs, const int c) {
+static inline uint32_t td_e2_chunk(device const uint8_t * qs, const int c) {
     const int bit = 20 * (c >> 1);
     const int o   = bit >> 3;
     const uint32_t p = ((uint32_t) qs[o] | ((uint32_t) qs[o + 1] << 8) | ((uint32_t) qs[o + 2] << 16)) >> (bit & 7);
     const uint32_t h = (p >> (7 * (c & 1))) & 0x7Fu;
     const uint32_t t = ((p >> 14) & 3u) | (((p >> (16 + 2 * (c & 1))) & 3u) << 2);
-    return td_oct15_add_i8x4(td_oct15_head_t2_lut[h], td_oct15_tail_t2_lut[(((h * 171u) >> 12) << 4) | t]);
+    return td_etwist_add_i8x4(td_etwist_head_t2_lut[h], td_etwist_tail_t2_lut[(((h * 171u) >> 12) << 4) | t]);
 }
 
-static inline uint32_t td_c3g_o15_chunk(device const uint8_t * qs, const int c) {
+static inline uint32_t td_e3_chunk(device const uint8_t * qs, const int c) {
     const int o = 3 * (c >> 1);
     const uint32_t p = (uint32_t) qs[o] | ((uint32_t) qs[o + 1] << 8) | ((uint32_t) qs[o + 2] << 16);
     const uint32_t h = (p >> (7 * (c & 1))) & 0x7Fu;
     const uint32_t t = ((p >> 14) & 3u) | (((p >> (16 + 4 * (c & 1))) & 15u) << 2);
-    return td_oct15_add_i8x4(td_oct15_head_t3_lut[h], td_oct15_tail_t3_lut[(((h * 171u) >> 12) << 6) | t]);
+    return td_etwist_add_i8x4(td_etwist_head_t3_lut[h], td_etwist_tail_t3_lut[(((h * 171u) >> 12) << 6) | t]);
 }
 
 template <typename type4x4>
-void dequantize_td_c2g_o15(device const block_td_c2g_o15 * xb, short il, thread type4x4 & reg) {
+void dequantize_td_e2(device const block_td_e2 * xb, short il, thread type4x4 & reg) {
     const short sub = il >> 2;
     const short slice = (il & 3) * 16;
     const float d = (float) xb->d[sub >> 1];
     float buf[64];
     for (short lc = 0; lc < 16; ++lc) {
-        const char4 w = as_type<char4>(td_c2g_o15_chunk(xb->qs, sub*16 + lc));
+        const char4 w = as_type<char4>(td_e2_chunk(xb->qs, sub*16 + lc));
         buf[lc*4 + 0] = d * (float) w[0];
         buf[lc*4 + 1] = d * (float) w[1];
         buf[lc*4 + 2] = d * (float) w[2];
@@ -1047,13 +1047,13 @@ void dequantize_td_c2g_o15(device const block_td_c2g_o15 * xb, short il, thread 
 }
 
 template <typename type4x4>
-void dequantize_td_c3g_o15(device const block_td_c3g_o15 * xb, short il, thread type4x4 & reg) {
+void dequantize_td_e3(device const block_td_e3 * xb, short il, thread type4x4 & reg) {
     const short sub = il >> 2;
     const short slice = (il & 3) * 16;
     const float d = (float) xb->d[sub >> 1];
     float buf[64];
     for (short lc = 0; lc < 16; ++lc) {
-        const char4 w = as_type<char4>(td_c3g_o15_chunk(xb->qs, sub*16 + lc));
+        const char4 w = as_type<char4>(td_e3_chunk(xb->qs, sub*16 + lc));
         buf[lc*4 + 0] = d * (float) w[0];
         buf[lc*4 + 1] = d * (float) w[1];
         buf[lc*4 + 2] = d * (float) w[2];
@@ -1155,22 +1155,22 @@ void dequantize_td_f600_rot(device const block_td_f600 * xb, short il, thread ty
 }
 
 template <typename type4x4>
-void dequantize_td_c2g_o15_rot(device const block_td_c2g_o15 * xb, short il, thread type4x4 & reg) {
+void dequantize_td_e2_rot(device const block_td_e2 * xb, short il, thread type4x4 & reg) {
     const float d = (float) xb->d[il >> 3];
     float4x4 reg_f;
     FOR_UNROLL (short q = 0; q < 4; ++q) {
-        const char4 w = as_type<char4>(td_c2g_o15_chunk(xb->qs, 4*il + q));
+        const char4 w = as_type<char4>(td_e2_chunk(xb->qs, 4*il + q));
         reg_f[q] = float4(w) * d;
     }
     reg = (type4x4) reg_f;
 }
 
 template <typename type4x4>
-void dequantize_td_c3g_o15_rot(device const block_td_c3g_o15 * xb, short il, thread type4x4 & reg) {
+void dequantize_td_e3_rot(device const block_td_e3 * xb, short il, thread type4x4 & reg) {
     const float d = (float) xb->d[il >> 3];
     float4x4 reg_f;
     FOR_UNROLL (short q = 0; q < 4; ++q) {
-        const char4 w = as_type<char4>(td_c3g_o15_chunk(xb->qs, 4*il + q));
+        const char4 w = as_type<char4>(td_e3_chunk(xb->qs, 4*il + q));
         reg_f[q] = float4(w) * d;
     }
     reg = (type4x4) reg_f;

@@ -974,21 +974,21 @@ static const struct ggml_type_traits type_traits[GGML_TYPE_COUNT] = {
         .to_float                 = (ggml_to_float_t) dequantize_row_td_f600,
         .from_float_ref           = (ggml_from_float_t) quantize_row_td_f600_ref,
     },
-    [GGML_TYPE_TD_C2G_O15] = {
-        .type_name                = "td_c2g_o15",
+    [GGML_TYPE_TD_E2] = {
+        .type_name                = "td_e2",
         .blck_size                = QK_TD,
-        .type_size                = sizeof(block_td_c2g_o15),
+        .type_size                = sizeof(block_td_e2),
         .is_quantized             = true,
-        .to_float                 = (ggml_to_float_t) dequantize_row_td_c2g_o15,
-        .from_float_ref           = (ggml_from_float_t) quantize_row_td_c2g_o15_ref,
+        .to_float                 = (ggml_to_float_t) dequantize_row_td_e2,
+        .from_float_ref           = (ggml_from_float_t) quantize_row_td_e2_ref,
     },
-    [GGML_TYPE_TD_C3G_O15] = {
-        .type_name                = "td_c3g_o15",
+    [GGML_TYPE_TD_E3] = {
+        .type_name                = "td_e3",
         .blck_size                = QK_TD,
-        .type_size                = sizeof(block_td_c3g_o15),
+        .type_size                = sizeof(block_td_e3),
         .is_quantized             = true,
-        .to_float                 = (ggml_to_float_t) dequantize_row_td_c3g_o15,
-        .from_float_ref           = (ggml_from_float_t) quantize_row_td_c3g_o15_ref,
+        .to_float                 = (ggml_to_float_t) dequantize_row_td_e3,
+        .from_float_ref           = (ggml_from_float_t) quantize_row_td_e3_ref,
     },
     [GGML_TYPE_TD_H2] = {
         .type_name                = "td_h2",
@@ -1560,8 +1560,8 @@ enum ggml_type ggml_ftype_to_ggml_type(enum ggml_ftype ftype) {
         case GGML_FTYPE_MOSTLY_TD_H1:         wtype = GGML_TYPE_TD_H1;   break;
         case GGML_FTYPE_MOSTLY_TD_F24:        wtype = GGML_TYPE_TD_F24;  break;
         case GGML_FTYPE_MOSTLY_TD_F600:       wtype = GGML_TYPE_TD_F600; break;
-        case GGML_FTYPE_MOSTLY_TD_C2G_O15:       wtype = GGML_TYPE_TD_C2G_O15; break;
-        case GGML_FTYPE_MOSTLY_TD_C3G_O15:       wtype = GGML_TYPE_TD_C3G_O15; break;
+        case GGML_FTYPE_MOSTLY_TD_E2:       wtype = GGML_TYPE_TD_E2; break;
+        case GGML_FTYPE_MOSTLY_TD_E3:       wtype = GGML_TYPE_TD_E3; break;
         case GGML_FTYPE_MOSTLY_TD_H2:         wtype = GGML_TYPE_TD_H2;   break;
         case GGML_FTYPE_MOSTLY_TD_H3:         wtype = GGML_TYPE_TD_H3;   break;
         case GGML_FTYPE_MOSTLY_TD_H4:         wtype = GGML_TYPE_TD_H4;   break;
@@ -8491,8 +8491,8 @@ size_t ggml_quantize_chunk(
         case GGML_TYPE_TD_H1:   result = quantize_td_h1  (src + start, (char *) dst + start_row * row_size, nrows, n_per_row, imatrix); break;
         case GGML_TYPE_TD_F24:  result = quantize_td_f24 (src + start, (char *) dst + start_row * row_size, nrows, n_per_row, imatrix); break;
         case GGML_TYPE_TD_F600: result = quantize_td_f600(src + start, (char *) dst + start_row * row_size, nrows, n_per_row, imatrix); break;
-        case GGML_TYPE_TD_C2G_O15: result = quantize_td_c2g_o15(src + start, (char *) dst + start_row * row_size, nrows, n_per_row, imatrix); break;
-        case GGML_TYPE_TD_C3G_O15: result = quantize_td_c3g_o15(src + start, (char *) dst + start_row * row_size, nrows, n_per_row, imatrix); break;
+        case GGML_TYPE_TD_E2: result = quantize_td_e2(src + start, (char *) dst + start_row * row_size, nrows, n_per_row, imatrix); break;
+        case GGML_TYPE_TD_E3: result = quantize_td_e3(src + start, (char *) dst + start_row * row_size, nrows, n_per_row, imatrix); break;
         case GGML_TYPE_TD_H2:   result = quantize_td_h2  (src + start, (char *) dst + start_row * row_size, nrows, n_per_row, imatrix); break;
         case GGML_TYPE_TD_H3:   result = quantize_td_h3  (src + start, (char *) dst + start_row * row_size, nrows, n_per_row, imatrix); break;
         case GGML_TYPE_TD_H4:   result = quantize_td_h4  (src + start, (char *) dst + start_row * row_size, nrows, n_per_row, imatrix); break;

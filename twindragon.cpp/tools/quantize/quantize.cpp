@@ -60,8 +60,8 @@ static const std::vector<quant_option> QUANT_OPTIONS = {
     { "TD_MOE_H34",    LLAMA_FTYPE_MOSTLY_TD_MOE_H34,     " Twindragon experts H3 gate/up, H4 down; rest H5", },
     { "TD_MOE_H23",    LLAMA_FTYPE_MOSTLY_TD_MOE_H23,     " Twindragon experts H2 gate/up, H3 down; rest H5", },
     { "TD_MOE_F600",   LLAMA_FTYPE_MOSTLY_TD_MOE_F600,    " Twindragon experts Twindragon-600; rest H5", },
-    { "TD_C2G_O15",    LLAMA_FTYPE_MOSTLY_TD_C2G_O15,     " Twindragon 2.625 bpw Td-C2g-O15 (Oct1.5)", },
-    { "TD_C3G_O15",    LLAMA_FTYPE_MOSTLY_TD_C3G_O15,     " Twindragon 3.125 bpw Td-C3g-O15 (Oct1.5)", },
+    { "TD_E2",    LLAMA_FTYPE_MOSTLY_TD_E2,     " Twindragon 2.625 bpw Td-e2 (E-Twist)", },
+    { "TD_E3",    LLAMA_FTYPE_MOSTLY_TD_E3,     " Twindragon 3.125 bpw Td-e3 (E-Twist)", },
     { "TD_H45",        LLAMA_FTYPE_MOSTLY_TD_H45,         " Twindragon H4, with H5 on sensitive layers", },
     { "TD_H45P",       LLAMA_FTYPE_MOSTLY_TD_H45P,        " Twindragon H4, with H5 on all attn_v and ffn_down", },
     { "TD_H23",        LLAMA_FTYPE_MOSTLY_TD_H23,         " Twindragon H2, with H3 on sensitive layers", },
@@ -71,8 +71,8 @@ static const std::vector<quant_option> QUANT_OPTIONS = {
     { "TD_MOE_H12",    LLAMA_FTYPE_MOSTLY_TD_MOE_H12,     " Twindragon experts H1 gate/up, H2 down; rest H5", },
     { "TD_MOE_H1",     LLAMA_FTYPE_MOSTLY_TD_MOE_H1,      " Twindragon experts H1; rest H5", },
     { "TD_MOE_F24",    LLAMA_FTYPE_MOSTLY_TD_MOE_F24,     " Twindragon experts Twindragon-24; rest H5", },
-    { "TD_MOE_C2G_O15", LLAMA_FTYPE_MOSTLY_TD_MOE_C2G_O15, " Twindragon experts Td-C2g-O15; rest H5", },
-    { "TD_MOE_C3G_O15", LLAMA_FTYPE_MOSTLY_TD_MOE_C3G_O15, " Twindragon experts Td-C3g-O15; rest H5", },
+    { "TD_MOE_E2", LLAMA_FTYPE_MOSTLY_TD_MOE_E2, " Twindragon experts Td-e2; rest H5", },
+    { "TD_MOE_E3", LLAMA_FTYPE_MOSTLY_TD_MOE_E3, " Twindragon experts Td-e3; rest H5", },
     { "TD_MOE_H34_A4", LLAMA_FTYPE_MOSTLY_TD_MOE_H34_A4,  " Twindragon experts H3 gate/up, H4 down; rest H4", },
     { "TD_MOE_H23_A4", LLAMA_FTYPE_MOSTLY_TD_MOE_H23_A4,  " Twindragon experts H2 gate/up, H3 down; rest H4", },
     { "Q2_K",     LLAMA_FTYPE_MOSTLY_Q2_K,     " 2.96G, +3.5199 ppl @ Llama-3-8B",  },
@@ -129,7 +129,24 @@ static std::string td_normalize_name(std::string s) {
     return s;
 }
 
-static bool try_parse_ftype(const std::string & ftype_str_in, llama_ftype & ftype, std::string & ftype_str_out) {
+// Names used before the E-Twist rename (C2G_O15, C3G_O15) are still accepted.
+static std::string td_current_name(std::string name) {
+    for (const auto & it : { std::make_pair("c2g_o15", "e2"), std::make_pair("c3g_o15", "e3") }) {
+        for (size_t i = 0; i + strlen(it.first) <= name.size(); i++) {
+            size_t j = 0;
+            while (it.first[j] && (std::tolower((unsigned char) name[i + j]) == it.first[j] || (it.first[j] == '_' && name[i + j] == '-'))) {
+                j++;
+            }
+            if (!it.first[j]) {
+                return name.replace(i, j, it.second);
+            }
+        }
+    }
+    return name;
+}
+
+static bool try_parse_ftype(const std::string & ftype_str_orig, llama_ftype & ftype, std::string & ftype_str_out) {
+    const std::string ftype_str_in = td_current_name(ftype_str_orig);
     std::string ftype_str;
 
     for (auto ch : ftype_str_in) {
@@ -448,7 +465,9 @@ static int prepare_imatrix(const std::string & imatrix_file,
     return m_last_call;
 }
 
-static ggml_type parse_ggml_type(const char * arg) {
+static ggml_type parse_ggml_type(const char * arg_orig) {
+    const std::string arg_str = td_current_name(arg_orig);
+    const char * arg = arg_str.c_str();
     for (int i = 0; i < GGML_TYPE_COUNT; ++i) {
         auto type = (ggml_type)i;
         const auto * name = ggml_type_name(type);
