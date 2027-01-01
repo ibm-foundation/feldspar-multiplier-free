@@ -1,0 +1,103 @@
+% feldspar-exposition v0_1_0 — long-form, multi-chapter exposition
+% Build: latexmk/tectonic main.tex   (or `make exposition` at repo root)
+%
+% Relationship to the spec: the codec specification
+% (feldspar-multiplier-free/docs/feldspar-codec-spec-v2.md, v2.2) is
+% NORMATIVE for the format. This exposition explains: it complements the
+% spec and never overrides it. Where the two disagree, that is a defect to
+% fix, and the spec's own resolution rule applies.
+
+\documentclass[11pt,oneside]{report}
+
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+
+% ---- placeholder machinery (program convention: status-labeled results) ----
+\newcommand{\todoresult}[1]{\begingroup\color{red!70!black}\textbf{[PLACEHOLDER --- rerun before release]} #1\endgroup}
+\newcommand{\statusmeasured}{\textsc{measured}}
+\newcommand{\statusprojected}{\textsc{projected}}
+\newcommand{\statusnotrun}{\textsc{not-run}}
+\newcommand{\statusinflight}{\textsc{in-flight}}
+% spec cross-reference: \specref{7.4} -> [spec §7.4]
+\newcommand{\specref}[1]{[\href{https://github.com/}{spec~\S#1}]}
+% ----------------------------------------------------------------------------
+
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{proposition}{Proposition}[chapter]
+\newtheorem{definition}{Definition}[chapter]
+\newtheorem{remark}{Remark}[chapter]
+
+\newcommand{\Hq}{\mathcal{H}}
+\newcommand{\Vfour}{V_{48}}
+\newcommand{\Vtwentyfour}{V_{24}}
+\newcommand{\Dset}{\mathcal{D}}
+\newcommand{\conjq}[1]{\overline{#1}}
+\newcommand{\elt}{\mathrm{elt}}
+\newcommand{\lmul}{\mathrm{label\_mul}}
+\newcommand{\CONJ}{\mathrm{CONJ}}
+\newcommand{\ELT}{\mathrm{ELT}}
+
+\title{\textbf{Feldspar}\\[1ex]
+\Large Weights as Positional Codes over the Hurwitz Quaternions\\[1ex]
+\large A Long-Form Exposition\\[2ex]
+\normalsize Document: feldspar-exposition $\cdot$ v0.7.0 $\cdot$ August 12, 2026\\
+\normalsize Companion to the normative codec specification v3.3.1 and the
+program framing ``Weights as Positional Codes over the Hurwitz
+Quaternions'' (v0.1)}
+
+\author{David D. Cox \and Daniel Karl I. Weidele}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+This document is the long-form exposition of \emph{Feldspar}: a program
+in which a quantized weight tensor is a collection of digit strings in a
+contractive quaternionic radix --- each string at once a numeral (the
+weight's exact value), an address (a node in a branching-factor-4
+spatial hierarchy), and a sort key (a space-filling order over weight
+space) --- executed and trained exactly, bit-for-bit reproducibly, with
+no multiplier anywhere in the datapath. The string's head is the
+48-point quaternion codebook of the program's earlier formulation; its
+tail is pure positional precision; the sole arithmetic primitive is a
+two-add/two-subtract butterfly. This document complements, never
+replaces, the normative codec specification (v3.3.1) and the program
+framing memo: the spec defines the bits; this document explains why
+they are the way they are, develops the mathematics from first
+principles, and records what is measured, what is projected, and what
+remains open, with results carried from the program's repositories
+labeled by status and vintage.
+\end{abstract}
+
+\tableofcontents
+
+\input{chapters/ch1-motivation}
+\input{chapters/ch2-algebra}
+\input{chapters/ch3-numeral}
+\input{chapters/ch3-codec}
+\input{chapters/ch3b-gosper}
+\input{chapters/ch4-activations}
+\input{chapters/ch5-pipeline}
+\input{chapters/ch6-training}
+\input{chapters/ch7-engines}
+\input{chapters/ch8-silicon}
+\input{chapters/ch9-evidence}
+\input{chapters/ch10-outlook}
+
+\bibliographystyle{plainnat}
+\bibliography{../../bib/feldspar}
+
+\appendix
+\input{chapters/appendix-a-glossary}
+
+\end{document}

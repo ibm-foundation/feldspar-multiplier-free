@@ -1,0 +1,92 @@
+{
+  "qwen30b_zero_cal_gauge": [
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h34",
+      "mode": "zero-calib",
+      "body_bpw": 3.76,
+      "wt2_ppl_2048": 7.8397,
+      "wt2_ppl_4x512": 8.0259,
+      "lm_eval": {},
+      "quant_s": 829.0,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h34-zero-calib.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h34",
+      "mode": "zero-cal-gauge",
+      "body_bpw": 3.76,
+      "wt2_ppl_2048": 8.2288,
+      "wt2_ppl_4x512": 8.5287,
+      "lm_eval": {},
+      "quant_s": 1300.6,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h34-zero-cal-gauge.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h3",
+      "mode": "zero-calib",
+      "body_bpw": 3.44,
+      "wt2_ppl_2048": 8.0947,
+      "wt2_ppl_4x512": 8.3103,
+      "lm_eval": {},
+      "quant_s": 454.6,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h3-zero-calib.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h3",
+      "mode": "zero-cal-gauge",
+      "body_bpw": 3.44,
+      "wt2_ppl_2048": 8.4795,
+      "wt2_ppl_4x512": 9.5186,
+      "lm_eval": {},
+      "quant_s": 1149.2,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h3-zero-cal-gauge.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h23",
+      "mode": "zero-calib",
+      "body_bpw": 2.79,
+      "wt2_ppl_2048": 8.714,
+      "wt2_ppl_4x512": 9.1109,
+      "lm_eval": {},
+      "quant_s": 384.9,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h23-zero-calib.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h23",
+      "mode": "zero-cal-gauge",
+      "body_bpw": 2.79,
+      "wt2_ppl_2048": 10.613,
+      "wt2_ppl_4x512": 12.227,
+      "lm_eval": {},
+      "quant_s": 1232.1,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h23-zero-cal-gauge.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h2",
+      "mode": "zero-calib",
+      "body_bpw": 2.47,
+      "wt2_ppl_2048": 9.4921,
+      "wt2_ppl_4x512": 9.8541,
+      "lm_eval": {},
+      "quant_s": 263.3,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h2-zero-calib.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h2",
+      "mode": "zero-cal-gauge",
+      "body_bpw": 2.47,
+      "wt2_ppl_2048": 12.2571,
+      "wt2_ppl_4x512": 13.8633,
+      "lm_eval": {},
+      "quant_s": 973.4,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h2-zero-cal-gauge.fspr"
+    }
+  ]
+}

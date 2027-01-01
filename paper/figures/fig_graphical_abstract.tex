@@ -1,0 +1,270 @@
+% Figure 2 (Page 2 Standalone Graphical Abstract): 6-panel visual overview of Twindragon
+% Spacious 2-column x 3-row portrait layout: 6.8in (489pt) wide x 516pt (7.17in) tall.
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % Grid geometry: 2 cols x 3 rows
+  % Col 1: x = 0..236 (w=236pt), divider at x = 244.5, Col 2: x = 253..489 (w=236pt)
+  % Row 1 (a, b): y = 352..514 (h=162pt), divider at y = 344
+  % Row 2 (c, d): y = 178..338 (h=160pt), divider at y = 170
+  % Row 3 (e, f): y =   2..164 (h=162pt)
+  \draw[scrule,line width=0.6pt] (0,344) -- (489,344);
+  \draw[scrule,line width=0.6pt] (0,170) -- (489,170);
+  \draw[scrule,line width=0.6pt] (244.5,4) -- (244.5,514);
+
+  % =========================================================================
+  % PANEL A (Row 1 Left, x=0..236, y=352..514): 1. Uniform 4D coverage
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (0,506) {a};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (13,506) {Uniform 4D coverage ($D_4^*$ coset duality)};
+
+  % Interleaved odd/even lattice slice on left half of panel
+  \begin{scope}[shift={(70,434)}]
+    \draw[scgraphite,line width=0.5pt] (-52,0) -- (52,0);
+    \draw[scgraphite,line width=0.5pt] (0,-50) -- (0,50);
+    \draw[scgraphite,line width=0.55pt,dash pattern=on 2.5pt off 2pt] (-24,-24) rectangle (24,24);
+    \draw[scgraphite,line width=0.55pt] (48,0) -- (0,48) -- (-48,0) -- (0,-48) -- cycle;
+    % Highlighted Voronoi cell around (2,0)
+    \fill[scwashplum,fill opacity=0.25] (16,8) -- (24,0) -- (16,-8) -- (8,0) -- cycle;
+    \draw[scaccent,line width=0.75pt] (16,8) -- (24,0) -- (16,-8) -- (8,0) -- cycle;
+    % Odd coset Q_2 (blue squares)
+    \foreach \ax in {-3,-1,1,3} {
+      \foreach \ay in {-3,-1,1,3} {
+        \pgfmathsetmacro{\px}{\ax * 8}
+        \pgfmathsetmacro{\py}{\ay * 8}
+        \fill[sccomparand] (\px-1.9,\py-1.9) rectangle (\px+1.9,\py+1.9);
+        \draw[scink,line width=0.55pt] (\px-1.9,\py-1.9) rectangle (\px+1.9,\py+1.9);
+      }
+    }
+    % Twisted even coset beta Q_2 (plum dots)
+    \foreach \bx/\by in {0/2, 0/-2, 2/0, -2/0, 2/4, 2/-4, -2/4, -2/-4, 4/2, 4/-2, -4/2, -4/-2, 0/6, 0/-6, 6/0, -6/0} {
+      \pgfmathsetmacro{\px}{\bx * 8}
+      \pgfmathsetmacro{\py}{\by * 8}
+      \fill[scaccent] (\px,\py) circle (2.2pt);
+    }
+  \end{scope}
+
+  % Legend & key facts on right half of panel A
+  \fill[sccomparand] (138,472) rectangle (144,478);
+  \draw[scink,line width=0.55pt] (138,472) rectangle (144,478);
+  \node[anchor=west,font=\sffamily\fontsize{8.0}{9.6}\selectfont,text=scink,inner sep=0pt] at (149,475) {$t{=}0$: odd box $Q_K$};
+  \fill[scaccent] (141,457) circle (2.5pt);
+  \node[anchor=west,font=\sffamily\fontsize{8.0}{9.6}\selectfont,text=scaccent,inner sep=0pt] at (149,457) {$t{=}1$: twisted $\beta Q_K$};
+
+  \draw[scrule,line width=0.45pt] (138,444) -- (232,444);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.0}{9.6}\selectfont,text=scink,inner sep=0pt] at (138,431) {Zero-collision bijection};
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.4}\selectfont,text=scmuted,inner sep=0pt] at (138,417) {$2^{4K+1}$ 4D vectors ($512$--$2.1\text{M}$)};
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.4}\selectfont,text=scmuted,inner sep=0pt] at (138,403) {$O(1)$ Euclidean encoder};
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.4}\selectfont,text=scmuted,inner sep=0pt] at (138,389) {Kissing number $24$ ($D_4^*$)};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.2}\selectfont,text=scink,inner sep=0pt] at (2,360) {$w = \beta^t \sum 2^k h_k \in Q_K \cup \beta Q_K \subset 2\Hring$ \textcolor{scmuted}{(twisted tesseracts)}};
+
+  % =========================================================================
+  % PANEL B (Row 1 Right, x=253..489, y=352..514): 2. Bit-exact across hardware
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (253,506) {b};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,506) {Bit-exact across all hardware};
+
+  % Top mathematical contract box
+  \fill[scwashplum,fill opacity=0.18] (270,459) rectangle (472,491);
+  \draw[scaccent,line width=0.95pt] (270,459) rectangle (472,491);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.6}{10}\selectfont,text=scink] at (371,480.5) {$w \in [-62,+62]^4 \subset \text{\texttt{int8}}$ \quad ($K \in \{2,3,4,5\}$)};
+  \node[anchor=center,font=\sffamily\fontsize{8.0}{9.4}\selectfont,text=scmuted] at (371,467.5) {Exact inner product $\sum_c \langle w_c, x_c\rangle \in \text{\texttt{int64}}$};
+
+  % Fan-out to 5 hardware backends
+  \draw[scink,line width=0.7pt] (371,459) -- (371,449);
+  \draw[scink,line width=0.7pt] (277,449) -- (465,449);
+  \foreach \bx/\lbl in {277/AVX2, 324/AVX-512, 371/NEON, 418/CUDA, 465/Metal} {
+    \draw[scink,line width=0.65pt] (\bx,449) -- (\bx,440);
+    \fill[sccomparand,fill opacity=0.45] (\bx-21,421) rectangle (\bx+21,440);
+    \draw[scink,line width=0.65pt] (\bx-21,421) rectangle (\bx+21,440);
+    \node[anchor=center,font=\sffamily\bfseries\fontsize{7.6}{9.0}\selectfont,text=scink] at (\bx,430.5) {\lbl};
+    \draw[scgraphite,line width=0.55pt] (\bx,421) -- (\bx,412);
+  }
+  \draw[scgraphite,line width=0.55pt] (277,412) -- (465,412);
+  \draw[scaccent,line width=0.95pt] (371,412) -- (371,402);
+  \draw[scaccent,line width=0.95pt] (367.5,405.5) -- (371,402) -- (374.5,405.5);
+
+  % Bottom bit-identical output box
+  \fill[scwashslate,fill opacity=0.22] (282,380) rectangle (460,402);
+  \draw[sccatslate,line width=0.85pt] (282,380) rectangle (460,402);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.4}{9.8}\selectfont,text=scink] at (371,391) {Bit-identical \texttt{int64} output (0 ULP drift)};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.2}\selectfont,text=scink,inner sep=0pt] at (255,360) {Shared across $T_{16}$ \& MAC kernels; \textcolor{scmuted}{$|T_{16}[i]| \le 4\max|x_j|$}};
+
+  % =========================================================================
+  % PANEL C (Row 2 Left, x=0..236, y=178..338): 3. Adjoint duality & 0-mul T16
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (0,330) {c};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (13,330) {Adjoint duality \& closure $\to$ 0-mul $T_{16}$};
+
+  % Alphabet circle
+  \begin{scope}[shift={(38,284)}]
+    \fill[scwashslate,fill opacity=0.20] (0,0) circle (20pt);
+    \draw[sccatslate,line width=0.75pt] (0,0) circle (20pt);
+    \draw[scaccent,line width=0.85pt,dash pattern=on 2.5pt off 2pt] (0,0) circle (27pt);
+    \node[anchor=center,font=\sffamily\bfseries\fontsize{8.4}{9.8}\selectfont,text=scink] at (0,4) {$\Uhalf$};
+    \node[anchor=center,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted] at (0,-6.5) {16 digits};
+  \end{scope}
+
+  % Arrow x beta
+  \draw[scink,line width=0.85pt] (70,284) -- (98,284);
+  \draw[scink,line width=0.85pt] (94,287.5) -- (98,284) -- (94,280.5);
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont,text=scaccent] at (84,286) {$\times\beta$};
+  \node[anchor=north,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted] at (84,281) {adjoint};
+
+  % Single T16 box
+  \fill[scwashplum,fill opacity=0.22] (102,262) rectangle (232,306);
+  \draw[scaccent,line width=1.0pt] (102,262) rectangle (232,306);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.8}{10.2}\selectfont,text=scink] at (167,294) {Single $T_{16}$ select-add table};
+  \node[anchor=center,font=\sffamily\fontsize{8.0}{9.4}\selectfont,text=scmuted] at (167,282) {$16$ adds $\cdot$ $8$ shifts $\cdot$ $0$ multiplies};
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont,text=scaccent] at (167,270) {LUTRAM mux + XOR sign + shift};
+
+  % Forward and Backward boxes
+  \draw[scink,line width=0.7pt] (135,262) -- (135,248);
+  \draw[scink,line width=0.7pt] (199,262) -- (199,248);
+  \fill[scwashslate,fill opacity=0.20] (102,222) rectangle (165,248);
+  \draw[scink,line width=0.65pt] (102,222) rectangle (165,248);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink] at (133.5,239) {Inference};
+  \node[anchor=center,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scmuted] at (133.5,229) {Forward ($W$)};
+
+  \fill[scwashplum,fill opacity=0.18] (170,222) rectangle (232,248);
+  \draw[scaccent,line width=0.7pt] (170,222) rectangle (232,248);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink] at (201,239) {Training};
+  \node[anchor=center,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scmuted] at (201,229) {Backward ($\bar{W}$)};
+
+  % Near-memory stats left-aligned under circle & boxes
+  \node[anchor=west,font=\sffamily\fontsize{8.0}{9.6}\selectfont,text=scink,inner sep=0pt] at (2,204) {FPGA / NMP: \textcolor{scmuted}{$11$ LUTRAMs, $0$ DSPs ($<8\%$ VU47P)}};
+  \node[anchor=west,font=\sffamily\fontsize{8.0}{9.6}\selectfont,text=scink,inner sep=0pt] at (2,188) {HBM4 / CXL: \textcolor{scmuted}{$<1\,\text{mm}^2$ @ 2\,TB/s ($435\times$ less bus traffic)}};
+
+  % =========================================================================
+  % PANEL D (Row 2 Right, x=253..489, y=178..338): 4. Compact packing beats llama.cpp
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (253,330) {d};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,330) {Zero-waste packing beats llama.cpp};
+
+  % Bar group 1: H100 30B prefill (8.01k vs 3.65k; max bar = 124pt -> x=255..379)
+  \node[anchor=west,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scmuted,inner sep=0pt] at (255,317.5) {NVIDIA H100-80GB $\cdot$ Qwen3-30B-A3B prefill (\texttt{pp128})};
+  \fill[scwashplum,fill opacity=0.28] (255,303.5) rectangle (379.0,311.5);
+  \draw[scaccent,line width=0.95pt] (255,303.5) rectangle (379.0,311.5);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.6}{9.0}\selectfont\sclining,text=scink,inner sep=0pt] at (383,307.5) {8.01k \textcolor{scaccent}{(2.2$\times$)}};
+  \fill[sccomparand,fill opacity=0.55] (255,294.0) rectangle (311.5,302.0);
+  \draw[scink,line width=0.65pt] (255,294.0) rectangle (311.5,302.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.4}{8.8}\selectfont\sclining,text=scmuted,inner sep=0pt] at (315.5,298.0) {3.65k (llama MXFP4)};
+
+  % Bar group 2: Intel Granite Rapids c8i AMX-INT8 0.6B prefill (3.28k vs 1.98k)
+  \node[anchor=west,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scmuted,inner sep=0pt] at (255,285.5) {AWS \texttt{c8i} (Intel Granite Rapids AMX) $\cdot$ 0.6B \texttt{pp128}};
+  \fill[scwashplum,fill opacity=0.28] (255,271.5) rectangle (379.0,279.5);
+  \draw[scaccent,line width=0.95pt] (255,271.5) rectangle (379.0,279.5);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.6}{9.0}\selectfont\sclining,text=scink,inner sep=0pt] at (383,275.5) {3.28k \textcolor{scaccent}{($+$66\%)}};
+  \fill[sccomparand,fill opacity=0.55] (255,262.0) rectangle (329.7,270.0);
+  \draw[scink,line width=0.65pt] (255,262.0) rectangle (329.7,270.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.4}{8.8}\selectfont\sclining,text=scmuted,inner sep=0pt] at (333.5,266.0) {1.98k (Q4\_K\_M)};
+
+  % Bar group 3: AWS r8a.24xl 96T Zen 5 30B decode (159.9 vs 74.9)
+  \node[anchor=west,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scmuted,inner sep=0pt] at (255,253.5) {AWS \texttt{r8a} (96T Zen~5) $\cdot$ Qwen3-30B decode (\texttt{tg64})};
+  \fill[scwashplum,fill opacity=0.28] (255,239.5) rectangle (379.0,247.5);
+  \draw[scaccent,line width=0.95pt] (255,239.5) rectangle (379.0,247.5);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.6}{9.0}\selectfont\sclining,text=scink,inner sep=0pt] at (383,243.5) {160\,t/s \textcolor{scaccent}{(2.13$\times$)}};
+  \fill[sccomparand,fill opacity=0.55] (255,230.0) rectangle (313.1,238.0);
+  \draw[scink,line width=0.65pt] (255,230.0) rectangle (313.1,238.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.4}{8.8}\selectfont\sclining,text=scmuted,inner sep=0pt] at (317,234.0) {75 (Q4\_K\_M)};
+
+  % Bar group 4: AWS Graviton4 r8g 128 GiB 235B-A22B prefill (32.2 vs 6.8; Q4 OOM)
+  \node[anchor=west,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scmuted,inner sep=0pt] at (255,221.5) {AWS \texttt{r8g} (16 ARM cores, 128\,GiB) $\cdot$ 235B-A22B \texttt{pp128}};
+  \fill[scwashplum,fill opacity=0.28] (255,207.5) rectangle (379.0,215.5);
+  \draw[scaccent,line width=0.95pt] (255,207.5) rectangle (379.0,215.5);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.6}{9.0}\selectfont\sclining,text=scink,inner sep=0pt] at (383,211.5) {32.2 \textcolor{scaccent}{(4.7$\times$)}};
+  \fill[sccomparand,fill opacity=0.55] (255,198.0) rectangle (281.2,206.0);
+  \draw[scink,line width=0.65pt] (255,198.0) rectangle (281.2,206.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.4}{8.8}\selectfont\sclining,text=scmuted,inner sep=0pt] at (285,202.0) {6.8 (Q3\_K\_M; Q4 OOM)};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (255,184) {256-w super-blocks: \textcolor{scmuted}{\texttt{int8} TC, AMX, VNNI, \texttt{r4+sdot}}};
+
+  % =========================================================================
+  % PANEL E (Row 3 Left, x=0..236, y=2..164): 5. Calibration-free PTQ (+ LDLQ)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (0,156) {e};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (13,156) {Calibration-free PTQ (+ optional LDLQ)};
+
+  % Qwen3-30B WT2 PPL vs bpw plot: x=36..218 (scale=91 pt/bpw for 2.4..4.4), y=44..136 (scale=76.67 pt/unit for 7.6..8.8)
+  % X: 2.79->71.5, 3.44->130.6, 3.76->159.8, 4.25->204.4
+  % Y: 7.65->47.8, 7.83->61.6, 7.89->66.2, 8.06->79.3, 8.09->81.6, 8.50->113.0, 8.72->129.9
+  \draw[scgraphite,line width=0.5pt,dash pattern=on 2.5pt off 2pt] (36,47.8) -- (218,47.8);
+  \draw[scgraphite,line width=0.6pt] (36,79.3) -- (218,79.3);
+  \fill[scwashplum,fill opacity=0.17] (114,79.3) -- (130.6,66.2) -- (159.8,61.6) -- (159.8,79.3) -- cycle;
+
+  \draw[scink,line width=0.75pt] (30,44) -- (30,136);
+  \draw[scink,line width=0.75pt] (26,44) -- (30,44);
+  \draw[scink,line width=0.75pt] (26,136) -- (30,136);
+  \draw[scink,line width=0.75pt] (36,38) -- (218,38);
+  \draw[scink,line width=0.75pt] (36,38) -- (36,34.5);
+  \draw[scink,line width=0.75pt] (218,38) -- (218,34.5);
+  \node[anchor=east,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (23,44) {7.6};
+  \node[anchor=east,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (23,90) {8.2};
+  \node[anchor=east,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (23,136) {8.8};
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (36,32) {2.4};
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (127,32) {3.4};
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (214,32) {4.4\,bpw};
+
+  % Zero-calib (dashed open)
+  \draw[scaccent,line width=1.1pt,dash pattern=on 3.5pt off 2.2pt] (71.5,129.9) -- (130.6,81.6) -- (159.8,61.6);
+  \foreach \px/\py in {71.5/129.9, 130.6/81.6, 159.8/61.6} {
+    \fill[scpaper] (\px,\py) circle (2.3pt);
+    \draw[scaccent,line width=0.95pt] (\px,\py) circle (2.3pt);
+  }
+  % LDLQ (solid filled)
+  \draw[scaccent,line width=1.65pt] (71.5,113.0) -- (130.6,66.2) -- (159.8,62.3);
+  \foreach \px/\py in {71.5/113.0, 130.6/66.2} {
+    \fill[scaccent] (\px,\py) circle (2.5pt);
+  }
+  % MXFP4 square
+  \fill[sccomparand] (201.6,76.5) rectangle (207.2,82.1);
+  \draw[scink,line width=0.75pt] (201.6,76.5) rectangle (207.2,82.1);
+
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.2}\selectfont,text=scmuted,inner sep=0pt] at (78,130.5) {\texttt{zero-calib} (RHT-64)};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont,text=scaccent,inner sep=0pt] at (124,65.5) {Block-4 LDLQ};
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont,text=scink,inner sep=0pt] at (198,87.5) {OCP MXFP4};
+  \node[anchor=west,font=\sffamily\fontsize{7.5}{9.0}\selectfont,text=scmuted,inner sep=0pt] at (39,53.5) {BF16 (7.65)};
+
+  \node[anchor=west,font=\sffamily\fontsize{8.0}{9.6}\selectfont,text=scink,inner sep=0pt] at (2,10) {\texttt{zero-calib} beats MXFP4 at 3.76\,bpw; \textcolor{scmuted}{LDLQ tightens $<3.5$\,bpw}};
+
+  % =========================================================================
+  % PANEL F (Row 3 Right, x=253..489, y=2..164): 6. Gauge descent
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (253,156) {f};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,156) {Architectural \& differentiable gauge descent};
+
+  \begin{scope}[shift={(371,88)}]
+    \begin{scope}[rotate=18]
+      \fill[scwashslate,fill opacity=0.11] (0,0) ellipse (90pt and 40pt);
+      \draw[scgraphite,line width=0.5pt] (0,0) ellipse (90pt and 40pt);
+      \draw[scgraphite,line width=0.5pt] (0,0) ellipse (64pt and 27pt);
+      \draw[scgraphite,line width=0.5pt] (0,0) ellipse (38pt and 15pt);
+    \end{scope}
+    % Odd lattice squares
+    \foreach \lx/\ly in {-68/20, -34/31, 4/35, 44/28, -56/-14, -16/-29, 28/-22, 66/-11} {
+      \fill[sccomparand] (\lx-2.0,\ly-2.0) rectangle (\lx+2.0,\ly+2.0);
+      \draw[scink,line width=0.55pt] (\lx-2.0,\ly-2.0) rectangle (\lx+2.0,\ly+2.0);
+    }
+    % Twisted even lattice dots
+    \foreach \lx/\ly in {-50/5, -12/11, 34/12, 56/21, -30/-22, 10/-4, 50/-28} {
+      \fill[scaccent] (\lx,\ly) circle (2.3pt);
+    }
+    % Exact FP32 gauge invariance curve
+    \draw[scaccent,line width=1.8pt] (-54,-17) .. controls (-16,-5) and (10,4) .. (56,20);
+    % Initial weight W0
+    \draw[scink,line width=1.1pt] (-38,-13.5) -- (-31,-6.5);
+    \draw[scink,line width=1.1pt] (-38,-6.5) -- (-31,-13.5);
+    \node[anchor=south east,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink,fill=scpaper,fill opacity=0.85,text opacity=1,inner sep=1.2pt] at (-41,-3) {$W_0$};
+    % Direct RTN snap (high loss)
+    \draw[sccatslate,line width=0.95pt,dash pattern=on 2.5pt off 2pt] (-34.5,-10) -- (-16,-29);
+    \node[anchor=north east,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scmuted,fill=scpaper,fill opacity=0.85,text opacity=1,inner sep=1pt] at (-19,-26) {RTN snap};
+    % Gauge-optimized point W*
+    \fill[scaccent] (34,12) circle (3.5pt);
+    \node[anchor=north west,font=\sffamily\bfseries\fontsize{8.2}{9.6}\selectfont,text=scaccent,fill=scpaper,fill opacity=0.85,text opacity=1,inner sep=1.2pt] at (38,10) {$W^\star$};
+    \node[anchor=south,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scmuted,fill=scpaper,fill opacity=0.85,text opacity=1,inner sep=1.2pt] at (-14,22) {exact FP32 gauge orbit $\mathcal{G}(W_0)$};
+  \end{scope}
+
+  \node[anchor=west,font=\sffamily\fontsize{8.0}{9.6}\selectfont,text=scink,inner sep=0pt] at (255,10) {2.47\,bpw h2: \textcolor{scaccent}{\textbf{$-0.84$\,PPL}} (66.3\%); \textcolor{scmuted}{2.79\,bpw h23: 68.3\% (>BF16)}};
+
+  \path (0,0) rectangle (489,516);
+\end{tikzpicture}

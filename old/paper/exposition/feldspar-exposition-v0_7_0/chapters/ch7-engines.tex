@@ -1,0 +1,238 @@
+\chapter{Engines: One Format, Many Datapaths}
+\label{ch:engines}
+
+The conformance contract (Chapter~\ref{ch:codec}) promises that
+independent implementations compute the same bits. This chapter
+surveys the implementations that cash that promise: the reference, the
+generated C core, and the family of CPU engines --- and what their
+measured behavior teaches about the format's implementation freedom.
+
+\section{The reference and the generated core}
+
+At the bottom sits a Python reference: the label algebra, the
+factorization, the two-path GEMV, each function verified against exact
+Hurwitz arithmetic --- the label-multiply circuit exhaustively over all
+2304 ordered products. From the reference, a generator \emph{emits} the
+C tables ($\ELT$, $\CONJ$, the bit-sliced label-multiply circuit) ---
+the normative appendices of the spec are generated from this same
+source, never hand-transcribed \specref{5.3}. The portable C core
+reproduces the reference bit-for-bit (circuit 2304/2304, golden GEMV
+rows 4/4) on four ISAs: x86-64, arm64, ppc64le, and s390x. The
+big-endian s390x target is not exotica --- it caught a real endianness
+bug in a vectorized lane packer that no little-endian platform could
+have surfaced. Cross-ISA bit-identity of model \emph{logits} was
+likewise demonstrated on five ISA/endianness targets in the program's
+earlier records.
+
+\section{Three engine classes}
+
+Above the core, engines divide into three classes by datapath
+\specref{10, 11.3}:
+
+\begin{description}
+\item[Class I --- select--add / bitops.] The two-path calculus computed
+literally: Boolean label multiply, select--negate--shift--add residual
+path, integer accumulation. Multiplier-free by construction, conformant
+by construction. Realized portably (u64 popcount), in NEON (AND
+$\to$ CNT $\to$ pairwise-add ladders, Harley--Seal carry-save
+compressors, and an \texttt{eor3} variant on cores with SHA-3
+extensions, runtime-dispatched), and in generic-vector form that
+compiles to AVX2/AVX-512 with ternary-logic instructions.
+\item[Class II --- dequant.] Decode $\hat W$ (or its integer form) and
+apply by ordinary dot products. Under the v2 codec this class was
+conformant \emph{iff} bit-exact: the integer-dot subtype with a
+lossless exponent ledger achieved bit-identity with Class I and was a
+conforming engine that declined the multiplier-free claim. Under
+the v3 codec, whose datapath constraint prohibits multipliers on codec
+paths, the entire class is re-graded to \emph{declared non-conformant
+control} --- its historical role (proving the semantics independent
+of the datapath) and its measurements stand, with vintage stated.
+The floating-point dequant control was deliberately non-conformant
+under both definitions.
+\item[Class III --- permute / table-lookup.] Byte-per-lane label
+algebra via register shuffles (\texttt{pshufb} / \texttt{TBL} /
+\texttt{vperm}): the 24-to-1 multiplexer \emph{is} the shuffle
+instruction. Multiplier-free; measured competitive on x86, slower than
+bit-slicing on NEON; the AVX-512 64-byte variant remains a standing
+not-run hypothesis.
+\end{description}
+
+One measured negative deserves its permanent place: flattening the
+label algebra into a two-level Boolean form (full ANF, no subgroup
+tower) runs $\sim$14$\times$ slower than the structured circuit ---
+the tower \eqref{eq:tower} is not merely elegant, it \emph{is} the
+compressed form of the group law.
+
+\section{Measured behavior}
+
+Numbers of record (Apple M3 unless noted; 4 threads; 128-token
+generations; synthetic weights except the pythia-70m body ---
+\emph{timing and exactness only}, no quality claim; every engine's
+declaration printed by the harness):
+
+\begin{center}
+\small
+\begin{tabular}{llccl}
+\toprule
+engine (class) & mode & shape & tok/s & note \\
+\midrule
+bitops (I) & exact $b{=}\infty$ & 70M & 222 & lossless default \\
+bitops (I) & skeleton $b{=}0$ & 70M & 653 & \emph{declared lossy} \\
+bitops (I) & exact, real coded body & pythia-70m & 238 & stream-verified \\
+integer-dot dequant (II) & exact ledger & pythia-70m & 449 & bit-identical to I \\
+fp dequant control (II) & fp epilogue & 3B-MoE & 162 & non-conformant control \\
+ternary lane twin & bit-plane & 3B-MoE & 83 & software twin of the RTL lane \\
+llama.cpp Q4\_K\_M \citep{gerganov2023llamacpp} & --- & 3B dense & 8--16 & external control \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Three lessons. First, \textbf{implementation freedom is real}: the
+conformant integer-dot engine is bit-identical to the select--add
+engine at $\sim$2$\times$ the speed on this CPU --- same claim, same
+bits, different instructions; the format does not tax conformance with
+a particular datapath. Second, \textbf{the skeleton's speed is a knob
+position, not a headline}: 653 vs.\ 222 tok/s is exactly the kind of
+number the reporting rules require to be quoted with its quality cost
+attached. Third, \textbf{kernel-level costs concentrate where the
+calculus says}: at the skeleton point, portable-C GEMV runs
+1.43$\times$ int8-MAC throughput at 5.33$\times$ less weight traffic,
+while the whole-token figure dips to 0.86$\times$ because the
+write-side butterfly costs $\sim$40\% of token time in software ---
+precisely the term the silicon lane and a dedicated write-side kernel
+exist to remove.
+
+On real containers, the C engine tracks the fp oracle of the same
+coded model to 0.006 nats ($S{=}2$) and 0.014 nats (mixed recipe) on
+the 3B MoE with zero grid clips --- the residual gap is the declared
+activation grid, not the datapath (\statusmeasured;
+Chapter~\ref{ch:evidence}).
+
+\section{The residual lookup table}
+\label{sec:lut}
+
+The exact path's inner loop has a memory problem, not an arithmetic
+problem. Profiling the select--add engine showed the residual path
+taking 90.8\% of row time, and the cost is latency: per chunk, the
+code walks a three-deep dependent load chain --- activation label
+$\to$ label-multiply table $\to$ coordinate mask $\to$ arithmetic ---
+where each address depends on the previous load's result.
+
+The fix uses two structural facts. A GEMV holds the activation tensor
+fixed while it sweeps rows; and a weight label has only 64 possible
+values. So chunk $k$'s contribution can be enumerated once, for all 64
+possible weight labels, before any row is touched:
+\begin{equation}
+  \mathrm{LUT}[k][w] \;=\;
+  \bigl\langle \rho_k,\ \ELT\bigl[\lmul(v_k, w)\bigr] \bigr\rangle
+  \ll (t_k + c),
+  \qquad
+  \mathrm{row}_r \;=\; \Bigl(\ \sum_{k} \mathrm{LUT}[k][\,w_{r,k}\,]
+  \Bigr) \ll k_w^{(r)} .
+  \label{eq:lut}
+\end{equation}
+Everything chunk-dependent --- the activation's exponent $t_k$, its
+label, its residual, and the label-multiply carry $c$ --- folds into
+the table entry; the per-row weight exponent is a common factor
+applied once at the end. Per (row, chunk) the three dependent loads
+collapse to a single indexed load. Entries fit in int32 because the
+format bounds their magnitude, halving the table's footprint against a
+naive int64 layout.
+
+The cost model is straightforward. Building the table costs 64 label
+multiplies and residual dots per chunk; using it saves the dependent
+chain once per (row, chunk). The table therefore pays for itself when
+the number of rows exceeds the number of labels --- always, for
+transformer projections, where rows number in the thousands. Two
+engineering details decide whether the win survives in practice.
+First, the build must parallelize: built serially, the LUT
+\emph{lost} at high thread counts ($-14\%$ at 48 threads, measured)
+because the lookup scaled with threads and the build did not; the
+build is now sliced across the engine's thread pool, slices writing
+disjoint rows, no locking. Second, consecutive GEMVs against the same
+activation --- the q, k, and v projections --- share one build,
+tracked by a generation counter. The direct path remains as the
+fallback.
+
+Conformance is unaffected in both directions: both arms are bit-exact
+(verified: circuit 2304/2304, golden rows, cross-verified algorithms,
+attention 64/64, and identical truncation ledgers at 1 vs.\ 48
+threads), and the lookup is table access, so the multiplier-free
+declaration stands.
+
+The measured A/B (Xeon Platinum 8568Y+, lossless $b{=}\infty$,
+attention on the format --- exact two-path QK, shift--add
+dyadic-softmax AV, coded KV cache; \statusmeasured):
+
+\begin{center}
+\small
+\begin{tabular}{lcccc}
+\toprule
+shape & threads & direct (tok/s) & LUT (tok/s) & change \\
+\midrule
+3B-MoE  & 8  & 20.6 & 34.0 & $+65\%$ \\
+3B-MoE  & 48 & 48.1 & 53.0 & $+10\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Standard caveats attach: weights are
+synthetic, so these are kernel throughput numbers, not language
+quality; and random labels are the \emph{worst} case for the LUT,
+since trained residual-regularized weights are sparser and amortize
+differently. \todoresult{These results live on an unmerged PR branch
+(\texttt{pr-1}, commit \texttt{1a1e12b}) of the code repository;
+re-verify after merge.}
+
+The same change ported the exact path to x86-64 at all --- it had
+only ever run on ARM. All six blocking defects were platform
+assumptions (an \texttt{\#ifdef} that silently routed non-ARM targets
+to an abandoned scalar loop, a vector width chosen wider than the
+data, an 8-thread clamp, an ARM-only spin hint, a libc strictness
+flag, and a slow horizontal reduce), none algorithmic --- consistent
+with the portability claim the four-ISA verification of the core has
+been making all along.
+
+\section{The v3 execution model}
+\label{sec:v3exec}
+
+The v3 spec fixes the execution shape the engines above approximate
+from below. Per token and per activation 4-block, the datapath
+computes the butterfly ladder $x^{(m)} = \conjq{\beta}^{\,m}x$ for
+depths up to the row-maximal $t{+}T$ --- each level two adds and two
+subtracts, amortized over all rows reading the block; a datapath must
+realize base powers via the ladder and must not materialize
+$\beta^{k}d$ as stored vectors. The chunk inner product is the sum of
+its symbol contributions, each a select against the appropriate
+ladder level; the cost model is $1{+}T$ selected additions per
+nonzero chunk plus ladder amortization (per digit: one select for
+$\delta_{01}$; three adds and a shift for $\delta_{10}$; three
+adds/subtracts and a shift for $\delta_{11}$). Head decode is a
+correlation bank against the 24-unit orbit, both shells via one
+ladder level, run per coset hypothesis where glue is active. Glue
+imposes no datapath requirement. Operand magnitude grows at most one
+bit per ladder level; until the overflow proof is re-parameterized by
+ladder depth (open item G4), accumulator widths use the spec's
+conservative bound $W \ge W_{\mathrm{act}} + (t{+}T)_{\max} +
+\lceil\log_2 K\rceil + 1$. The existing bitops engines realize the
+$T{=}0$ case of this model; extending them to tail classes is the
+v3-line engine work, alongside G5 (carry-form error-feedback
+accumulation) as an engine-layer candidate.
+
+\section{The chat harness}
+
+Around the engines sits a benchmark-and-chat harness: an ncurses TUI
+and a headless bench runner driving any engine through one interface
+with identical telemetry --- prefill latency, decode tok/s, inter-token
+percentiles, and energy per token where the platform exposes it. Its
+architectural point is methodological: baselines (llama.cpp CPU and
+GPU) run through the \emph{same} harness on the same hardware, and
+every run prints the engine's conformance declaration --- an engine
+without one reports as UNDECLARED and claims nothing.
+
+\todoresult{The end-to-end integration milestone --- the trained 0.8M
+sandbox checkpoint generating coherent text through the exact
+multiplier-free C engine, cross-checked token-for-token against the
+Python reference --- is in progress and must be completed; until it
+lands, every real-model engine result above is decode-exactness and
+throughput, not generation quality.}

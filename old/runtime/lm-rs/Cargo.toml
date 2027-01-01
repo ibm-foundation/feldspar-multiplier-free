@@ -1,0 +1,33 @@
+[package]
+name = "lm-rs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Shared transformer core for the feldspar LM engines: the four operator families as traits, over the C codec and coded-GEMV kernel layer."
+
+[lib]
+# staticlib so the existing C engines (mup.c, llama.c) link against it
+# unchanged, through the same lm.h. That is what makes this a PARALLEL
+# implementation rather than a fork: same engines, same harness, same
+# three verification suites, only the core swapped.
+crate-type = ["staticlib"]
+name = "lm_rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"        # a panic must not unwind across the C boundary
+overflow-checks = true # arithmetic here is exact by contract; wrapping
+                       # silently would be a correctness defect, so pay
+                       # for the check even in release
+
+[dependencies]
+# Spec §8 coded attention arithmetic, kept as its own pure-Rust crate so
+# its exactness tests (gosper A3 port, exact-QK identity, pow2 AV
+# identity) build and run standalone: `cd coded && cargo test --release`.
+fcs-coded-attn = { path = "coded" }
+# The EXACT core (src/exact.rs): big-integer dyadic intervals. Vendored
+# from crates.io; pinned in Cargo.lock.
+num-bigint = "0.4"
+num-traits = "0.2"
+num-integer = "0.1"

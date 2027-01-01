@@ -1,0 +1,209 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.05in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\newcommand{\gate}[1]{\textbf{Gate #1.}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries The KV Contract}\\[4pt]
+{\large Prefill and decode as separate engines, with the KV cache as the interface}\\[8pt]
+{\normalsize Design note v0.1 --- 2026-07-31 --- D.~Cox}\\[2pt]
+{\small Umbrella note above \emph{Prefill-Read-Only Folding} v0.2 and
+\emph{Memory-Saturation Segmentation} v0.2, re-deriving both as instances.}
+\end{center}
+
+\vspace{6pt}
+\hrule
+\vspace{10pt}
+
+\section{The claim}
+
+Decode's queries retrieve from per-layer, per-head (key, value) rows. Nothing in the
+attention operation requires those rows to have been produced by the same tokenization,
+the same numerics, or the same model that decodes over them. The KV cache is therefore
+an \emph{interface} --- an ABI between two engines --- and today's coupling of prefill
+and decode into one model is a convention, not a constraint.
+
+Stated as a design principle: \textbf{a prefill engine's entire obligation is to
+produce a cache over which reference decode behavior is preserved.} Any engine
+honoring that obligation is admissible --- including one that reads folded input,
+reads entropy-adaptive patches, or reads raw bytes with no tokenizer at all,
+producing a \emph{compressed} cache directly. Every rung of the compressed-prefill
+ladder becomes a different prefill engine honoring one contract, and the decoder
+never has to know.
+
+Serving infrastructure already half-recognizes this: prefill/decode disaggregation
+runs the two phases on separate hardware pools because they are bound by different
+resources (prefill by GEMM FLOPs, decode by weight and cache traffic). But
+disaggregation keeps one model on both sides. This note takes the remaining step:
+let the engines differ, and let the cache be the seam.
+
+\section{The contract, specified}
+
+\textbf{Conformance (the acceptance test).} An engine conforms if, on a held battery
+of (prompt, continuation) pairs, decode over the engine's cache matches decode over
+the reference cache: teacher-forced, $\max|\Delta\text{logit}| \leq \tau$ on
+continuation tokens, plus downstream parity on the task suite. This is the
+generalization of a test the fold program has already passed at the strictest
+grade: its KV primitive matched one-shot logits to $3.4\times10^{-5}$ (fold) and
+$5.3\times10^{-5}$ (twin) --- the twin's \emph{larger} residue establishing that the
+tolerance floor is generic KV-vs-recompute floating-point arithmetic, not anything
+engine-specific. One calibration is inherited from the same result: greedy decode can
+diverge on near-tie argmax cascades at any $\tau > 0$ (observed identically on the
+no-fold twin, benign under sampling), so conformance is defined at the logit and
+sampled-generation level, never as greedy token-identity.
+
+\textbf{Conformance is also the training objective.} KV values are basis-dependent
+model internals; a foreign engine should never be trained to match the rows
+themselves. It is distilled \emph{through decode behavior}: freeze the decoder, run
+it over the candidate cache, and train the engine (and its lifts) against the
+reference decode distribution. All adaptation lives on the write side of the seam.
+
+\textbf{Three clauses the contract must fix.}
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \emph{Positional density.} A compressed cache occupies fewer positions per unit
+of original text; the decoder continues at the compressed offset. The mechanics are
+solved in the fold program (\texttt{pos\_offset}, verified in the seam test); what a
+strongly compressed engine adds is variable information-per-position, which the
+conformance distillation must absorb.
+\item \emph{Depth.} Decode needs rows at every layer. An engine that is itself a full
+transformer produces them natively; a shallow or foreign engine needs learned
+per-layer \emph{lifts} from its representation into deep KV. This is the main new
+trainable for the radical engines, and it has an existing literature anchor
+(small auxiliary models trained to predict a base model's cache to cut
+time-to-first-token).
+\item \emph{Head geometry.} Query-group layouts (GQA widths, head counts) must agree
+at the seam or be bridged by fixed linear maps per layer --- mechanical, not deep.
+\end{itemize}
+
+\textbf{The payload is a third surface.} The rows themselves can be coded ---
+quantized, lattice-coded, paged --- independently of either engine. Cache
+compression at the seam composes multiplicatively with row-count compression from
+the engine.
+
+\section{Position against prior art}
+
+Encoder--decoder models are the ancestral form of this split, with cross-attention
+as the seam. YOCO is the modern architectural instance: a first-stage self-decoder
+produces one shared cache that a second-stage cross-decoder consumes. KV-prediction
+work (small model predicts the base model's cache for TTFT) is the
+asymmetric-capacity instance. Disaggregated serving is the operational instance with
+the engines still identical. The contribution here is not the seam --- it is
+treating the seam as a \emph{contract with an acceptance test}, so that engines of
+increasing radicalism can be certified against a fixed decoder rather than co-trained
+with it.
+
+\section{The engine ladder}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.21\textwidth}p{0.16\textwidth}p{0.24\textwidth}p{0.27\textwidth}}
+\toprule
+\textbf{Engine} & \textbf{Row compression} & \textbf{What is trained} & \textbf{Risk anchor} \\
+\midrule
+E0: native prefill & $1.0\times$ & nothing & the reference \\[2pt]
+E1: fold-reading prefill (\emph{Prefill-Read-Only Folding}) & $\sim$$1.2$--$1.3\times$
+(mix-dep.) & modifier slots $+$ read-only heal & seam verified at
+$3.4\times10^{-5}$; reading-side graft success \\[2pt]
+E2: asymmetric capacity (small model $+$ lifts) & $1.0\times$ rows, cheaper
+production & small engine $+$ per-layer lifts, decode-distilled & KV-prediction
+literature; conformance harness \\[2pt]
+E3: entropy-patched reader & dial-a-$r$ & patch scorer $+$ local encoder $+$ heal
+\emph{on the engine} & E1 parity result \\[2pt]
+E4: tokenless (\emph{Memory-Saturation Segmentation} engine) & adaptive,
+$\sim$$5$--$20$ chars/row & segmenter $+$ lifts, decode-distilled; \textbf{decoder
+untouched} & E2's lift mechanism $+$ MSS Gates 0--2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The reframing of E4 is the note's sharpest consequence: MSS's retrofit arm as
+originally written heals the \emph{backbone} to read strange embeddings. Under the
+contract, the backbone-as-decoder is frozen and all adaptation moves into the engine
+and its lifts. The riskiest rung stops touching the asset.
+
+\section{Consequences}
+
+\textbf{Lane calculus.} The entire retrofit burden moves off the backbone and onto
+new, small, disposable components certified against a fixed decoder. No arm of any
+engine ever places a trained flagship at risk; a failed engine is discarded, not
+healed out of a production model. This is the strongest form of the off-lane
+conversion argument in the folding note.
+
+\textbf{Per-engine specialization.} Once the engines are separate, each can be built
+for its own binding resource: the decode engine optimized for weight/cache traffic
+(aggressive low-bit coding, cache-resident designs), the prefill engine for GEMM
+throughput --- different numerics, different codecs, potentially different silicon,
+including the inverted disaggregation where a batched prefill pool feeds
+CPU-resident decode. One codec serving both phases is a compromise by construction;
+the contract removes the reason for the compromise.
+
+\textbf{Composability.} A tag-addressed or paged cache design needs only the read
+interface fixed; prefill becomes one \emph{writer} among several (retrieval fetches,
+summarization/gist writes), all certified by the same conformance test.
+
+\section{Gates (falsification-first)}
+
+\gate{0} \emph{The conformance harness. Days; CPU $+$ one GPU.} Productize the
+existing tf-unit seam test into the contract's acceptance battery: held
+(prompt, continuation) set spanning prose/code/long-context, logit-tolerance
+sweep to calibrate $\tau$ against sampled-generation and downstream parity
+(establishing the empirical $\tau$ at which conformance predicts task parity).
+Deliverable: a harness any engine can be run through. No kill criterion --- this
+gate builds the ruler.
+
+\gate{1} \emph{E2 pilot: does decode-distillation through a frozen decoder work at
+all? 350M donor.} Small prefill engine ($\sim$$4\times$ cheaper) $+$ per-layer
+lifts, trained only against reference decode behavior. \textbf{Pass:} conformance at
+the Gate-0 $\tau$ with $\geq$$2\times$ measured TTFT saving. \textbf{Kill:} if
+decode-distillation cannot reach conformance at \emph{matched} engine capacity
+(the $1\times$ control), the training objective itself is broken --- shelve the
+foreign-engine program with regime annotation (this donor, logit-level distillation,
+these lifts) before blaming any particular engine.
+
+\gate{2} \emph{E1 under the harness.} Run the fold-reading engine (the folding
+note's Gate-1/2 artifact) through Gate-0's battery --- zero new training; converts
+the folding pilot's parity claim into a contract-certified engine and validates
+that the harness and the heal agree.
+
+\gate{3} \emph{E4 lifts: flush states into deep KV. 100M scale, contingent on
+Gates 1--2.} MSS engine $+$ lifts, decoder frozen, decode-distilled.
+\textbf{Pass:} conformance at $\tau$ with the adaptive row compression of MSS
+Gate~1. \textbf{Fail:} shelve with regime annotation (100M decoder, probe readout,
+these lifts) --- and note the fallback is E3, not abandonment: the ladder is
+ordered so each fail drops one rung, never to zero.
+
+\section{Risks, stated once}
+
+Decode-distillation is costlier per step than embedding-level alignment (every
+training step runs the frozen decoder forward); budgeted at the E2 pilot as
+$\leq$$3\times$ the alignment-only cost, and it is the price of never touching the
+decoder. Tolerance calibration can be gamed by easy batteries; Gate 0's battery is
+therefore fixed \emph{before} any engine is trained against it, and held out from
+engine training. Layer/head bridging adds parameters that must be charged to each
+engine's overhead arithmetic. Long-range positional extrapolation under compressed
+density beyond the training distribution is unmeasured for E3/E4 and is an explicit
+axis in the Gate-0 battery.
+
+\vspace{6pt}
+\hrule
+\vspace{6pt}
+{\small v0.1, 2026-07-31. Stateless design note per project convention; program-name
+references deliberately omitted for shareability; experiment outcomes go to the lab
+notebook, revisions re-version this document.}
+
+\end{document}

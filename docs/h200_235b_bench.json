@@ -1,0 +1,522 @@
+{
+  "feldspar": {
+    "gpu": "NVIDIA H200, 143771 MiB, 620.70.10",
+    "build_s": 47.0,
+    "test_ok": true,
+    "mode": "full",
+    "rows": [
+      {
+        "label": "moe-h3",
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-h3-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 95.27,
+        "pp128": {
+          "prompt_toks": 136,
+          "prefill_tps": 1252.8,
+          "prefill_gpu_ms": 108.5,
+          "prefill_gpu_tps": 1253.5,
+          "decode_toks": 64,
+          "decode_wall_tps": 91.7,
+          "decode_gpu_ms": 10.9,
+          "decode_gpu_tps": 91.7
+        },
+        "pp512": {
+          "prompt_toks": 560,
+          "prefill_tps": 2694.0,
+          "prefill_gpu_ms": 207.8,
+          "prefill_gpu_tps": 2694.9,
+          "decode_toks": 64,
+          "decode_wall_tps": 93.7,
+          "decode_gpu_ms": 10.54,
+          "decode_gpu_tps": 94.9
+        },
+        "pp2048": {
+          "prompt_toks": 2106,
+          "prefill_tps": 3637.8,
+          "prefill_gpu_ms": 578.9,
+          "prefill_gpu_tps": 3637.9,
+          "decode_toks": 64,
+          "decode_wall_tps": 86.7,
+          "decode_gpu_ms": 11.46,
+          "decode_gpu_tps": 87.3
+        },
+        "eval_probe_1chunk_s": 0.268,
+        "eval_probe_resp": "OK 2199.95963801 255 8.45362765 0.007843 0.007843"
+      },
+      {
+        "label": "moe-h23",
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-h23-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 77.64,
+        "pp128": {
+          "prompt_toks": 136,
+          "prefill_tps": 1329.0,
+          "prefill_gpu_ms": 102.3,
+          "prefill_gpu_tps": 1329.4,
+          "decode_toks": 64,
+          "decode_wall_tps": 95.5,
+          "decode_gpu_ms": 10.47,
+          "decode_gpu_tps": 95.5
+        },
+        "pp512": {
+          "prompt_toks": 560,
+          "prefill_tps": 2853.8,
+          "prefill_gpu_ms": 196.2,
+          "prefill_gpu_tps": 2854.2,
+          "decode_toks": 64,
+          "decode_wall_tps": 97.4,
+          "decode_gpu_ms": 10.12,
+          "decode_gpu_tps": 98.8
+        },
+        "pp2048": {
+          "prompt_toks": 2106,
+          "prefill_tps": 3821.8,
+          "prefill_gpu_ms": 551.0,
+          "prefill_gpu_tps": 3822.1,
+          "decode_toks": 64,
+          "decode_wall_tps": 90.6,
+          "decode_gpu_ms": 11.03,
+          "decode_gpu_tps": 90.7
+        },
+        "eval_probe_1chunk_s": 0.255,
+        "eval_probe_resp": "OK 2190.35461088 255 8.35718900 0.000000 0.007843"
+      },
+      {
+        "label": "moe-h2",
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-h2-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 68.83,
+        "pp128": {
+          "prompt_toks": 136,
+          "prefill_tps": 1371.3,
+          "prefill_gpu_ms": 99.2,
+          "prefill_gpu_tps": 1371.0,
+          "decode_toks": 64,
+          "decode_wall_tps": 98.1,
+          "decode_gpu_ms": 10.19,
+          "decode_gpu_tps": 98.1
+        },
+        "pp512": {
+          "prompt_toks": 560,
+          "prefill_tps": 2911.1,
+          "prefill_gpu_ms": 192.3,
+          "prefill_gpu_tps": 2912.1,
+          "decode_toks": 64,
+          "decode_wall_tps": 100.4,
+          "decode_gpu_ms": 9.83,
+          "decode_gpu_tps": 101.7
+        },
+        "pp2048": {
+          "prompt_toks": 2106,
+          "prefill_tps": 3850.2,
+          "prefill_gpu_ms": 542.0,
+          "prefill_gpu_tps": 3885.6,
+          "decode_toks": 64,
+          "decode_wall_tps": 93.0,
+          "decode_gpu_ms": 10.75,
+          "decode_gpu_tps": 93.0
+        },
+        "eval_probe_1chunk_s": 0.249,
+        "eval_probe_resp": "OK 2186.93873069 255 8.27714922 0.007843 0.015686"
+      },
+      {
+        "label": "moe-f600",
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-f600-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 62.22,
+        "pp128": {
+          "prompt_toks": 136,
+          "prefill_tps": 1164.7,
+          "prefill_gpu_ms": 116.7,
+          "prefill_gpu_tps": 1165.4,
+          "decode_toks": 64,
+          "decode_wall_tps": 103.4,
+          "decode_gpu_ms": 9.66,
+          "decode_gpu_tps": 103.5
+        },
+        "pp512": {
+          "prompt_toks": 560,
+          "prefill_tps": 3188.1,
+          "prefill_gpu_ms": 175.6,
+          "prefill_gpu_tps": 3189.1,
+          "decode_toks": 64,
+          "decode_wall_tps": 106.3,
+          "decode_gpu_ms": 9.31,
+          "decode_gpu_tps": 107.4
+        },
+        "pp2048": {
+          "prompt_toks": 2106,
+          "prefill_tps": 4208.3,
+          "prefill_gpu_ms": 500.4,
+          "prefill_gpu_tps": 4208.6,
+          "decode_toks": 64,
+          "decode_wall_tps": 97.7,
+          "decode_gpu_ms": 10.23,
+          "decode_gpu_tps": 97.8
+        },
+        "eval_probe_1chunk_s": 0.239,
+        "eval_probe_resp": "OK 2192.48129729 255 8.22176409 0.007843 0.015686"
+      },
+      {
+        "label": "moe-h12",
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-h12-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 51.21,
+        "pp128": {
+          "prompt_toks": 136,
+          "prefill_tps": 1405.0,
+          "prefill_gpu_ms": 96.8,
+          "prefill_gpu_tps": 1405.0,
+          "decode_toks": 64,
+          "decode_wall_tps": 98.6,
+          "decode_gpu_ms": 10.14,
+          "decode_gpu_tps": 98.6
+        },
+        "pp512": {
+          "prompt_toks": 560,
+          "prefill_tps": 2978.9,
+          "prefill_gpu_ms": 188.0,
+          "prefill_gpu_tps": 2978.7,
+          "decode_toks": 64,
+          "decode_wall_tps": 101.0,
+          "decode_gpu_ms": 9.79,
+          "decode_gpu_tps": 102.1
+        },
+        "pp2048": {
+          "prompt_toks": 2106,
+          "prefill_tps": 3982.3,
+          "prefill_gpu_ms": 528.8,
+          "prefill_gpu_tps": 3982.6,
+          "decode_toks": 64,
+          "decode_wall_tps": 93.3,
+          "decode_gpu_ms": 10.71,
+          "decode_gpu_tps": 93.4
+        },
+        "eval_probe_1chunk_s": 0.247,
+        "eval_probe_resp": "OK 2208.36145088 255 8.17686254 0.000000 0.011765"
+      },
+      {
+        "label": "moe-f24",
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-f24-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 49.0,
+        "pp128": {
+          "prompt_toks": 136,
+          "prefill_tps": 1284.8,
+          "prefill_gpu_ms": 105.8,
+          "prefill_gpu_tps": 1285.4,
+          "decode_toks": 64,
+          "decode_wall_tps": 104.7,
+          "decode_gpu_ms": 9.54,
+          "decode_gpu_tps": 104.8
+        },
+        "pp512": {
+          "prompt_toks": 560,
+          "prefill_tps": 2995.3,
+          "prefill_gpu_ms": 186.9,
+          "prefill_gpu_tps": 2996.3,
+          "decode_toks": 64,
+          "decode_wall_tps": 107.5,
+          "decode_gpu_ms": 9.2,
+          "decode_gpu_tps": 108.7
+        },
+        "pp2048": {
+          "prompt_toks": 2106,
+          "prefill_tps": 4006.5,
+          "prefill_gpu_ms": 525.6,
+          "prefill_gpu_tps": 4006.8,
+          "decode_toks": 64,
+          "decode_wall_tps": 98.8,
+          "decode_gpu_ms": 10.12,
+          "decode_gpu_tps": 98.8
+        },
+        "eval_probe_1chunk_s": 0.244,
+        "eval_probe_resp": "OK 2202.39758697 255 8.17283238 0.003922 0.015686"
+      },
+      {
+        "label": "moe-h1",
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-h1-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 42.39,
+        "pp128": {
+          "prompt_toks": 136,
+          "prefill_tps": 1424.6,
+          "prefill_gpu_ms": 95.4,
+          "prefill_gpu_tps": 1425.6,
+          "decode_toks": 64,
+          "decode_wall_tps": 98.6,
+          "decode_gpu_ms": 10.14,
+          "decode_gpu_tps": 98.6
+        },
+        "pp512": {
+          "prompt_toks": 560,
+          "prefill_tps": 2994.7,
+          "prefill_gpu_ms": 187.0,
+          "prefill_gpu_tps": 2994.7,
+          "decode_toks": 64,
+          "decode_wall_tps": 101.0,
+          "decode_gpu_ms": 9.79,
+          "decode_gpu_tps": 102.1
+        },
+        "pp2048": {
+          "prompt_toks": 2106,
+          "prefill_tps": 4001.0,
+          "prefill_gpu_ms": 526.3,
+          "prefill_gpu_tps": 4001.5,
+          "decode_toks": 64,
+          "decode_wall_tps": 93.3,
+          "decode_gpu_ms": 10.71,
+          "decode_gpu_tps": 93.4
+        },
+        "eval_probe_1chunk_s": 0.246,
+        "eval_probe_resp": "OK 2208.44394711 255 8.24762408 0.003922 0.011765"
+      }
+    ]
+  },
+  "feldspar_baseline": {
+    "gpu": "NVIDIA H200, 143771 MiB, 620.70.10",
+    "build_s": 38.9,
+    "test_ok": true,
+    "mode": "profile",
+    "rows": [
+      {
+        "label": "moe-h3",
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-h3-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 95.27,
+        "pp128": {
+          "prompt_toks": 136,
+          "prefill_tps": 1228.8,
+          "prefill_gpu_ms": 110.7,
+          "prefill_gpu_tps": 1228.5,
+          "decode_toks": 64,
+          "decode_wall_tps": 83.2,
+          "decode_gpu_ms": 12.01,
+          "decode_gpu_tps": 83.3,
+          "profile_lines": [
+            "[PROFILE batch=136 start=0 nL=94] QKV=11.99ms | QKRoPE=1.13ms | Attn=2.20ms | O=11.59ms | Router=3.22ms | MoE_GU=59.28ms | SwiQ=1.39ms | MoE_Dn=21.28ms | SUM=112.08ms",
+            "[PROFILE batch=136 start=0 nL=94] QKV=11.91ms | QKRoPE=1.17ms | Attn=2.19ms | O=11.54ms | Router=3.12ms | MoE_GU=54.94ms | SwiQ=1.43ms | MoE_Dn=21.23ms | SUM=107.52ms"
+          ]
+        },
+        "pp512": {
+          "prompt_toks": 560,
+          "prefill_tps": 1947.2,
+          "prefill_gpu_ms": 287.6,
+          "prefill_gpu_tps": 1947.1,
+          "decode_toks": 64,
+          "decode_wall_tps": 74.1,
+          "decode_gpu_ms": 13.5,
+          "decode_gpu_tps": 74.1,
+          "profile_lines": [
+            "[PROFILE batch=560 start=0 nL=94] QKV=28.26ms | QKRoPE=2.79ms | Attn=7.67ms | O=30.17ms | Router=13.11ms | MoE_GU=131.56ms | SwiQ=6.10ms | MoE_Dn=65.85ms | SUM=285.52ms",
+            "[PROFILE batch=560 start=0 nL=94] QKV=28.16ms | QKRoPE=2.82ms | Attn=7.64ms | O=30.16ms | Router=13.10ms | MoE_GU=131.43ms | SwiQ=5.51ms | MoE_Dn=65.80ms | SUM=284.61ms"
+          ]
+        },
+        "pp2048": {
+          "prompt_toks": 2106,
+          "prefill_tps": 2375.2,
+          "prefill_gpu_ms": 886.6,
+          "prefill_gpu_tps": 2375.4,
+          "decode_toks": 64,
+          "decode_wall_tps": 46.2,
+          "decode_gpu_ms": 21.64,
+          "decode_gpu_tps": 46.2,
+          "profile_lines": [
+            "[PROFILE batch=1024 start=0 nL=94] QKV=48.95ms | QKRoPE=4.58ms | Attn=16.76ms | O=45.67ms | Router=13.39ms | MoE_GU=183.31ms | SwiQ=9.59ms | MoE_Dn=91.84ms | SUM=414.08ms",
+            "[PROFILE batch=1024 start=1024 nL=94] QKV=48.89ms | QKRoPE=4.62ms | Attn=38.73ms | O=45.67ms | Router=13.38ms | MoE_GU=159.59ms | SwiQ=9.58ms | MoE_Dn=79.70ms | SUM=400.16ms",
+            "[PROFILE batch=1024 start=0 nL=94] QKV=48.89ms | QKRoPE=4.61ms | Attn=16.71ms | O=45.66ms | Router=13.38ms | MoE_GU=183.40ms | SwiQ=9.62ms | MoE_Dn=91.87ms | SUM=414.14ms",
+            "[PROFILE batch=1024 start=1024 nL=94] QKV=48.61ms | QKRoPE=4.58ms | Attn=38.50ms | O=45.39ms | Router=13.33ms | MoE_GU=159.02ms | SwiQ=9.55ms | MoE_Dn=79.40ms | SUM=398.38ms"
+          ]
+        },
+        "eval_probe_1chunk_s": 3.368,
+        "eval_probe_resp": "OK 2190.70373086 255 8.41910281 0.007843 0.015686"
+      },
+      {
+        "label": "moe-h2",
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-h2-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 68.83,
+        "pp128": {
+          "prompt_toks": 136,
+          "prefill_tps": 1349.1,
+          "prefill_gpu_ms": 100.8,
+          "prefill_gpu_tps": 1349.2,
+          "decode_toks": 64,
+          "decode_wall_tps": 82.1,
+          "decode_gpu_ms": 12.18,
+          "decode_gpu_tps": 82.1,
+          "profile_lines": [
+            "[PROFILE batch=136 start=0 nL=94] QKV=12.01ms | QKRoPE=1.13ms | Attn=2.20ms | O=11.55ms | Router=3.22ms | MoE_GU=48.62ms | SwiQ=1.39ms | MoE_Dn=18.22ms | SUM=98.35ms",
+            "[PROFILE batch=136 start=0 nL=94] QKV=11.86ms | QKRoPE=1.17ms | Attn=2.20ms | O=11.49ms | Router=3.15ms | MoE_GU=48.30ms | SwiQ=1.43ms | MoE_Dn=18.14ms | SUM=97.73ms"
+          ]
+        },
+        "pp512": {
+          "prompt_toks": 560,
+          "prefill_tps": 2062.5,
+          "prefill_gpu_ms": 271.5,
+          "prefill_gpu_tps": 2062.6,
+          "decode_toks": 64,
+          "decode_wall_tps": 78.1,
+          "decode_gpu_ms": 12.8,
+          "decode_gpu_tps": 78.1,
+          "profile_lines": [
+            "[PROFILE batch=560 start=0 nL=94] QKV=28.11ms | QKRoPE=2.77ms | Attn=7.62ms | O=30.06ms | Router=13.04ms | MoE_GU=121.14ms | SwiQ=5.47ms | MoE_Dn=61.06ms | SUM=269.25ms",
+            "[PROFILE batch=560 start=0 nL=94] QKV=28.03ms | QKRoPE=2.81ms | Attn=7.59ms | O=29.98ms | Router=13.02ms | MoE_GU=120.66ms | SwiQ=5.52ms | MoE_Dn=60.86ms | SUM=268.47ms"
+          ]
+        },
+        "pp2048": {
+          "prompt_toks": 2106,
+          "prefill_tps": 2501.8,
+          "prefill_gpu_ms": 841.8,
+          "prefill_gpu_tps": 2501.8,
+          "decode_toks": 64,
+          "decode_wall_tps": 48.2,
+          "decode_gpu_ms": 20.73,
+          "decode_gpu_tps": 48.2,
+          "profile_lines": [
+            "[PROFILE batch=1024 start=0 nL=94] QKV=48.72ms | QKRoPE=4.58ms | Attn=16.68ms | O=45.42ms | Router=13.37ms | MoE_GU=169.05ms | SwiQ=9.60ms | MoE_Dn=85.39ms | SUM=392.81ms",
+            "[PROFILE batch=1024 start=1024 nL=94] QKV=48.63ms | QKRoPE=4.62ms | Attn=38.49ms | O=45.34ms | Router=13.37ms | MoE_GU=146.93ms | SwiQ=9.61ms | MoE_Dn=74.07ms | SUM=381.06ms",
+            "[PROFILE batch=1024 start=0 nL=94] QKV=48.56ms | QKRoPE=4.62ms | Attn=16.61ms | O=45.33ms | Router=13.34ms | MoE_GU=168.56ms | SwiQ=9.64ms | MoE_Dn=85.17ms | SUM=391.84ms",
+            "[PROFILE batch=1024 start=1024 nL=94] QKV=48.59ms | QKRoPE=4.57ms | Attn=38.47ms | O=45.33ms | Router=13.35ms | MoE_GU=146.91ms | SwiQ=9.56ms | MoE_Dn=74.07ms | SUM=380.84ms"
+          ]
+        },
+        "eval_probe_1chunk_s": 3.124,
+        "eval_probe_resp": "OK 2187.09871398 255 8.27090166 0.007843 0.007843"
+      },
+      {
+        "label": "moe-f600",
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-f600-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 62.22,
+        "pp128": {
+          "prompt_toks": 136,
+          "prefill_tps": 952.4,
+          "prefill_gpu_ms": 142.8,
+          "prefill_gpu_tps": 952.4,
+          "decode_toks": 64,
+          "decode_wall_tps": 83.0,
+          "decode_gpu_ms": 11.05,
+          "decode_gpu_tps": 90.5,
+          "profile_lines": [
+            "[PROFILE batch=136 start=0 nL=94] QKV=12.05ms | QKRoPE=1.14ms | Attn=2.21ms | O=11.59ms | Router=3.25ms | MoE_GU=71.56ms | SwiQ=1.41ms | MoE_Dn=34.47ms | SUM=137.68ms",
+            "[PROFILE batch=136 start=0 nL=94] QKV=11.91ms | QKRoPE=1.18ms | Attn=2.20ms | O=11.56ms | Router=3.16ms | MoE_GU=71.61ms | SwiQ=1.44ms | MoE_Dn=34.50ms | SUM=137.56ms"
+          ]
+        },
+        "pp512": {
+          "prompt_toks": 560,
+          "prefill_tps": 1738.4,
+          "prefill_gpu_ms": 322.1,
+          "prefill_gpu_tps": 1738.6,
+          "decode_toks": 64,
+          "decode_wall_tps": 80.2,
+          "decode_gpu_ms": 12.47,
+          "decode_gpu_tps": 80.2,
+          "profile_lines": [
+            "[PROFILE batch=560 start=0 nL=94] QKV=28.34ms | QKRoPE=2.79ms | Attn=7.66ms | O=30.17ms | Router=13.10ms | MoE_GU=153.72ms | SwiQ=5.50ms | MoE_Dn=77.90ms | SUM=319.18ms",
+            "[PROFILE batch=560 start=0 nL=94] QKV=28.32ms | QKRoPE=2.82ms | Attn=7.65ms | O=30.17ms | Router=13.07ms | MoE_GU=153.67ms | SwiQ=5.53ms | MoE_Dn=77.86ms | SUM=319.09ms"
+          ]
+        },
+        "pp2048": {
+          "prompt_toks": 2106,
+          "prefill_tps": 2111.7,
+          "prefill_gpu_ms": 997.3,
+          "prefill_gpu_tps": 2111.7,
+          "decode_toks": 64,
+          "decode_wall_tps": 49.2,
+          "decode_gpu_ms": 20.3,
+          "decode_gpu_tps": 49.3,
+          "profile_lines": [
+            "[PROFILE batch=1024 start=0 nL=94] QKV=49.11ms | QKRoPE=4.59ms | Attn=16.76ms | O=45.65ms | Router=13.39ms | MoE_GU=214.67ms | SwiQ=9.61ms | MoE_Dn=108.91ms | SUM=462.68ms",
+            "[PROFILE batch=1024 start=1024 nL=94] QKV=49.03ms | QKRoPE=4.61ms | Attn=38.72ms | O=45.64ms | Router=13.41ms | MoE_GU=188.28ms | SwiQ=9.61ms | MoE_Dn=95.46ms | SUM=444.74ms",
+            "[PROFILE batch=1024 start=0 nL=94] QKV=49.00ms | QKRoPE=4.61ms | Attn=16.72ms | O=45.65ms | Router=13.38ms | MoE_GU=214.87ms | SwiQ=9.65ms | MoE_Dn=109.05ms | SUM=462.92ms",
+            "[PROFILE batch=1024 start=1024 nL=94] QKV=49.05ms | QKRoPE=4.57ms | Attn=38.73ms | O=45.62ms | Router=13.37ms | MoE_GU=188.63ms | SwiQ=9.57ms | MoE_Dn=95.59ms | SUM=445.13ms"
+          ]
+        },
+        "eval_probe_1chunk_s": 3.156,
+        "eval_probe_resp": "OK 2190.84281282 255 8.22505990 0.007843 0.015686"
+      },
+      {
+        "label": "moe-f24",
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-f24-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 49.0,
+        "pp128": {
+          "prompt_toks": 136,
+          "prefill_tps": 952.0,
+          "prefill_gpu_ms": 142.8,
+          "prefill_gpu_tps": 952.4,
+          "decode_toks": 64,
+          "decode_wall_tps": 90.3,
+          "decode_gpu_ms": 11.07,
+          "decode_gpu_tps": 90.3,
+          "profile_lines": [
+            "[PROFILE batch=136 start=0 nL=94] QKV=12.18ms | QKRoPE=1.14ms | Attn=2.21ms | O=11.58ms | Router=3.25ms | MoE_GU=84.78ms | SwiQ=1.40ms | MoE_Dn=24.43ms | SUM=140.97ms",
+            "[PROFILE batch=136 start=0 nL=94] QKV=12.08ms | QKRoPE=1.18ms | Attn=2.21ms | O=11.57ms | Router=3.16ms | MoE_GU=84.72ms | SwiQ=1.45ms | MoE_Dn=23.36ms | SUM=139.73ms"
+          ]
+        },
+        "pp512": {
+          "prompt_toks": 560,
+          "prefill_tps": 1726.4,
+          "prefill_gpu_ms": 324.4,
+          "prefill_gpu_tps": 1726.3,
+          "decode_toks": 64,
+          "decode_wall_tps": 80.7,
+          "decode_gpu_ms": 12.38,
+          "decode_gpu_tps": 80.8,
+          "profile_lines": [
+            "[PROFILE batch=560 start=0 nL=94] QKV=28.26ms | QKRoPE=2.78ms | Attn=7.64ms | O=30.16ms | Router=13.07ms | MoE_GU=165.65ms | SwiQ=5.50ms | MoE_Dn=68.38ms | SUM=321.43ms",
+            "[PROFILE batch=560 start=0 nL=94] QKV=28.15ms | QKRoPE=2.81ms | Attn=7.64ms | O=30.15ms | Router=13.05ms | MoE_GU=165.68ms | SwiQ=5.54ms | MoE_Dn=68.36ms | SUM=321.38ms"
+          ]
+        },
+        "pp2048": {
+          "prompt_toks": 2106,
+          "prefill_tps": 2101.9,
+          "prefill_gpu_ms": 1001.9,
+          "prefill_gpu_tps": 2102.0,
+          "decode_toks": 64,
+          "decode_wall_tps": 49.5,
+          "decode_gpu_ms": 20.21,
+          "decode_gpu_tps": 49.5,
+          "profile_lines": [
+            "[PROFILE batch=1024 start=0 nL=94] QKV=49.01ms | QKRoPE=4.57ms | Attn=16.74ms | O=45.66ms | Router=13.36ms | MoE_GU=232.88ms | SwiQ=9.62ms | MoE_Dn=95.69ms | SUM=467.53ms",
+            "[PROFILE batch=1024 start=1024 nL=94] QKV=48.95ms | QKRoPE=4.60ms | Attn=38.71ms | O=45.62ms | Router=13.35ms | MoE_GU=203.70ms | SwiQ=9.62ms | MoE_Dn=83.08ms | SUM=447.62ms",
+            "[PROFILE batch=1024 start=0 nL=94] QKV=48.95ms | QKRoPE=4.60ms | Attn=16.71ms | O=45.65ms | Router=13.35ms | MoE_GU=232.78ms | SwiQ=9.66ms | MoE_Dn=95.62ms | SUM=467.33ms",
+            "[PROFILE batch=1024 start=1024 nL=94] QKV=48.67ms | QKRoPE=4.56ms | Attn=38.52ms | O=45.42ms | Router=13.30ms | MoE_GU=202.77ms | SwiQ=9.57ms | MoE_Dn=82.74ms | SUM=445.54ms"
+          ]
+        },
+        "eval_probe_1chunk_s": 3.066,
+        "eval_probe_resp": "OK 2202.56330642 255 8.17137845 0.003922 0.019608"
+      }
+    ]
+  },
+  "llamacpp": {
+    "gpu": "NVIDIA H200, 143771 MiB, 620.70.10",
+    "rows": [
+      {
+        "label": "Q3_K_M",
+        "size_gib": 104.72,
+        "ok": true,
+        "pp128": 712.1,
+        "pp512": 1660.1,
+        "pp2048": 1636.1,
+        "tg64": 103.5
+      },
+      {
+        "label": "Q2_K",
+        "size_gib": 79.81,
+        "ok": true,
+        "pp128": 773.4,
+        "pp512": 1771.8,
+        "pp2048": 1747.8,
+        "tg64": 105.5
+      },
+      {
+        "label": "IQ2_XS",
+        "size_gib": 61.11,
+        "ok": true,
+        "pp128": 794.8,
+        "pp512": 1678.4,
+        "pp2048": 1662.0,
+        "tg64": 92.4
+      },
+      {
+        "label": "IQ1_M",
+        "size_gib": 49.57,
+        "ok": true,
+        "pp128": 415.9,
+        "pp512": 886.0,
+        "pp2048": 882.3,
+        "tg64": 99.6
+      }
+    ]
+  }
+}

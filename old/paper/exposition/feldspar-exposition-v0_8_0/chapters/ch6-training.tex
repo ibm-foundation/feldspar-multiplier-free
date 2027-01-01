@@ -1,0 +1,112 @@
+\chapter{Training in Representation}
+\label{ch:training}
+
+Compression of existing checkpoints is the near program; the far
+program is training that never leaves the representation --- forward,
+backward, and optimizer all in exact triples, so that training itself
+inherits bit-reproducibility. This chapter follows the ladder the
+program built and closed on its sandbox vehicle, bottom rung to top.
+
+The positional framing gives the training program a sharper
+vocabulary without changing its results. The discrete move set of
+Chapter~\ref{ch:codec} \S\ref{sec:digitops} --- sign flip, octave
+shift, twist toggle, unit multiplication, digit edit, digit append,
+glue reassignment --- is the alphabet a discrete optimizer works in,
+each move with a known geometric displacement. Precision annealing
+becomes string annealing (train at a short prefix, append digits on a
+schedule --- the same inverted-anneal instinct the from-scratch
+proposal reached empirically), and the corruption process for
+annealed discrete training is suffix truncation, supplied natively by
+the representation. Whether the structured move alphabet beats
+unstructured proposals at matched budget is pre-registered as G3(ii);
+carry-form error-feedback accumulation --- the residual as a numeral,
+draining as carry propagation --- is the engine-layer candidate G5.
+Both \statusnotrun.
+
+\section{The conjugate pass}
+
+The two-path GEMV is an exact integer linear map of the residual data;
+its adjoint is therefore also exact, and --- by the same conjugation
+algebra that built the forward --- has the same two-path shape. The
+backward pass composes label conjugations (free at write time) with
+select--add against the transposed code stream: the \emph{conjugate
+pass}. The adjoint identities are machine-verified, and backward parity
+with the reference autograd is bit-exact on the sandbox (ladder gate
+GT0, \statusmeasured). Gradients ride the same triple format as
+activations, with their own residual width $b_g$.
+
+\section{The dyadic optimizer}
+
+The optimizer of record is a \emph{dyadic Lion}: sign-based updates
+with momentum, all state carried as exact triples, learning rates as
+dyadic exponents --- an update is an exponent decrement plus lattice
+addition, with snap-on-overflow as a counted event. Master weights are
+exact triples; the deployed weight is the codebook skeleton of the
+master, so the factorization residual \emph{is} the error-feedback
+accumulator --- no separate accumulator exists, the representation
+itself remembers what deployment discards.
+
+Because every reduction in forward, backward, and update is exact
+integer arithmetic, training is \textbf{bit-reproducible}: two runs
+from the same seed produce identical checkpoints, on any conforming
+platform, at any parallel decomposition (\statusmeasured\ at sandbox
+scale, ladder gate GT1; the dyadic-LR penalty against a float control
+measured at $-0.0015$ nats --- indistinguishable). The finite-width
+frontier --- gradient, momentum, and update residual widths
+$(b_g, b_m, b_\mu) = (4, 12, 8)$ --- costs $+0.004$ nats against the
+infinite-width proxy (GT2), and the exponent-window tail check found
+0 of 1.1M chunks outside a 16-wide window (GT3).
+
+\section{The normalization island}
+
+One operation in a transformer refuses integer exactness by nature:
+normalization \citep{zhang2019rmsnorm}, with its division and square
+root. The program's resolution has three parts, each chosen to keep
+the multiplier-free and exactness invariants:
+
+\begin{enumerate}
+\item $r^2 = \langle x, x\rangle$ is computed on \emph{count wires} ---
+exact integers from the same select--add machinery.
+\item $1/r = 2^{-a}/\sqrt{m}$ splits into an exponent part (a shift)
+and an odd-mantissa part served by a small ROM at the width the
+representation requires --- at 2-bit normalization width the measured
+cost is $-0.0006$ nats, i.e.\ nothing (\statusmeasured).
+\item The backward uses \emph{projection}: the true Jacobian of
+normalization projects the gradient onto the tangent space of the
+sphere, an expression with no quotient rule and hence no division.
+\end{enumerate}
+
+Zero divisions remain anywhere in the training loop. The general
+pattern --- move the analytic singularity into a declared, tabulated
+island and keep its boundary exact --- is the same one that handles
+softmax on the inference side ($\exp_2$ of a scaled integer score is a
+shift).
+
+\section{The upper rungs}
+
+Two further rungs closed on the sandbox. \textbf{Track Q} replaces
+independent 4-column blocks with Hamilton-tied quaternion linear maps
+--- the weight \emph{is} a quaternion acting by multiplication, so the
+parameter count per block drops $4\times$ --- and beats the untied
+baseline by $0.25$ nats at matched bytes (\statusmeasured,
+regime-labeled). \textbf{From-scratch training} (the program's open
+frontier) treats initialization as a design element: dyadic-snapped
+Kaiming, cold-start label walks, and an inverted annealing schedule
+--- residual width \emph{grows} as training proceeds, the opposite of
+standard QAT folklore, because early training needs directions, not
+precision. A separate proposal explored dyadic preconditioning
+(second moments in the exponent); its first gate came back negative
+with mechanism, and is recorded as such --- the ladder keeps its
+failures.
+
+\section{What full closure means}
+
+With every rung in place, the closed pipeline --- dyadic attention,
+integer nonlinearity, normalization island in the loop --- tracks the
+float model within $0.003$ nats on the sandbox vehicle
+(\statusmeasured). The claim worth internalizing is not the number
+but its \emph{kind}: it is a statement about a format, verified by
+identity, not a kernel benchmarked by tolerance. Scaling the training
+ladder beyond the sandbox --- the 3B support-preserving QAT of
+Chapter~\ref{ch:evidence} is its first industrial step --- is where
+the program currently lives.

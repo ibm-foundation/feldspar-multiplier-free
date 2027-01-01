@@ -1,0 +1,6 @@
+module	luts
+32 select-add PEs	14976
+Online RHT-64	5315
+Engine control & SRAM	4364
+CXL CSR & arbiter	1750
+Shared T16 builder	157

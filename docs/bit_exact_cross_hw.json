@@ -1,0 +1,327 @@
+{
+  "model": "Qwen/Qwen3-1.7B",
+  "profile": "H4-Twist (G128, act_qmax=127, zero-calibration)",
+  "n_prompts": 16,
+  "gen_tokens_per_prompt": 64,
+  "total_gen_tokens": 1024,
+  "vocab_size": 151936,
+  "total_final_logits": 2430976,
+  "backends": {
+    "arm64_cpu": "Apple M3 Max Arm64 CPU (NEON)",
+    "metal_gpu": "Apple M3 Max Metal GPU",
+    "x86_cpu": "Linux x86_64 CPU (AVX2)",
+    "cuda_h100": "NVIDIA H100 CUDA GPU"
+  },
+  "wikitext2_ppl_nonoverlapping": {
+    "h4_fp16_scales_32x2048": {
+      "ppl": 18.3187,
+      "scored_tokens": 32736
+    },
+    "h4_pow2_scales_32x2048": {
+      "ppl": 19.1874,
+      "scored_tokens": 32736
+    },
+    "h4_fp16_scales_4x2048": {
+      "ppl": 18.9158,
+      "scored_tokens": 4092
+    },
+    "h4_pow2_scales_4x2048": {
+      "ppl": 20.287,
+      "scored_tokens": 4092
+    },
+    "bf16_4x2048": {
+      "ppl": 15.2748,
+      "scored_tokens": 4092
+    }
+  },
+  "modes": {
+    "fp16_m0": {
+      "description": "FP16 group scales, default FP32 runtime (det_mode=0)",
+      "four_way_token_matches": 580,
+      "four_way_token_pct": 56.64,
+      "four_way_hash_matches": 0,
+      "four_way_logit_bit_mismatches": 2430976,
+      "worst_pair_token_matches": 645,
+      "worst_pair_logit_bit_mismatches": 2430976,
+      "worst_pair_max_abs_logit_diff": 36.59172463417053,
+      "all_logits_fnv64_by_backend": {
+        "arm64_cpu": "b889d57f14c40bb7",
+        "metal_gpu": "a29deb1e95dfb0cb",
+        "x86_cpu": "290349c584c526a7",
+        "cuda_h100": "6ded8c20a5b30300"
+      },
+      "all_gen_fnv64_by_backend": {
+        "arm64_cpu": "70f90ec356950425",
+        "metal_gpu": "dcc1a5ac3cd74230",
+        "x86_cpu": "b8ea10915197e0ae",
+        "cuda_h100": "1267c314b5ff42ad"
+      },
+      "step_tps_by_backend": {
+        "arm64_cpu": 50.02,
+        "metal_gpu": 185.92,
+        "x86_cpu": 4.45,
+        "cuda_h100": 622.0
+      },
+      "pairs": {
+        "arm64_cpu_vs_metal_gpu": {
+          "token_matches": 763,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430975,
+          "max_abs_logit_diff": 32.12071228027344
+        },
+        "arm64_cpu_vs_x86_cpu": {
+          "token_matches": 645,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430975,
+          "max_abs_logit_diff": 32.433189392089844
+        },
+        "arm64_cpu_vs_cuda_h100": {
+          "token_matches": 729,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430975,
+          "max_abs_logit_diff": 36.59172463417053
+        },
+        "metal_gpu_vs_x86_cpu": {
+          "token_matches": 801,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430976,
+          "max_abs_logit_diff": 24.914539337158203
+        },
+        "metal_gpu_vs_cuda_h100": {
+          "token_matches": 741,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430975,
+          "max_abs_logit_diff": 36.4804105758667
+        },
+        "x86_cpu_vs_cuda_h100": {
+          "token_matches": 755,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430976,
+          "max_abs_logit_diff": 36.58668529987335
+        }
+      }
+    },
+    "pow2_m0": {
+      "description": "Power-of-two weight scales, default FP32 runtime (det_mode=0)",
+      "four_way_token_matches": 539,
+      "four_way_token_pct": 52.64,
+      "four_way_hash_matches": 0,
+      "four_way_logit_bit_mismatches": 2430976,
+      "worst_pair_token_matches": 688,
+      "worst_pair_logit_bit_mismatches": 2430976,
+      "worst_pair_max_abs_logit_diff": 49.784101724624634,
+      "all_logits_fnv64_by_backend": {
+        "arm64_cpu": "2274d7a47e4bf1f2",
+        "metal_gpu": "7669d49381f6dec2",
+        "x86_cpu": "613570ec4fdcbec7",
+        "cuda_h100": "760d80a7a350ac7e"
+      },
+      "all_gen_fnv64_by_backend": {
+        "arm64_cpu": "a6a6f5ccaf2bb719",
+        "metal_gpu": "3bfeec7c2cdcc1c9",
+        "x86_cpu": "8a18ff92c582f82a",
+        "cuda_h100": "57cb166a8e1b4c52"
+      },
+      "step_tps_by_backend": {
+        "arm64_cpu": 53.6,
+        "metal_gpu": 185.34,
+        "x86_cpu": 4.53,
+        "cuda_h100": 618.38
+      },
+      "pairs": {
+        "arm64_cpu_vs_metal_gpu": {
+          "token_matches": 717,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430976,
+          "max_abs_logit_diff": 49.784101724624634
+        },
+        "arm64_cpu_vs_x86_cpu": {
+          "token_matches": 701,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430975,
+          "max_abs_logit_diff": 32.00069236755371
+        },
+        "arm64_cpu_vs_cuda_h100": {
+          "token_matches": 765,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430975,
+          "max_abs_logit_diff": 49.755080223083496
+        },
+        "metal_gpu_vs_x86_cpu": {
+          "token_matches": 688,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430974,
+          "max_abs_logit_diff": 47.02444672584534
+        },
+        "metal_gpu_vs_cuda_h100": {
+          "token_matches": 756,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430975,
+          "max_abs_logit_diff": 40.11147975921631
+        },
+        "x86_cpu_vs_cuda_h100": {
+          "token_matches": 718,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430972,
+          "max_abs_logit_diff": 46.9954252243042
+        }
+      }
+    },
+    "pow2_m1": {
+      "description": "Power-of-two + exact int64 linears only (det_mode=1)",
+      "four_way_token_matches": 446,
+      "four_way_token_pct": 43.55,
+      "four_way_hash_matches": 0,
+      "four_way_logit_bit_mismatches": 2430976,
+      "worst_pair_token_matches": 559,
+      "worst_pair_logit_bit_mismatches": 2430588,
+      "worst_pair_max_abs_logit_diff": 49.62353515625,
+      "all_logits_fnv64_by_backend": {
+        "arm64_cpu": "791a87e43c79fa37",
+        "metal_gpu": "62b327714cd156ad",
+        "x86_cpu": "23bf65ad6dca9015",
+        "cuda_h100": "9a92274d53edc16a"
+      },
+      "all_gen_fnv64_by_backend": {
+        "arm64_cpu": "ab783242fa7c8e06",
+        "metal_gpu": "31054f87083c86b5",
+        "x86_cpu": "04199a392ad338a4",
+        "cuda_h100": "92bf48bdf4a880a4"
+      },
+      "step_tps_by_backend": {
+        "arm64_cpu": 3.84,
+        "metal_gpu": 37.8,
+        "x86_cpu": 4.33,
+        "cuda_h100": 107.59
+      },
+      "pairs": {
+        "arm64_cpu_vs_metal_gpu": {
+          "token_matches": 559,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430588,
+          "max_abs_logit_diff": 49.54638671875
+        },
+        "arm64_cpu_vs_x86_cpu": {
+          "token_matches": 670,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430351,
+          "max_abs_logit_diff": 49.284912109375
+        },
+        "arm64_cpu_vs_cuda_h100": {
+          "token_matches": 677,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430467,
+          "max_abs_logit_diff": 49.62353515625
+        },
+        "metal_gpu_vs_x86_cpu": {
+          "token_matches": 749,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430146,
+          "max_abs_logit_diff": 33.069580078125
+        },
+        "metal_gpu_vs_cuda_h100": {
+          "token_matches": 664,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430318,
+          "max_abs_logit_diff": 33.069091796875
+        },
+        "x86_cpu_vs_cuda_h100": {
+          "token_matches": 673,
+          "total_tokens": 1024,
+          "hash_matches": 0,
+          "logit_bit_mismatches": 2430339,
+          "max_abs_logit_diff": 32.589111328125
+        }
+      }
+    },
+    "pow2_m2": {
+      "description": "Power-of-two + exact int64 linears + fixed-order IEEE-754 non-linearities (det_mode=2)",
+      "four_way_token_matches": 1024,
+      "four_way_token_pct": 100.0,
+      "four_way_hash_matches": 16,
+      "four_way_logit_bit_mismatches": 0,
+      "worst_pair_token_matches": 1024,
+      "worst_pair_logit_bit_mismatches": 0,
+      "worst_pair_max_abs_logit_diff": 0.0,
+      "all_logits_fnv64_by_backend": {
+        "arm64_cpu": "9952669cd5faa238",
+        "metal_gpu": "9952669cd5faa238",
+        "x86_cpu": "9952669cd5faa238",
+        "cuda_h100": "9952669cd5faa238"
+      },
+      "all_gen_fnv64_by_backend": {
+        "arm64_cpu": "2bbe7498e64d4948",
+        "metal_gpu": "2bbe7498e64d4948",
+        "x86_cpu": "2bbe7498e64d4948",
+        "cuda_h100": "2bbe7498e64d4948"
+      },
+      "step_tps_by_backend": {
+        "arm64_cpu": 5.44,
+        "metal_gpu": 12.4,
+        "x86_cpu": 4.22,
+        "cuda_h100": 33.33
+      },
+      "pairs": {
+        "arm64_cpu_vs_metal_gpu": {
+          "token_matches": 1024,
+          "total_tokens": 1024,
+          "hash_matches": 16,
+          "logit_bit_mismatches": 0,
+          "max_abs_logit_diff": 0.0
+        },
+        "arm64_cpu_vs_x86_cpu": {
+          "token_matches": 1024,
+          "total_tokens": 1024,
+          "hash_matches": 16,
+          "logit_bit_mismatches": 0,
+          "max_abs_logit_diff": 0.0
+        },
+        "arm64_cpu_vs_cuda_h100": {
+          "token_matches": 1024,
+          "total_tokens": 1024,
+          "hash_matches": 16,
+          "logit_bit_mismatches": 0,
+          "max_abs_logit_diff": 0.0
+        },
+        "metal_gpu_vs_x86_cpu": {
+          "token_matches": 1024,
+          "total_tokens": 1024,
+          "hash_matches": 16,
+          "logit_bit_mismatches": 0,
+          "max_abs_logit_diff": 0.0
+        },
+        "metal_gpu_vs_cuda_h100": {
+          "token_matches": 1024,
+          "total_tokens": 1024,
+          "hash_matches": 16,
+          "logit_bit_mismatches": 0,
+          "max_abs_logit_diff": 0.0
+        },
+        "x86_cpu_vs_cuda_h100": {
+          "token_matches": 1024,
+          "total_tokens": 1024,
+          "hash_matches": 16,
+          "logit_bit_mismatches": 0,
+          "max_abs_logit_diff": 0.0
+        }
+      }
+    }
+  }
+}

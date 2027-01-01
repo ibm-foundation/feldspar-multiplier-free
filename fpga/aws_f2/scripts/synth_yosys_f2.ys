@@ -1,0 +1,24 @@
+# Copyright IBM Corp. 2026
+# SPDX-License-Identifier: Apache-2.0
+
+log "=== [1] twindragon_t24_builder (ACT_W=8, T16_W=11) ==="
+read_verilog -sv -Irtl rtl/twindragon_t24_builder.sv
+hierarchy -check -top twindragon_t24_builder -chparam ACT_W 8 -chparam T16_W 11
+synth_xilinx -family xcup -top twindragon_t24_builder
+stat
+
+design -reset
+log "=== [2] twindragon_unified_pe (1 lane, T16+T24+Conj, ACT_W=8, int64 acc) ==="
+read_verilog -sv -Irtl rtl/twindragon_unified_pe.sv
+hierarchy -check -top twindragon_unified_pe -chparam T16_W 11
+synth_xilinx -family xcup -top twindragon_unified_pe
+stat
+
+design -reset
+log "=== [3] cl_twindragon_hbm_channel (1 HBM2 ch, 32 unified PEs, AXI4-512b) ==="
+read_verilog -sv -Irtl rtl/twindragon_t24_builder.sv
+read_verilog -sv -Irtl rtl/twindragon_unified_pe.sv
+read_verilog -sv -Irtl rtl/cl_twindragon_hbm_channel.sv
+hierarchy -check -top cl_twindragon_hbm_channel -chparam ACT_W 8 -chparam ACT_SRAM_ADDR_W 6
+synth_xilinx -family xcup -top cl_twindragon_hbm_channel
+stat

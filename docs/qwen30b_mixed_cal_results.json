@@ -1,0 +1,122 @@
+{
+  "stage0_qwen30b_mixed": {
+    "model": "qwen3-30b-a3b",
+    "cal_mix": "mixed",
+    "cal_manifest": {
+      "prose": {
+        "source": "allenai/c4:train",
+        "samples": 32,
+        "tokens": 65536
+      },
+      "code": {
+        "source": "iamtarun/python_code_instructions_18k_alpaca:train",
+        "samples": 32,
+        "tokens": 65536
+      },
+      "reasoning": {
+        "source": "open-thoughts/OpenThoughts-114k:train",
+        "samples": 32,
+        "tokens": 65536
+      },
+      "math": {
+        "source": "meta-math/MetaMathQA:train",
+        "samples": 16,
+        "tokens": 32768
+      },
+      "chat": {
+        "source": "HuggingFaceH4/ultrachat_200k:train_sft",
+        "samples": 16,
+        "tokens": 32768
+      }
+    },
+    "cal_samples": 128,
+    "cal_seqlen": 2048,
+    "total_tokens": 262144,
+    "elapsed_s": 713.1,
+    "min_hits_overall": 0,
+    "p5_hits_median": 2787,
+    "median_hits_overall": 16006,
+    "max_hits_overall": 117694,
+    "zero_hit_experts": 32,
+    "hessian_dir": "/cache/hessians/qwen3-30b-a3b_mixed_128x2048"
+  },
+  "qwen30b_mixed": [
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h34",
+      "mode": "full-ldlq",
+      "body_bpw": 3.76,
+      "wt2_ppl_2048": 7.7965,
+      "wt2_ppl_4x512": 7.8411,
+      "lm_eval": {},
+      "quant_s": 1924.0,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h34-mixed-full-ldlq.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h34",
+      "mode": "gauge-ldlq",
+      "body_bpw": 3.76,
+      "wt2_ppl_2048": 7.7577,
+      "wt2_ppl_4x512": 7.8689,
+      "lm_eval": {},
+      "quant_s": 2371.9,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h34-mixed-gauge-ldlq.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h3",
+      "mode": "full-ldlq",
+      "body_bpw": 3.44,
+      "wt2_ppl_2048": 7.8631,
+      "wt2_ppl_4x512": 7.8919,
+      "lm_eval": {},
+      "quant_s": 1553.4,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h3-mixed-full-ldlq.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h3",
+      "mode": "gauge-ldlq",
+      "body_bpw": 3.44,
+      "wt2_ppl_2048": 7.8463,
+      "wt2_ppl_4x512": 7.7509,
+      "lm_eval": {},
+      "quant_s": 2354.2,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h3-mixed-gauge-ldlq.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h23",
+      "mode": "full-ldlq",
+      "body_bpw": 2.79,
+      "wt2_ppl_2048": 8.5294,
+      "wt2_ppl_4x512": 8.8641,
+      "lm_eval": {},
+      "quant_s": 1441.6,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h23-mixed-full-ldlq.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h23",
+      "mode": "gauge-ldlq",
+      "body_bpw": 2.79,
+      "wt2_ppl_2048": 8.3276,
+      "wt2_ppl_4x512": 8.4969,
+      "lm_eval": {},
+      "quant_s": 2289.6,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h23-mixed-gauge-ldlq.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h2",
+      "mode": "gauge-ldlq",
+      "body_bpw": 2.47,
+      "wt2_ppl_2048": 8.7217,
+      "wt2_ppl_4x512": 9.2089,
+      "lm_eval": {},
+      "quant_s": 2242.6,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h2-mixed-gauge-ldlq.fspr"
+    }
+  ]
+}

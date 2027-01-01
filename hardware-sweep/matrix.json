@@ -1,0 +1,276 @@
+{
+  "project_tag": "twindragon-sweep",
+  "region": "us-east-2",
+  "account_id": "000000000000",
+  "bucket": "feldspar-sweep-000000000000-us-east-2",
+  "iam_role_name": "feldspar-sweep-ec2-role",
+  "iam_profile_name": "feldspar-sweep-ec2-profile",
+  "security_group_name": "feldspar-sweep-sg",
+  "prompt_128": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation, and the Hurwitz integers form a maximal order whose 24 units give the vertices of the 24-cell in four-dimensional Euclidean space. In modern neural network quantization, structured four-dimensional lattices reduce quantization distortion significantly compared to independent scalar rounding while enabling fast integer dot products on both CPUs and GPUs. Explain the geometric relationship between the D4 root lattice, the Hurwitz integer ring, and efficient low-bit matrix multiplication in transformer inference:",
+  "models": [
+    {
+      "key": "qwen3-0.6b",
+      "hf_repo": "Qwen/Qwen3-0.6B",
+      "profiles": ["h4-dot", "h45p-dot"],
+      "gguf_repo": "unsloth/Qwen3-0.6B-GGUF",
+      "gguf_patterns": ["Q4_K_M", "IQ4_XS", "Q3_K_M"],
+      "min_ram_gib": 8,
+      "mac_m1_profiles": ["h4-dot", "h45p-dot"],
+      "mac_m1_gguf": ["Q4_K_M", "IQ4_XS", "Q3_K_M"]
+    },
+    {
+      "key": "olmoe",
+      "hf_repo": "allenai/OLMoE-1B-7B-0924",
+      "profiles": ["moe-h4", "moe-h34", "moe-h3"],
+      "gguf_repo": "allenai/OLMoE-1B-7B-0924-GGUF",
+      "gguf_patterns": ["q4_k_m", "q3_k_m"],
+      "min_ram_gib": 16,
+      "mac_m1_profiles": ["moe-h4", "moe-h34", "moe-h3"],
+      "mac_m1_gguf": ["q4_k_m", "q3_k_m"]
+    },
+    {
+      "key": "qwen3-30b-a3b",
+      "hf_repo": "Qwen/Qwen3-30B-A3B",
+      "profiles": ["moe-h4", "moe-h34", "moe-h3"],
+      "gguf_repo": "unsloth/Qwen3-30B-A3B-GGUF",
+      "gguf_patterns": ["Q4_K_M", "IQ4_XS", "Q3_K_M"],
+      "min_ram_gib": 32,
+      "mac_m1_profiles": ["moe-h3"],
+      "mac_m1_gguf": []
+    },
+    {
+      "key": "qwen3-235b-a22b",
+      "hf_repo": "Qwen/Qwen3-235B-A22B",
+      "profiles": ["moe-h34", "moe-h3"],
+      "gguf_repo": "unsloth/Qwen3-235B-A22B-GGUF",
+      "gguf_patterns": ["Q3_K_M", "Q4_K_M"],
+      "min_ram_gib": 256,
+      "mac_m1_profiles": [],
+      "mac_m1_gguf": []
+    }
+  ],
+  "market_type": "on-demand",
+  "phase0": {
+    "instance_type": "c8i.4xlarge",
+    "arch": "amd64",
+    "ebs_gb": 1100,
+    "ebs_iops": 6000,
+    "ebs_throughput_mbps": 500,
+    "watchdog_minutes": 480
+  },
+  "phase1a_x86": [
+    {
+      "instance_type": "c7i.16xlarge",
+      "label": "Intel Sapphire Rapids (AVX-512)",
+      "arch": "amd64",
+      "vcpus": 64,
+      "ram_gib": 128,
+      "ebs_gb": 220,
+      "threads": [1, 4, 8, 16, 32, 64],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 240
+    },
+    {
+      "instance_type": "c8i.16xlarge",
+      "label": "Intel Granite Rapids (AVX-512)",
+      "arch": "amd64",
+      "vcpus": 64,
+      "ram_gib": 128,
+      "ebs_gb": 220,
+      "threads": [1, 4, 8, 16, 32, 64],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 240
+    },
+    {
+      "instance_type": "c7a.16xlarge",
+      "label": "AMD EPYC Genoa (AVX-512)",
+      "arch": "amd64",
+      "vcpus": 64,
+      "ram_gib": 128,
+      "ebs_gb": 220,
+      "threads": [1, 4, 8, 16, 32, 64],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 240
+    },
+    {
+      "instance_type": "c8a.16xlarge",
+      "label": "AMD EPYC Turin Zen 5 (AVX-512)",
+      "arch": "amd64",
+      "vcpus": 64,
+      "ram_gib": 128,
+      "ebs_gb": 220,
+      "threads": [1, 4, 8, 16, 32, 64],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 240
+    }
+  ],
+  "phase1b_arm": [
+    {
+      "instance_type": "c7g.16xlarge",
+      "label": "AWS Graviton3 (Armv8.4 NEON+sdot)",
+      "arch": "arm64",
+      "vcpus": 64,
+      "ram_gib": 128,
+      "ebs_gb": 220,
+      "threads": [1, 4, 8, 16, 32, 64],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 240
+    },
+    {
+      "instance_type": "c8g.16xlarge",
+      "label": "AWS Graviton4 (Armv9 12-ch DDR5)",
+      "arch": "arm64",
+      "vcpus": 64,
+      "ram_gib": 128,
+      "ebs_gb": 220,
+      "threads": [1, 4, 8, 16, 32, 64],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 240
+    },
+    {
+      "instance_type": "r8g.24xlarge",
+      "label": "AWS Graviton4 768 GiB (96 vCPU)",
+      "arch": "arm64",
+      "vcpus": 96,
+      "ram_gib": 768,
+      "ebs_gb": 600,
+      "threads": [1, 8, 16, 32, 64, 96],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b", "qwen3-235b-a22b"],
+      "watchdog_minutes": 360
+    }
+  ],
+  "phase1_4xl": [
+    {
+      "instance_type": "c8i.4xlarge",
+      "label": "Intel Granite Rapids (AVX-512, 16 vCPU)",
+      "arch": "amd64",
+      "vcpus": 16,
+      "ram_gib": 32,
+      "ebs_gb": 120,
+      "threads": [1, 4, 8, 16],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 180
+    },
+    {
+      "instance_type": "c7i.4xlarge",
+      "label": "Intel Sapphire Rapids (AVX-512, 16 vCPU)",
+      "arch": "amd64",
+      "vcpus": 16,
+      "ram_gib": 32,
+      "ebs_gb": 120,
+      "threads": [1, 4, 8, 16],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 180
+    },
+    {
+      "instance_type": "c8a.4xlarge",
+      "label": "AMD EPYC Turin Zen 5 (AVX-512, 16 vCPU)",
+      "arch": "amd64",
+      "vcpus": 16,
+      "ram_gib": 32,
+      "ebs_gb": 120,
+      "threads": [1, 4, 8, 16],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 180
+    },
+    {
+      "instance_type": "c7a.4xlarge",
+      "label": "AMD EPYC Genoa (AVX-512, 16 vCPU)",
+      "arch": "amd64",
+      "vcpus": 16,
+      "ram_gib": 32,
+      "ebs_gb": 120,
+      "threads": [1, 4, 8, 16],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 180
+    },
+    {
+      "instance_type": "c7g.4xlarge",
+      "label": "AWS Graviton3 (Armv8.4 NEON+sdot, 16 vCPU)",
+      "arch": "arm64",
+      "vcpus": 16,
+      "ram_gib": 32,
+      "ebs_gb": 120,
+      "threads": [1, 4, 8, 16],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 180
+    },
+    {
+      "instance_type": "c8g.4xlarge",
+      "label": "AWS Graviton4 (Armv9 DDR5, 16 vCPU)",
+      "arch": "arm64",
+      "vcpus": 16,
+      "ram_gib": 32,
+      "ebs_gb": 120,
+      "threads": [1, 4, 8, 16],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "watchdog_minutes": 180
+    },
+    {
+      "instance_type": "r8g.4xlarge",
+      "label": "AWS Graviton4 128 GiB (16 vCPU, 235B-A22B)",
+      "arch": "arm64",
+      "vcpus": 16,
+      "ram_gib": 128,
+      "ebs_gb": 300,
+      "threads": [1, 4, 8, 16],
+      "models": ["qwen3-235b-a22b"],
+      "watchdog_minutes": 240
+    }
+  ],
+  "phase1_highram": [
+    {
+      "instance_type": "r8g.24xlarge",
+      "label": "AWS Graviton4 768 GiB (96 vCPU, Armv9 12-ch DDR5)",
+      "arch": "arm64",
+      "vcpus": 96,
+      "ram_gib": 768,
+      "ebs_gb": 350,
+      "threads": [1, 8, 16, 32, 64, 96],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b", "qwen3-235b-a22b"],
+      "watchdog_minutes": 240
+    },
+    {
+      "instance_type": "r8a.24xlarge",
+      "label": "AMD EPYC Turin Zen 5 768 GiB (96 vCPU, AVX-512)",
+      "arch": "amd64",
+      "vcpus": 96,
+      "ram_gib": 768,
+      "ebs_gb": 350,
+      "threads": [1, 8, 16, 32, 64, 96],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b", "qwen3-235b-a22b"],
+      "watchdog_minutes": 240
+    },
+    {
+      "instance_type": "r8i.24xlarge",
+      "label": "Intel Granite Rapids 768 GiB (96 vCPU, AVX-512)",
+      "arch": "amd64",
+      "vcpus": 96,
+      "ram_gib": 768,
+      "ebs_gb": 350,
+      "threads": [1, 8, 16, 32, 64, 96],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b", "qwen3-235b-a22b"],
+      "watchdog_minutes": 240
+    }
+  ],
+  "phase3_mac": [
+    {
+      "instance_type": "mac-m4pro.metal",
+      "label": "Apple M4 Pro (48 GB, 273 GB/s)",
+      "ram_gib": 48,
+      "ebs_gb": 300,
+      "threads": [1, 4, 8, 10],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "wired_limit_mb": 40960
+    },
+    {
+      "instance_type": "mac2.metal",
+      "label": "Apple M1 (16 GB, 68 GB/s)",
+      "ram_gib": 16,
+      "ebs_gb": 200,
+      "threads": [1, 4],
+      "models": ["qwen3-0.6b", "olmoe", "qwen3-30b-a3b"],
+      "wired_limit_mb": 13312
+    }
+  ]
+}

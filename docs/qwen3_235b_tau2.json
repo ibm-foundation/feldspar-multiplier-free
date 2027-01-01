@@ -1,0 +1,403 @@
+{
+  "model": "qwen3-235b-a22b-instruct-2507",
+  "suite": "tau2-bench",
+  "domains": [
+    "airline",
+    "retail",
+    "telecom"
+  ],
+  "num_trials": 1,
+  "user_llm": "openai/user-sim",
+  "results": [
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "bf16_ref",
+      "family": "bf16",
+      "domains": {
+        "airline": {
+          "n": 50,
+          "passed": 17,
+          "pass_at_1": 34.0,
+          "avg_reward": 34.0,
+          "error_or_maxstep": 6,
+          "avg_messages": 22.9,
+          "elapsed_s": 3054.8
+        },
+        "retail": {
+          "n": 114,
+          "passed": 46,
+          "pass_at_1": 40.35,
+          "avg_reward": 40.35,
+          "error_or_maxstep": 40,
+          "avg_messages": 16.1,
+          "elapsed_s": 5752.8
+        },
+        "telecom": {
+          "n": 114,
+          "passed": 39,
+          "pass_at_1": 34.21,
+          "avg_reward": 34.21,
+          "error_or_maxstep": 22,
+          "avg_messages": 54.6,
+          "elapsed_s": 4247.4
+        }
+      },
+      "overall_micro": 36.69,
+      "overall_macro": 36.19,
+      "total_passed": 102,
+      "total_n": 278,
+      "elapsed_s": 13061.2
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "td_Td-24",
+      "family": "twindragon",
+      "domains": {
+        "airline": {
+          "n": 50,
+          "passed": 22,
+          "pass_at_1": 44.0,
+          "avg_reward": 44.0,
+          "error_or_maxstep": 7,
+          "avg_messages": 21.6,
+          "elapsed_s": 6960.7
+        },
+        "retail": {
+          "n": 114,
+          "passed": 38,
+          "pass_at_1": 33.33,
+          "avg_reward": 33.33,
+          "error_or_maxstep": 40,
+          "avg_messages": 17.1,
+          "elapsed_s": 21822.4
+        },
+        "telecom": {
+          "n": 114,
+          "passed": 34,
+          "pass_at_1": 29.82,
+          "avg_reward": 29.82,
+          "error_or_maxstep": 0,
+          "avg_messages": 50.0,
+          "elapsed_s": 12130.9
+        }
+      },
+      "overall_micro": 33.81,
+      "overall_macro": 35.72,
+      "total_passed": 94,
+      "total_n": 278,
+      "elapsed_s": 12139.8
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "td_Td-600",
+      "family": "twindragon",
+      "domains": {
+        "airline": {
+          "n": 50,
+          "passed": 21,
+          "pass_at_1": 42.0,
+          "avg_reward": 42.0,
+          "error_or_maxstep": 6,
+          "avg_messages": 21.8,
+          "elapsed_s": 6424.1
+        },
+        "retail": {
+          "n": 114,
+          "passed": 40,
+          "pass_at_1": 35.09,
+          "avg_reward": 35.09,
+          "error_or_maxstep": 40,
+          "avg_messages": 17.6,
+          "elapsed_s": 20459.0
+        },
+        "telecom": {
+          "n": 114,
+          "passed": 41,
+          "pass_at_1": 35.96,
+          "avg_reward": 35.96,
+          "error_or_maxstep": 0,
+          "avg_messages": 54.8,
+          "elapsed_s": 11637.3
+        }
+      },
+      "overall_micro": 36.69,
+      "overall_macro": 37.68,
+      "total_passed": 102,
+      "total_n": 278,
+      "elapsed_s": 11640.0
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "td_Td-h2",
+      "family": "twindragon",
+      "domains": {
+        "airline": {
+          "n": 50,
+          "passed": 21,
+          "pass_at_1": 42.0,
+          "avg_reward": 42.0,
+          "error_or_maxstep": 7,
+          "avg_messages": 23.0,
+          "elapsed_s": 8024.0
+        },
+        "retail": {
+          "n": 114,
+          "passed": 49,
+          "pass_at_1": 42.98,
+          "avg_reward": 42.98,
+          "error_or_maxstep": 40,
+          "avg_messages": 16.8,
+          "elapsed_s": 19471.0
+        },
+        "telecom": {
+          "n": 114,
+          "passed": 52,
+          "pass_at_1": 45.61,
+          "avg_reward": 45.61,
+          "error_or_maxstep": 0,
+          "avg_messages": 54.6,
+          "elapsed_s": 11635.1
+        }
+      },
+      "overall_micro": 43.88,
+      "overall_macro": 43.53,
+      "total_passed": 122,
+      "total_n": 278,
+      "elapsed_s": 11637.7
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "td_Td-h23",
+      "family": "twindragon",
+      "domains": {
+        "airline": {
+          "n": 50,
+          "passed": 15,
+          "pass_at_1": 30.0,
+          "avg_reward": 30.0,
+          "error_or_maxstep": 6,
+          "avg_messages": 22.0,
+          "elapsed_s": 6591.5
+        },
+        "retail": {
+          "n": 114,
+          "passed": 42,
+          "pass_at_1": 36.84,
+          "avg_reward": 36.84,
+          "error_or_maxstep": 40,
+          "avg_messages": 16.8,
+          "elapsed_s": 19094.6
+        },
+        "telecom": {
+          "n": 114,
+          "passed": 49,
+          "pass_at_1": 42.98,
+          "avg_reward": 42.98,
+          "error_or_maxstep": 1,
+          "avg_messages": 54.6,
+          "elapsed_s": 12172.2
+        }
+      },
+      "overall_micro": 38.13,
+      "overall_macro": 36.61,
+      "total_passed": 106,
+      "total_n": 278,
+      "elapsed_s": 12174.9
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "td_Td-h3",
+      "family": "twindragon",
+      "domains": {
+        "airline": {
+          "n": 50,
+          "passed": 13,
+          "pass_at_1": 26.0,
+          "avg_reward": 26.0,
+          "error_or_maxstep": 6,
+          "avg_messages": 22.0,
+          "elapsed_s": 5598.5
+        },
+        "retail": {
+          "n": 114,
+          "passed": 42,
+          "pass_at_1": 36.84,
+          "avg_reward": 36.84,
+          "error_or_maxstep": 40,
+          "avg_messages": 16.3,
+          "elapsed_s": 19070.8
+        },
+        "telecom": {
+          "n": 114,
+          "passed": 50,
+          "pass_at_1": 43.86,
+          "avg_reward": 43.86,
+          "error_or_maxstep": 2,
+          "avg_messages": 55.0,
+          "elapsed_s": 11518.6
+        }
+      },
+      "overall_micro": 37.77,
+      "overall_macro": 35.57,
+      "total_passed": 105,
+      "total_n": 278,
+      "elapsed_s": 19072.5
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "comp_Q4_K_M",
+      "family": "llamacpp",
+      "domains": {
+        "airline": {
+          "n": 50,
+          "passed": 21,
+          "pass_at_1": 42.0,
+          "avg_reward": 42.0,
+          "error_or_maxstep": 8,
+          "avg_messages": 24.9,
+          "elapsed_s": 3331.1
+        },
+        "retail": {
+          "n": 114,
+          "passed": 45,
+          "pass_at_1": 39.47,
+          "avg_reward": 39.47,
+          "error_or_maxstep": 40,
+          "avg_messages": 16.3,
+          "elapsed_s": 8689.6
+        },
+        "telecom": {
+          "n": 114,
+          "passed": 37,
+          "pass_at_1": 32.46,
+          "avg_reward": 32.46,
+          "error_or_maxstep": 42,
+          "avg_messages": 73.9,
+          "elapsed_s": 5319.2
+        }
+      },
+      "overall_micro": 37.05,
+      "overall_macro": 37.98,
+      "total_passed": 103,
+      "total_n": 278,
+      "elapsed_s": 14014.9
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "comp_UD-Q2_K_XL",
+      "family": "unsloth",
+      "domains": {
+        "airline": {
+          "n": 50,
+          "passed": 20,
+          "pass_at_1": 40.0,
+          "avg_reward": 40.0,
+          "error_or_maxstep": 6,
+          "avg_messages": 23.8,
+          "elapsed_s": 2754.7
+        },
+        "retail": {
+          "n": 114,
+          "passed": 43,
+          "pass_at_1": 37.72,
+          "avg_reward": 37.72,
+          "error_or_maxstep": 40,
+          "avg_messages": 17.2,
+          "elapsed_s": 8661.9
+        },
+        "telecom": {
+          "n": 114,
+          "passed": 37,
+          "pass_at_1": 32.46,
+          "avg_reward": 32.46,
+          "error_or_maxstep": 18,
+          "avg_messages": 64.8,
+          "elapsed_s": 5391.9
+        }
+      },
+      "overall_micro": 35.97,
+      "overall_macro": 36.73,
+      "total_passed": 100,
+      "total_n": 278,
+      "elapsed_s": 14057.1
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "comp_IQ2_XS",
+      "family": "bartowski",
+      "domains": {
+        "airline": {
+          "n": 50,
+          "passed": 18,
+          "pass_at_1": 36.0,
+          "avg_reward": 36.0,
+          "error_or_maxstep": 6,
+          "avg_messages": 23.6,
+          "elapsed_s": 3439.7
+        },
+        "retail": {
+          "n": 114,
+          "passed": 42,
+          "pass_at_1": 36.84,
+          "avg_reward": 36.84,
+          "error_or_maxstep": 40,
+          "avg_messages": 18.1,
+          "elapsed_s": 9768.3
+        },
+        "telecom": {
+          "n": 114,
+          "passed": 16,
+          "pass_at_1": 14.04,
+          "avg_reward": 14.04,
+          "error_or_maxstep": 53,
+          "avg_messages": 83.0,
+          "elapsed_s": 5588.9
+        }
+      },
+      "overall_micro": 27.34,
+      "overall_macro": 28.96,
+      "total_passed": 76,
+      "total_n": 278,
+      "elapsed_s": 15359.6
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "comp_IQ1_M",
+      "family": "bartowski",
+      "domains": {
+        "airline": {
+          "n": 50,
+          "passed": 15,
+          "pass_at_1": 30.0,
+          "avg_reward": 30.0,
+          "error_or_maxstep": 6,
+          "avg_messages": 21.0,
+          "elapsed_s": 3216.3
+        },
+        "retail": {
+          "n": 114,
+          "passed": 44,
+          "pass_at_1": 38.6,
+          "avg_reward": 38.6,
+          "error_or_maxstep": 41,
+          "avg_messages": 18.7,
+          "elapsed_s": 10579.1
+        },
+        "telecom": {
+          "n": 114,
+          "passed": 41,
+          "pass_at_1": 35.96,
+          "avg_reward": 35.96,
+          "error_or_maxstep": 14,
+          "avg_messages": 58.7,
+          "elapsed_s": 6128.4
+        }
+      },
+      "overall_micro": 35.97,
+      "overall_macro": 34.85,
+      "total_passed": 100,
+      "total_n": 278,
+      "elapsed_s": 19928.4
+    }
+  ]
+}

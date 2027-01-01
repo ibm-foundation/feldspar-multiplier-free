@@ -1,0 +1,14 @@
+config	ppl
+Td-C3g-O15 E2E-KL (3.12b)	14.44
+BF16 reference (16.0b)	15.14
+H4-Twist Indep. (4.38b)	15.39
+Td-C2g-O15 E2E-KL (2.62b)	15.45
+Td-C4g-O15 Indep. (3.62b)	15.77
+Td-C3g-O15 Seq-Dy (3.12b)	15.92
+Td-C4g-O15 Pow2 (3.56b)	16.05
+H3-Twist Indep. (3.38b)	16.47
+Td-C3g-O15 Pow2 (3.06b)	17.14
+Td-C2g-O15 Seq-Dy (2.62b)	17.95
+Td-C2g-O15 ATG-8D (2.62b)	18.66
+Td-C2g-O15 Pow2 (2.56b)	18.74
+H2-Twist Indep. (2.38b)	22.21

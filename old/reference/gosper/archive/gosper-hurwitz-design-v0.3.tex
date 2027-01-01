@@ -1,0 +1,517 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[T1]{fontenc}
+\usepackage[activate=false]{microtype}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\newtheorem{prop}{Proposition}
+\newtheorem{defn}{Definition}
+\newcommand{\Hq}{\mathcal{H}}
+\newcommand{\bt}{\beta}
+\renewcommand{\Re}{\operatorname{Re}}
+\title{Gosper Arithmetic on Radix-$(1{+}i)$ Hurwitz Codes:\\
+Fractional Digits, Streaming Operators, and Certificates\\
+{\large Feldspar design note v0.3}}
+\author{Feldspar program}
+\date{2026-08-11}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Feldspar represents weights as digit strings over the Hurwitz quaternion order in base
+$\bt=-(1{+}i)$, and computes with them on a fabric whose only primitives are select, add,
+and shift. This note extends that numeral system in three directions and validates each
+with an exact-arithmetic test suite. First, \emph{fractional digits}: localizing the order
+at the ramified prime admits digits past the radix point, giving a single append-only
+fidelity dial whose uniqueness and contraction guarantees are inherited from the integer
+case rather than re-proved. Second, \emph{streaming operators}: Gosper's linear-fractional
+machinery---the $2{\times}2$ state for one input, the $2{\times}2{\times}2$ ``cube'' for
+two---computes on digit streams with the same select-add step the codebook GEMV already
+uses, accepts a different digit alphabet on each input port, and emits output digits only
+when its interval state has pinned them. Third, \emph{certificates}: the interval state
+doubles as a branch-and-bound bound, so skip decisions and truncation error bars fall out
+of the arithmetic rather than being computed beside it. An exhaustive census establishes
+that products of coded values remain coded (unit table plus shift), settling a
+non-centrality question the prose argument had glossed over. Worked examples trace
+like-operand, mixed-operand, and mixed-output operators step by step. Every operation
+claimed here passes an exact test; the four compositions that remain open engineering are
+stated plainly at the end.
+\end{abstract}
+
+\section{Scope and thesis}
+
+One idea organizes everything in this note: \emph{represent a number as a path through a
+structured space, and make arithmetic the act of walking that path one step at a time,
+where every step is a shift and an add}. The radix-$(1{+}i)$ codebook applies this idea to
+the direction axis of a weight; a continued-logarithm or continued-fraction expansion
+applies it to the magnitude axis of a scalar; and Gosper's linear-fractional machinery is
+the general form of the step, able to consume one or two such paths and emit a third.
+Multiplication does not get cheaper on this fabric---it disappears, by choice of
+representation in which the only primitive is ``step.''
+
+The note is stateless: it assumes the normative codec (spec v3.0) but no conversation
+history. Sections 2--4 fix the algebraic layer, Sections 5--7 the engine layer, Section 8
+works four examples in full, and Sections 9--10 price the machinery and list what remains
+open. Throughout, ``validated'' means the operation passes an exact-arithmetic test in the
+accompanying suite (\texttt{feldspar\_ops\_suite.py}, 18 tests, all rational arithmetic
+except norm bounds, which carry an explicit $10^{-9}$ margin).
+
+\section{The numeral system}
+
+\begin{defn}[Normative base and digits]
+Values live in the Hurwitz order $\Hq$ (quaternions with all-integer or
+all-half-odd-integer coordinates). The base is $\bt=-(1{+}i)$, with $|\bt|=\sqrt2$, so one
+digit position is a half octave. The digit set is
+$\{\,0,\;1,\;\tfrac{1+i+j+k}{2},\;\tfrac{1+i+j-k}{2}\,\}$, one representative per residue
+class of $\Hq/\bt\Hq\cong\mathbb{F}_4$, coded \texttt{00}/\texttt{01}/\texttt{10}/\texttt{11}.
+The left convention is normative: $x=\sum_k \bt^k d_k$ with powers left of digits.
+\end{defn}
+
+Greedy digit extraction is the division algorithm: given $x$, exactly one digit $d$
+satisfies $\bt^{-1}(x-d)\in\Hq$; emit $d$, replace $x$ by $\bt^{-1}(x-d)$, repeat.
+Completeness (exactly one digit matches at every step, for every value) and termination
+were established by the G1 gate and are re-asserted at every extraction step of every test
+in the suite. The 24 Hurwitz units form the binary tetrahedral group $2T$, closed under
+product and inverse (validated exhaustively: all 576 products, all 24 inverses).
+
+Contraction is the property everything else leans on: dropping all digits below position
+$t$ perturbs the value by at most
+\begin{equation}
+\Bigl\lVert \textstyle\sum_{k<t}\bt^k d_k \Bigr\rVert
+\;\le\; \sum_{k\le t-1}(\sqrt2)^k \;=\; \frac{(\sqrt2)^{\,t}}{\sqrt2-1},
+\label{eq:ball}
+\end{equation}
+since every digit has norm at most 1. This is the \emph{contraction ball} at depth $t$;
+the suite measures worst observed error at about half the bound, so the bound has slack.
+
+\section{Fractional digits: localization at the ramified prime}
+
+The integer order fixes a floor on representable magnitude. Two extensions suggest
+themselves, and only one survives.
+
+Allowing arbitrary rational coordinates---the full field of fractions---destroys the
+structure: rationals are dense, so there is no lattice, no finite alphabet, and no
+shift-add arithmetic. Density is the enemy of a codebook.
+
+Localizing at the ramified prime keeps everything. Allow denominators that are powers of
+$(1{+}i)$ only; equivalently, allow digit positions $k<0$. This works because of two
+facts, both verified exactly.
+
+\begin{prop}[Half-octave step]
+$\bt^{-1}=\tfrac{-1+i}{2}$, with $|\bt^{-1}|=1/\sqrt2$. Moving one position past the radix
+point is the same $\sqrt2$ twist step the integer ladder already uses; no new primitive is
+required.
+\end{prop}
+
+\begin{prop}[Inheritance from the integer case]
+Let $x=\sum_{k=-F}^{K}\bt^k d_k$ be any finite two-sided string. Then
+$\bt^{F}x=\sum_{k=0}^{K+F}\bt^{k}d_{k-F}\in\Hq$ exactly: multiplying by $\bt^F$ clears
+every denominator and lands on the solved integer problem. Uniqueness and contraction for
+two-sided strings therefore follow from the integer G1 result with no new proof; a
+fractional representation \emph{is} a G1 value times a fixed power-of-base scale.
+\end{prop}
+
+Validated: 400/400 random two-sided strings with fractional depth up to 4, full digit set
+including both half-integer digits, exact round-trip (suite B2). The consequence is one
+continuous fidelity dial: suffix truncation (fewer digits) and fractional depth (more
+digits past the point) are the same append-only ladder, and the ball
+bound~\eqref{eq:ball} holds at every depth on it.
+
+Two corollaries worth recording. First, power-of-two scaling is a string operation:
+$2=\bt^2\cdot(-i)$ exactly, so multiplying a value by $2$ prepends two zero digits and
+twists by $-i$ (validated as a string identity, suite B4). Per-row scales can therefore be
+absorbed into the strings themselves; whether to absorb is an encode-time compression
+choice governed by within-row octave spread, not an arithmetic necessity. Second, residual
+addition is closed: the sum of two coded values, at any matching fractional depths, clears
+denominators into the order and re-encodes exactly (suite B5).
+
+\section{The coded-product algebra}
+
+A coded value has the form $p=\bt^{a}u$ with $u$ a unit and $a$ an octave count (possibly
+negative under Section 3). The product of two coded values is where a subtlety hides:
+$\bt$ commutes with $i$ but not with $j$ or $k$, so in
+$p\,\bar q=\bt^{a}\,u\bar v\,\bar\bt^{\,b}$ a power of $\bt$ sits trapped between two
+units, and ``units multiply, octaves add'' is not automatic. The question is whether
+commuting $\bt$ past a unit stays inside the coded set.
+
+It does. The suite runs the census exhaustively: for all $24\times24$ unit pairs and all
+exponents $a,b\in\{0,\dots,4\}$---14{,}400 cases per form---both
+\[
+\bt^{-(a+b)}\bigl(p\,\bar q\bigr)\in 2T
+\qquad\text{and}\qquad
+\bt^{-(a+b)}\bigl(p\,q\bigr)\in 2T,
+\]
+with no exceptions (suite A3). Because the structure is finite this census is a proof by
+exhaustion over the tested exponent range. Alongside it, the identity
+$\Re(p\,\bar q)=\langle p,q\rangle$ (the 4-vector inner product) holds in every case; it
+is the attention-score identity itself.
+
+Consequences. For \emph{weight-times-activation} (the plain form): the product of two
+coded values is again $\bt^{a+b}$ times a unit, so a GEMV term is a unit-table lookup and
+a shift. For \emph{activation-times-activation} (the conjugated form): the inner product
+of two coded 4-blocks is $\Re(p\,\bar q)$, computable the same way; the group closure that
+is decorative for weight arithmetic becomes load-bearing for QK attention.
+
+\section{Products in the blessed formats}
+
+Feldspar's datapath speaks exactly two number formats: \emph{codebook strings} (base-$\bt$
+Hurwitz digit strings, most-significant first, fractional positions admitted per
+Section~3) and the \emph{scalar lane} (CSD---canonical signed digits, trits
+$\{-1,0,1\}$ over powers of two). Two identities reduce every product between these
+formats to string operations, and both are validated exactly.
+
+\begin{prop}[Twist table]
+Let $c(u)=\bt^{-1}u\,\bt$ be conjugation of a unit by the base. Then $c$ maps units to
+units with period $4$, and for any unit $u$ and position $m$,
+$u\,\bt^{m}=\bt^{m}\,c^{m}(u)$. Consequently a coded weight $w=\bt^{k}u$ times a codebook
+string $x=\sum_m \bt^{m}d_m$ expands digit-serially as
+\[
+w\,x \;=\; \sum_m \bt^{\,k+m}\,\bigl(c^{m}(u)\,d_m\bigr),
+\]
+one table lookup (a 4-entry cycle per unit), one unit product ($2T$ closure), and one
+shift per activation digit---then the accumulate-and-emit path of Section~7. Validated
+exactly on 300 random weight/string pairs with re-emission (suite F1).
+\end{prop}
+
+\begin{prop}[Central scalar]
+$2^{-1}=i\,\bt^{-2}$ exactly, and a real scalar commutes with everything. So a CSD scalar
+$s=\sum_i c_i 2^{-i}$ times a codebook string is
+\[
+s\,x \;=\; \sum_{i:\,c_i\ne0} c_i\; i^{\,i}\,\bt^{-2i}\,x,
+\]
+per nonzero trit: a sign, a twist by $i^{\,i}$ (period 4), and a two-position string
+shift---fractional positions doing real work, since odd shifts land past the radix point.
+Validated exactly on 300 random trit/string pairs with re-emission (suite F2). This is the
+SwiGLU landing in native formats: the gate arrives on the scalar lane, the up value as a
+codebook string, and their product is a short term list, not an engine invocation.
+\end{prop}
+
+Between them, the two propositions mean the blessed formats are closed under every
+product the forward pass performs: coded$\times$coded (GEMV terms and QK scores, Section~4),
+scalar$\times$coded (gating), and scalar$\times$scalar (CSD arithmetic on the lane). The
+general two-input cube of Section~7 is therefore reserved for the cases that genuinely
+need deferred collapse of two \emph{unbounded} streams---division and the transcendental
+programs---rather than being the default multiplier.
+
+\section{Streaming operators I: the single-input engine}
+
+\paragraph{State.} A linear-fractional transform $y=(ax+b)/(cx+d)$ is held as four
+integers $(a,b,c,d)$. Two moves change the state.
+
+\paragraph{Ingestion.} If the input arrives as radix-$r$ digits, $x=(g+x')/r$ with
+$x'$ in the same domain, then substituting and clearing the $1/r$ gives
+\begin{equation}
+(a,b,c,d)\;\longmapsto\;(a,\;ag+rb,\;c,\;cg+rd),
+\label{eq:ingest1}
+\end{equation}
+integer in, integer out. One digit consumed, a handful of shift-adds performed. The rule
+is the same for every alphabet; only the pair $(g,r)$ changes---this is why the engine is
+alphabet-agnostic.
+
+\paragraph{Emission.} Over the remaining-input interval the output $y$ ranges over an
+interval $[\ell,h]$ (endpoints of a monotone map; the engine computes both exactly). If
+$h<\tfrac12$, the leading binary digit of $y$ is pinned at 0: emit it and double the
+numerator row. If $\ell\ge\tfrac12$, emit 1 and update
+$(a,b)\mapsto(2a{-}c,\,2b{-}d)$. Otherwise the digit is not yet certain: ingest another
+input digit. \emph{Emit-when-certain} is the whole discipline; the engine never commits to
+a digit its interval has not pinned, which is what makes every emitted prefix a
+certificate.
+
+\paragraph{Normalization and reciprocal.} State entries grow roughly one bit per consumed
+digit; stripping common factors of two restores them (a few adds, the same cost class as a
+CSD recode). The reciprocal is a coefficient swap---$(a,b,c,d)\mapsto(c,d,a,b)$---which is
+why streamed division and the RMS-norm path need no new machinery.
+
+Validated: 300/300 exact prefix checks across six maps including a reciprocal-type one,
+with the integer-state invariant asserted at every step (suite C1).
+
+\section{Streaming operators II: the two-input cube}
+
+\paragraph{State.} A bilinear-fractional form
+\[
+z=\frac{N_0\,xy+N_1\,x+N_2\,y+N_3}{D_0\,xy+D_1\,x+D_2\,y+D_3}
+\]
+is held as eight integers---Gosper's cube: one axis per input stream, one for the output,
+the eight corners the eight coefficients. Multiplication is $N=(1,0,0,0)$, $D=(0,0,0,1)$;
+averaging is $N=(0,1,1,0)$, $D=(0,0,0,2)$; division $x/(2y)$ is $N=(0,1,0,0)$,
+$D=(0,0,2,0)$.
+
+\paragraph{Three face operations.} Ingesting a radix-$r$ digit $g$ on the $x$ port maps
+\begin{equation}
+N\mapsto(N_0,\;N_1,\;gN_0{+}rN_2,\;gN_1{+}rN_3),\qquad
+D\mapsto(D_0,\;D_1,\;gD_0{+}rD_2,\;gD_1{+}rD_3);
+\label{eq:ingestx}
+\end{equation}
+the $y$ port is the mirror image (swap the middle pairs); emission updates $N$ against $D$
+exactly as in the single-input case.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_cube.pdf}
+\caption{Gosper's cube. The eight integer coefficients sit at the corners: the top face
+holds the numerator, the bottom the denominator; one horizontal axis marks coefficients
+that multiply $x$, the depth axis those that multiply $y$. Each of the three operations is
+a mixing move along one axis of the cube---shifts and adds on integer pairs, nothing
+else.}
+\label{fig:cube}
+\end{figure}
+ Each face operation is shifts and adds on eight
+integers. Forced digits (a leading ``$y\ge\tfrac12$'' bit for division, for instance) fold
+into the state before any emission decision---an ordering the test suite caught as a real
+bug when violated.
+
+\paragraph{Bounds.} With the denominator positive at the four corners of the input box,
+bilinearity makes it positive throughout, and $z$ is monotone in each variable separately,
+so its exact range is the min and max over the four corner evaluations. This is the
+engine's interval state, and it is what emission consults.
+
+\paragraph{Heterogeneous ports.} Because ingestion rule~\eqref{eq:ingestx} depends only on
+$(g,r)$ and the port's domain, the two ports may carry different alphabets: binary against
+signed trits $\{-1,0,1\}$ (the CSD alphabet), binary against radix-4 digits, and so on.
+One integer state serves both. Validated: multiplication and averaging (C2, 300/300),
+binary$\times$trit (C3, 300/300), binary$\times$radix-4 (C4, 300/300), streamed division
+with a genuinely varying denominator (C5, 300/300).
+
+\paragraph{Nonlinearities as programs.} Swish is $x\cdot\sigma(x)$ and $\sigma$ is
+transcendental, so no single finite state computes it. Two routes exist: stream the
+classical continued fraction of $e^{x}$ (validated to $10^{-9}$ in at most 8 terms on
+$[-4,4]$, suite D3---the softmax path), or tile the input range and fit one
+linear-fractional piece per tile. The production choice is the second: five pieces with
+free-knot placement hold worst-case swish error to $1.37\%$, and each piece is one exact
+engine program (the locked coefficients stream correctly, suite C6, 300/300). Piece
+selection is a branch on the leading digits; the pieces were fit independently and
+disagree slightly at the knots, so the spec must declare which piece owns each boundary
+for bit-reproducibility.
+
+\section{Certificates and emission alphabets}
+
+\paragraph{The interval is the certificate.} Emit-when-certain means every consumed prefix
+comes with exact bounds on the not-yet-emitted output. Read as a branch-and-bound bound,
+this is the down-projection skip ladder: bound $|\mathrm{swish}(g)\cdot u|$ from the digit
+prefixes of $g$ and $u$; if the bound clears the skip threshold, the coded column is never
+fetched. Soundness---the interval product bound never under-estimates the true
+magnitude---is validated on 300/300 randomized prefix-interval cases (suite D2). The same
+mechanism prices truncation: stopping emission at depth $t$ leaves the value inside the
+ball~\eqref{eq:ball}, a hard error bar chosen at runtime, per token, per layer.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_certificate.pdf}
+\caption{The certificate, geometrically. Left: the interval state during the
+binary-multiply trace of \S\ref{sec:examples}; while the interval straddles the emission
+threshold the engine ingests instead of guessing, and every emitted digit was pinned by
+the interval at the moment of emission. Right: certified truncation---stopping emission at
+digit position $t$ leaves the value inside a ball of radius $(\sqrt2)^{t}/(\sqrt2-1)$,
+so fidelity is a nested family of hard error bars selected by string length.}
+\label{fig:cert}
+\end{figure}
+
+
+\paragraph{Collapse is encode.} An accumulator that holds Gosper state does not produce a
+binary number that then needs quantizing; the emitter chooses the output alphabet. Greedy
+digit extraction in base $\bt$ \emph{is} the rounding: emitting from an exactly-held value
+produces the codebook string directly, and truncating that emission at any depth lands
+within the corresponding ball. Validated at GEMV shape: 150 accumulations of 64 coded
+terms with fractional octaves, every sum clearing into the order, encoding, decoding
+exactly, and truncating within the certified ball at three depths (suite D1).
+
+\paragraph{The open case: emission from a still-open interval.} Emitting the most
+significant digit before the accumulation finishes requires the current uncertainty ball
+to fit inside a single digit cell. In base 2 the cells are intervals and the boundary is a
+point. In base $\bt$ the cell is the twindragon: a plane-filling tile with fractal
+boundary of dimension $\approx1.52$. ``Distance to the nearest cell boundary'' therefore
+has no closed form, and the emission test becomes containment against a self-similar
+curve. Three routes, in ascending ambition: (i)~conservative---emit only when the ball
+fits the tile's inscribed disk, sound and cheap, at the cost of late emission near
+boundaries; (ii)~recursive---refine containment a few levels down the digit recursion that
+defines the boundary, a few shift-adds per level; (iii)~redundant digits---overlapping
+cells from a redundant alphabet make emission stall-free, the standard exact-real-arithmetic
+resolution, and an open question for the Hurwitz base (the G1 census found 480 valid digit
+sets; whether a redundant superset tiles with overlap is well-posed and unasked). Until one
+of these is built, interval-state $\bt$-emission remains flagged engineering, and the
+validated path emits at collapse time.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\linewidth]{fig_twindragon.pdf}
+\caption{Why open-interval emission is the flagged frontier. The set of values whose
+expansion begins with a given digit is a twindragon tile (shown at the first fractional
+position: the two sub-cells of one tile, with neighboring tiles in gray). Emitting a digit
+from a partially accumulated value requires the uncertainty ball to fit inside a single
+cell. Away from the boundary this succeeds (dashed ball; sampled clearance radius
+$\approx0.14$ here); near the fractal boundary no digit is certain and emission stalls.
+The three routes out---inscribed-disk conservatism, recursive boundary refinement, a
+redundant digit set---are priced in the text.}
+\label{fig:td}
+\end{figure}
+
+
+\section{Worked examples in the blessed formats}\label{sec:examples}
+
+All traces are machine-generated from the validated operations; every number is exact.
+Digits are written by name ($0$, $1$, $\omega_1=\tfrac{1+i+j+k}{2}$,
+$\omega_2=\tfrac{1+i+j-k}{2}$) or by bit code (\texttt{00}/\texttt{01}/\texttt{10}/\texttt{11}).
+
+\subsection{Like operands: coded weight $\times$ coded activation}
+
+Take the weight $w=\bt^{1}\!\cdot j$ and the activation string $x$ with digits
+$(1,\,\omega_1,\,0,\,1)$ at positions $0..3$, so $x=(3,-3,0,-1)$ as a quaternion. The
+twist table for $j$ is the 4-cycle
+\[
+c^{0}(j)=j,\quad c^{1}(j)=-k,\quad c^{2}(j)=-j,\quad c^{3}(j)=k,
+\]
+and the digit-serial product walks the activation string once:
+
+\begin{center}\small
+\begin{tabular}{@{}clllr@{}}
+\toprule
+$m$ & digit $d_m$ & unit product $c^{m}(j)\,d_m$ & shift $k{+}m$ & running sum\\
+\midrule
+0 & $1$        & $j$                                   & $+1$ & $(0,0,-1,-1)$\\
+1 & $\omega_1$ & $(\tfrac12,\tfrac12,-\tfrac12,-\tfrac12)$ & $+2$ & $(-1,1,0,-2)$\\
+2 & $0$        & $0$                                   & ---  & $(-1,1,0,-2)$\\
+3 & $1$        & $k$                                   & $+4$ & $(-1,1,0,-6)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The result equals $w\,x=(-1,1,0,-6)$ exactly, and re-emits as the nine-digit codebook
+string \texttt{00\,01\,00\,10\,10\,10\,01\,10\,11}. Per activation digit the work is one
+4-entry table read, one $2T$ table read, one shift, one add---the GEMV inner step with no
+engine state at all.
+
+\subsection{Like operands: the QK block score}
+
+For $p=\bt^{2}\omega_1=(-1,1,-1,1)$ and $q=\bt^{1}\,i=(1,-1,0,0)$:
+\[
+p\,\bar q=(-2,0,0,2),\qquad
+\bt^{-3}(p\,\bar q)=\bigl(-\tfrac12,-\tfrac12,-\tfrac12,\tfrac12\bigr)\in 2T,
+\qquad
+\Re(p\,\bar q)=-2=\langle p,q\rangle.
+\]
+The score of two coded 4-blocks is one unit product, one octave sum, and a real-part
+read---the attention inner loop in native formats, with the census of Section~4
+guaranteeing the middle line never leaves the coded set.
+
+\subsection{Mixed operands: CSD scalar $\times$ codebook string}
+
+The gate arrives on the scalar lane as CSD trits $(+1,\,0,\,-1)$, i.e.\
+$s=1-\tfrac14=\tfrac34$; the up value is the codebook string with digits
+$(\omega_2,\,1,\,\omega_1)$ at positions $-1..1$ (one fractional position), value
+$x=(\tfrac12,-1,0,-\tfrac12)$. Per nonzero trit, the identity $2^{-1}=i\,\bt^{-2}$ gives
+sign, twist, shift:
+
+\begin{center}\small
+\begin{tabular}{@{}cllll@{}}
+\toprule
+trit $i$ & sign & twist $i^{\,i}$ & shift & contribution\\
+\midrule
+0 & $+1$ & $1$  & $0$  & $(\tfrac12,-1,0,-\tfrac12)$\\
+1 & \multicolumn{4}{l}{zero trit: skipped (CSD density $\approx\tfrac13$ prunes a third of the work)}\\
+2 & $-1$ & $-1$ & $-4$ & $(-\tfrac18,\tfrac14,0,\tfrac18)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The sum $(\tfrac38,-\tfrac34,0,-\tfrac38)$ equals $s\,x$ exactly, clears denominators at
+fractional depth 5, and emits as the seven-digit string
+\texttt{11\,01\,10\,00\,11\,01\,10}. The shifted contributions land on fractional
+positions---this is the extension of Section~3 doing load-bearing work, not decoration.
+
+\subsection{Mixed output: accumulate coded terms $\to$ emit a codebook string}
+
+Accumulate three coded terms with a fractional octave among them:
+\[
+s \;=\; \bt^{1}\!\cdot 1 \;+\; \bt^{0}\!\cdot\omega_1 \;+\; \bt^{-1}\!\cdot i
+\;=\; \bigl(-1,-1,\tfrac12,\tfrac12\bigr).
+\]
+Clearing the one fractional position gives $w=\bt s=(0,2,0,-1)\in\Hq$; greedy extraction
+yields the nine-digit string
+\texttt{01\,11\,11\,10\,11\,10\,01\,10\,11}, read as digits of $s$ at positions $-1..7$.
+The output of the accumulation \emph{is} a codebook word---no separate encode pass---and
+truncating the fractional digit leaves error $0.707\le2.414$, inside the depth-0 ball
+of~\eqref{eq:ball}. This is the shape of Q-emission: a GEMV collapse whose emitter chose
+the codebook alphabet.
+
+\subsection{The SwiGLU chain, end to end}
+
+The pieces above compose into the full gate path with float appearing nowhere. The gate
+value (itself a codebook-collapse output) enters the five-piece program; at $g=-0.36$ the
+branch selects piece 2, whose exact linear-fractional value $0.412216$ streams out in
+binary (the true sigmoid is $0.410960$; the $1.26\times10^{-3}$ gap is the fit's, priced
+in Section~7, not the engine's). A CSD recode (validated, density $0.359$) moves the
+stream onto the scalar lane; the product with the coded up value is the trit-serial walk
+of \S8.3; the results accumulate down the projection column; and the accumulator emits a
+codebook string as in \S8.4, with the interval state pricing the skip decision the whole
+way. Branch, stream, recode, twist-shift-accumulate, emit: every step in a blessed format,
+every step select-add.
+
+\subsection{Engine mechanics in a scalar alphabet}
+
+For completeness, the emit-when-certain rhythm is easiest to watch in plain binary.
+Multiplying $x=0.101_2=\tfrac58$ by $y=0.11_2=\tfrac34$ through the cube: the interval
+straddles $\tfrac12$ for five ingestion steps---the engine refuses to guess---then pins
+and streams $0.01111_2=\tfrac{15}{32}$ exactly. The same discipline, unchanged, is what
+drives every emission above; only the alphabets differ.
+
+\section{Costs and regimes}
+
+Stated once, with numbers. A face operation costs a handful of adds on eight integers,
+plus roughly one bit of state growth per consumed digit, reclaimed by factor-of-two
+normalization in the same cost class as a CSD recode ($\sim$3 adds). On any
+multiplier-bearing target this machinery is strictly worse than a fused multiply-add and
+should not be used; that is a regime annotation, not a defect. On the select-add fabric
+the comparison is against not being able to multiply at all, and the step is the same
+datapath the codebook GEMV already exercises. The load-bearing economics question is the
+product of piece count and digit depth on the gate path versus the bytes saved by
+certified skipping---a measurement, queued behind the standing checkpoint conversion,
+not an argument. The continued-logarithm representation for scalar fields remains shelved
+in this regime (a range coder wins on ratio; a bare shift-count needs no streaming), gated
+on a streamed-divide or multi-term octave-stream path appearing on the hot path.
+
+\section{Validation status and open items}
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+layer & test & result\\
+\midrule
+algebra & norm multiplicativity & 300/300\\
+algebra & $2T$ closure, exhaustive & 576 products, 24 inverses\\
+algebra & coded-product census, exhaustive & 14{,}400/14{,}400 both forms; $\Re=\langle\cdot,\cdot\rangle$ all\\
+numeral & integer round-trip, full digit set & 800/800\\
+numeral & fractional round-trip, full digit set & 400/400\\
+numeral & contraction ball & 300/300, worst $0.50\times$ bound\\
+numeral & pow2 $=$ shift$+$twist string identity & 100/100\\
+numeral & residual add closure & 300/300\\
+engine & 1-input stream (incl.\ reciprocal) & 300/300\\
+engine & 2-input cube, mul/avg & 300/300\\
+engine & heterogeneous trit port & 300/300\\
+engine & heterogeneous radix-4 port & 300/300\\
+engine & streamed division, varying denominator & 300/300\\
+engine & swish 5-piece program, locked coefficients & 300/300\\
+datapath & GEMV accumulate $\to$ codebook, cert.\ truncation & 150/150\\
+datapath & skip-certificate soundness & 300/300\\
+datapath & exp continued fraction, $[-4,4]$ & $\le8$ terms to $10^{-9}$\\
+datapath & CSD/NAF recode & 500/500, density $0.359$\\
+format & coded W$\times$A via twist table, exact, re-emitted & 300/300, twist period 4\\
+format & CSD scalar $\times$ codebook string, exact, re-emitted & 300/300\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Open engineering, stated plainly: (1)~$\bt$-digit emission from a still-open interval
+(the twindragon cell-margin problem of Section 7; the inscribed-disk fraction of the tile
+area is the number that prices the conservative route); (2)~a digit-serial carry-chain
+adder in base $\bt$ (addition is validated at value level only); (3)~streamed square root
+for the full rsqrt path (division is validated; a square-root continued fraction is not
+yet implemented); (4)~the composed quaternion two-port cube (both halves validated
+separately---the extractor and the heterogeneous interval engine---but not composed).
+Additionally the spec must assign knot ownership for the swish pieces, since independently
+fitted pieces disagree at shared boundaries and bit-reproducibility requires a convention.
+
+\end{document}

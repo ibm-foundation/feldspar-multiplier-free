@@ -1,0 +1,151 @@
+% Figure 4 (Section 3.1): Dual Bit-Packing Format Specification + Boxless Target Instruction Roster
+% Full width 6.8in = 489pt, height 278pt
+% Strictly looks like a binary packing format specification; lists instructions cleanly with ZERO boxes/arrows.
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % =========================================================================
+  % PANEL A (Top, y=194..274): Layout 1 — HTwistBlockedMatrix (32-row nibble planes, 0-mul T16)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.0}{10.5}\selectfont,text=scink,inner sep=0pt] at (0,270) {a};
+  \node[anchor=west,font=\sffamily\fontsize{8.5}{10.5}\selectfont,text=scmuted,inner sep=0pt] at (10,270) {Layout 1: \texttt{HTwistBlockedMatrix} — 32-row nibble-plane block (0-mul $T_{16}$ shuffles, $K \in \{2,3,4\}$)};
+
+  % Left: 17-bit H4 codeword bit-field ruler (x=0..186)
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (0,255) {17-bit codeword / 4 weights (H4, 4.25 base bpw)};
+  % Bit ticks 16, 15..12, 11..8, 7..4, 3..0
+  \foreach \bx/\lbl in {0/16, 14/15, 57/11, 100/7, 143/3, 186/0} {
+    \draw[scgraphite,line width=0.45pt] (\bx,242) -- (\bx,246);
+    \node[anchor=south,font=\ttfamily\fontsize{6.3}{7.5}\selectfont,text=scmuted,inner sep=0pt] at (\bx,246.5) {\lbl};
+  }
+  \fill[scwashplum,fill opacity=0.32] (0,224) rectangle (14,242);
+  \draw[scaccent,line width=0.85pt] (0,224) rectangle (14,242);
+  \node[anchor=center,font=\ttfamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scaccent] at (7,233) {t};
+  \foreach \i/\lbl in {0/h3, 1/h2, 2/h1, 3/h0} {
+    \pgfmathsetmacro{\x}{14 + \i*43}
+    \fill[sccomparand,fill opacity=0.35] (\x,224) rectangle (\x+43,242);
+    \draw[scink,line width=0.75pt] (\x,224) rectangle (\x+43,242);
+    \node[anchor=center,font=\ttfamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink] at (\x+21.5,233) {\lbl\,(4b)};
+  }
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (0,213) {Packed across 32 rows $\to$ 1 byte = \texttt{[h1|h0]} or \texttt{[h3|h2]}};
+
+  % Right: 32-row contiguous memory record for chunk c (x=206..489)
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (206,255) {Memory record per 32-row block, chunk $c$ (byte offsets)};
+  \foreach \bx/\lbl in {206/0, 294/32, 382/64, 412/68} {
+    \draw[scgraphite,line width=0.45pt] (\bx,242) -- (\bx,246);
+    \node[anchor=south,font=\ttfamily\fontsize{6.3}{7.5}\selectfont,text=scmuted,inner sep=0pt] at (\bx,246.5) {\lbl};
+  }
+  \draw[scgraphite,line width=0.45pt] (489,242) -- (489,246);
+  \node[anchor=south east,font=\ttfamily\fontsize{6.3}{7.5}\selectfont,text=scmuted,inner sep=0pt] at (489,246.5) {+64B};
+  % Plane 0: n01[32]
+  \fill[sccomparand,fill opacity=0.40] (206,224) rectangle (294,242);
+  \draw[scink,line width=0.75pt] (206,224) rectangle (294,242);
+  \foreach \k in {1,...,7} { \draw[scrule,line width=0.35pt] (206+\k*11,224) -- (206+\k*11,242); }
+  \node[anchor=center,font=\ttfamily\bfseries\fontsize{7.1}{8.5}\selectfont,text=scink,fill=scpaper,fill opacity=0.75,text opacity=1,inner sep=1pt] at (250,233) {n01[0..31] (32B)};
+  % Plane 1: n23[32]
+  \fill[sccomparand,fill opacity=0.25] (294,224) rectangle (382,242);
+  \draw[scink,line width=0.75pt] (294,224) rectangle (382,242);
+  \foreach \k in {1,...,7} { \draw[scrule,line width=0.35pt] (294+\k*11,224) -- (294+\k*11,242); }
+  \node[anchor=center,font=\ttfamily\bfseries\fontsize{7.1}{8.5}\selectfont,text=scink,fill=scpaper,fill opacity=0.75,text opacity=1,inner sep=1pt] at (338,233) {n23[0..31] (32B)};
+  % Twist word u32 (4B)
+  \fill[scwashplum,fill opacity=0.32] (382,224) rectangle (412,242);
+  \draw[scaccent,line width=0.85pt] (382,224) rectangle (412,242);
+  \node[anchor=center,font=\ttfamily\bfseries\fontsize{6.9}{8.2}\selectfont,text=scaccent] at (397,233) {tw32};
+  % Group scales trailer [32 x fp16]
+  \fill[scwashslate,fill opacity=0.22] (416,224) rectangle (489,242);
+  \draw[sccatslate,line width=0.75pt,dash pattern=on 2.5pt off 1.5pt] (416,224) rectangle (489,242);
+  \node[anchor=center,font=\ttfamily\fontsize{6.9}{8.2}\selectfont,text=sccatslate] at (452.5,233) {fp16[32]/grp};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (206,213) {1 coalesced 32-byte load / warp or YMM; 1 broadcast \texttt{u32} twist mask across 32 rows.};
+
+  % =========================================================================
+  % PANEL B (Middle, y=112..200): Layout 2 — HTwistDotMatrix (256-weight super-blocks, K=2..5)
+  % =========================================================================
+  \draw[scrule,line width=0.45pt] (0,204) -- (489,204);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.0}{10.5}\selectfont,text=scink,inner sep=0pt] at (0,193) {b};
+  \node[anchor=west,font=\sffamily\fontsize{8.5}{10.5}\selectfont,text=scmuted,inner sep=0pt] at (10,193) {Layout 2: \texttt{HTwistDotMatrix} — 256-weight (64-chunk) row-major super-block ($32K + 8$ bytes, $K \in \{2,3,4,5\}$)};
+
+  % Byte offset ruler: x = 68..430 (span 362pt for 176 bytes -> 2.057 pt/byte)
+  %   0->68, 64->199.6, 96->265.5, 128->331.3, 160->397.1, 168->413.6
+  \foreach \by/\lbl in {0/0, 64/64, 96/96, 128/128, 168/168B} {
+    \pgfmathsetmacro{\bx}{68 + \by*2.057}
+    \draw[scgraphite,line width=0.45pt] (\bx,178) -- (\bx,182);
+    \node[anchor=south,font=\ttfamily\fontsize{6.3}{7.5}\selectfont,text=scmuted,inner sep=0pt] at (\bx,182.5) {\lbl};
+  }
+
+  % K=2: 64B (2-bit u) + 8B tw64 = 72B (y=163..175)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (63,169) {H2 ($K{=}2$)};
+  \fill[sccomparand,fill opacity=0.38] (68,163) rectangle (199.6,175);
+  \draw[scink,line width=0.7pt] (68,163) rectangle (199.6,175);
+  \node[anchor=center,font=\ttfamily\fontsize{6.8}{8}\selectfont,text=scink] at (133.8,169) {qs\_lo2 (64B: 4$\times$16B)};
+  \fill[scwashplum,fill opacity=0.32] (199.6,163) rectangle (216.1,175);
+  \draw[scaccent,line width=0.8pt] (199.6,163) rectangle (216.1,175);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (220,169) {\texttt{tw64} (8B) $\cdot$ 72\,B = 2.25\,bpw};
+
+  % K=3: 64B lo2 + 32B hi1 + 8B tw64 = 104B (y=147..159)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (63,153) {H3 ($K{=}3$)};
+  \fill[sccomparand,fill opacity=0.38] (68,147) rectangle (199.6,159);
+  \draw[scink,line width=0.7pt] (68,147) rectangle (199.6,159);
+  \node[anchor=center,font=\ttfamily\fontsize{6.8}{8}\selectfont,text=scink] at (133.8,153) {qs\_lo2 (64B)};
+  \fill[scwashslate,fill opacity=0.25] (199.6,147) rectangle (265.5,159);
+  \draw[sccatslate,line width=0.7pt] (199.6,147) rectangle (265.5,159);
+  \node[anchor=center,font=\ttfamily\fontsize{6.8}{8}\selectfont,text=sccatslate] at (232.5,153) {hi1 (32B)};
+  \fill[scwashplum,fill opacity=0.32] (265.5,147) rectangle (281.9,159);
+  \draw[scaccent,line width=0.8pt] (265.5,147) rectangle (281.9,159);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (286,153) {\texttt{tw64} (8B) $\cdot$ 104\,B = 3.25\,bpw};
+
+  % K=4: 128B lo4 + 8B tw64 = 136B (y=131..143)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scaccent,inner sep=0pt] at (63,137) {H4 ($K{=}4$)};
+  \fill[sccomparand,fill opacity=0.45] (68,131) rectangle (331.3,143);
+  \draw[scink,line width=0.8pt] (68,131) rectangle (331.3,143);
+  \node[anchor=center,font=\ttfamily\bfseries\fontsize{6.8}{8}\selectfont,text=scink] at (199.6,137) {qs\_lo4 (128B: 8$\times$16B nibble pairs)};
+  \fill[scwashplum,fill opacity=0.35] (331.3,131) rectangle (347.8,143);
+  \draw[scaccent,line width=0.85pt] (331.3,131) rectangle (347.8,143);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (352,137) {\texttt{tw64} (8B) $\cdot$ 136\,B = 4.25\,bpw};
+
+  % K=5: 128B lo4 + 32B hi1 + 8B tw64 = 168B (y=115..127)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (63,121) {H5 ($K{=}5$)};
+  \fill[sccomparand,fill opacity=0.38] (68,115) rectangle (331.3,127);
+  \draw[scink,line width=0.7pt] (68,115) rectangle (331.3,127);
+  \node[anchor=center,font=\ttfamily\fontsize{6.8}{8}\selectfont,text=scink] at (199.6,121) {qs\_lo4 (128B)};
+  \fill[scwashslate,fill opacity=0.25] (331.3,115) rectangle (397.1,127);
+  \draw[sccatslate,line width=0.7pt] (331.3,115) rectangle (397.1,127);
+  \node[anchor=center,font=\ttfamily\fontsize{6.8}{8}\selectfont,text=sccatslate] at (364.2,121) {hi1 (32B)};
+  \fill[scwashplum,fill opacity=0.32] (397.1,115) rectangle (413.6,127);
+  \draw[scaccent,line width=0.8pt] (397.1,115) rectangle (413.6,127);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (417.5,121) {168\,B = 5.25\,bpw};
+
+  % =========================================================================
+  % PANEL C (Bottom, y=0..104): Boxless, arrowless hardware instruction roster
+  % =========================================================================
+  \draw[scink,line width=0.75pt] (0,104) -- (489,104);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.3}{8.8}\selectfont,text=scmuted,inner sep=0pt] at (0,95) {TARGET HARDWARE};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.3}{8.8}\selectfont,text=scaccent,inner sep=0pt] at (112,95) {0-MUL SELECT-ADD (\texttt{HTwistBlocked})};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.3}{8.8}\selectfont,text=sccatslate,inner sep=0pt] at (298,95) {COMMODITY MAC / MATRIX (\texttt{HTwistDot})};
+  \draw[scrule,line width=0.55pt] (0,89) -- (489,89);
+
+  % Clean typographic rows — ZERO boxes, ZERO arrows
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.3}{8.8}\selectfont,text=scink,inner sep=0pt] at (0,79) {x86\_64 AVX2};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scink,inner sep=0pt] at (110,79) {\texttt{vpshufb}, \texttt{vpunpck}, \texttt{vpsignw}, \texttt{vpaddw}};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scmuted,inner sep=0pt] at (294,79) {\texttt{vpmaddubsw}, \texttt{vpmaddwd}, AVX2+FMA \texttt{sgemm}};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.3}{8.8}\selectfont,text=scink,inner sep=0pt] at (0,65) {x86\_64 AVX-512BW};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scink,inner sep=0pt] at (110,65) {64-row \texttt{vpshufb}, \texttt{vptestmb}, masked \texttt{vpsubw}};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scmuted,inner sep=0pt] at (294,65) {\texttt{vpmaddubsw}, AVX-512F \texttt{sgemm}};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.3}{8.8}\selectfont,text=scink,inner sep=0pt] at (0,51) {Arm64 NEON / Apple CPU};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scink,inner sep=0pt] at (110,51) {\texttt{vqtbl2q}, \texttt{saddw}/\texttt{saddw2}, \texttt{sshll}};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scmuted,inner sep=0pt] at (294,51) {\texttt{sdot} (\texttt{vdotq\_s32}), \texttt{vqtbl1q}, AMX \texttt{cblas\_sgemm}};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.3}{8.8}\selectfont,text=scink,inner sep=0pt] at (0,37) {Apple Silicon Metal GPU};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scink,inner sep=0pt] at (110,37) {\texttt{s\_t16[64][17]} TG LUT, XOR-sign, shift-add};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scmuted,inner sep=0pt] at (294,37) {SWAR \texttt{short4} hoisted dot, \texttt{simdgroup\_matrix}};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.3}{8.8}\selectfont,text=scink,inner sep=0pt] at (0,23) {NVIDIA CUDA GPU};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scink,inner sep=0pt] at (110,23) {\texttt{s\_t16[64][17]} SMEM LUT, XOR-sign, shift-add};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scmuted,inner sep=0pt] at (294,23) {8-kernel Graph, \texttt{\_\_dp4a}, \texttt{mma.sync.m16n8k32} (i8)};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.3}{8.8}\selectfont,text=scink,inner sep=0pt] at (0,9) {FPGA / Near-Memory};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scink,inner sep=0pt] at (110,9) {11$\times$\,\texttt{RAM32X1D} LUTRAM, XOR-neg, wire shift};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scmuted,inner sep=0pt] at (294,9) {--- (eliminates multiplier arrays entirely)};
+  \draw[scink,line width=0.75pt] (0,2) -- (489,2);
+
+  \path (0,0) rectangle (489,278);
+\end{tikzpicture}

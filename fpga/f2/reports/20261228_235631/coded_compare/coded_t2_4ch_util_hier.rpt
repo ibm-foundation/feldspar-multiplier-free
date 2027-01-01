@@ -1,0 +1,162 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
+| Date         : Tue Dec 29 00:27:09 2026
+| Host         : ip-172-31-24-44 running 64-bit Ubuntu 24.04.1 LTS
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file /tmp/coded_bench_run/reports/coded_t2_4ch_util_hier.rpt
+| Design       : twindragon_coded_4ch_core
+| Device       : xcvu47p-fsvh2892-2-e
+| Speed File   : -2
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-------------------------------+-----------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+|            Instance           |            Module           | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | URAM | DSP Blocks |
++-------------------------------+-----------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+| twindragon_coded_4ch_core     |                       (top) |      26886 |      26886 |       0 |    0 | 15891 |      0 |      0 |    0 |          0 |
+|   (twindragon_coded_4ch_core) |                       (top) |         89 |         89 |       0 |    0 |  4754 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[0].u_pe  |         twindragon_coded_pe |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[10].u_pe |       twindragon_coded_pe_0 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[11].u_pe |       twindragon_coded_pe_1 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[12].u_pe |       twindragon_coded_pe_2 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[13].u_pe |       twindragon_coded_pe_3 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[14].u_pe |       twindragon_coded_pe_4 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[15].u_pe |       twindragon_coded_pe_5 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[16].u_pe |       twindragon_coded_pe_6 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[17].u_pe |       twindragon_coded_pe_7 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[18].u_pe |       twindragon_coded_pe_8 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[19].u_pe |       twindragon_coded_pe_9 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[1].u_pe  |      twindragon_coded_pe_10 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[20].u_pe |      twindragon_coded_pe_11 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[21].u_pe |      twindragon_coded_pe_12 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[22].u_pe |      twindragon_coded_pe_13 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[23].u_pe |      twindragon_coded_pe_14 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[24].u_pe |      twindragon_coded_pe_15 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[25].u_pe |      twindragon_coded_pe_16 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[26].u_pe |      twindragon_coded_pe_17 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[27].u_pe |      twindragon_coded_pe_18 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[28].u_pe |      twindragon_coded_pe_19 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[29].u_pe |      twindragon_coded_pe_20 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[2].u_pe  |      twindragon_coded_pe_21 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[30].u_pe |      twindragon_coded_pe_22 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[31].u_pe |      twindragon_coded_pe_23 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[3].u_pe  |      twindragon_coded_pe_24 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[4].u_pe  |      twindragon_coded_pe_25 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[5].u_pe  |      twindragon_coded_pe_26 |        192 |        192 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[6].u_pe  |      twindragon_coded_pe_27 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[7].u_pe  |      twindragon_coded_pe_28 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[8].u_pe  |      twindragon_coded_pe_29 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_lane[9].u_pe  |      twindragon_coded_pe_30 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[0].gen_rom_t2.u_rom  |     twindragon_coded_rom_t2 |         65 |         65 |       0 |    0 |     0 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[0].u_pe  |      twindragon_coded_pe_31 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[10].u_pe |      twindragon_coded_pe_32 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[11].u_pe |      twindragon_coded_pe_33 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[12].u_pe |      twindragon_coded_pe_34 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[13].u_pe |      twindragon_coded_pe_35 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[14].u_pe |      twindragon_coded_pe_36 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[15].u_pe |      twindragon_coded_pe_37 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[16].u_pe |      twindragon_coded_pe_38 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[17].u_pe |      twindragon_coded_pe_39 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[18].u_pe |      twindragon_coded_pe_40 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[19].u_pe |      twindragon_coded_pe_41 |        317 |        317 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[1].u_pe  |      twindragon_coded_pe_42 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[20].u_pe |      twindragon_coded_pe_43 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[21].u_pe |      twindragon_coded_pe_44 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[22].u_pe |      twindragon_coded_pe_45 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[23].u_pe |      twindragon_coded_pe_46 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[24].u_pe |      twindragon_coded_pe_47 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[25].u_pe |      twindragon_coded_pe_48 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[26].u_pe |      twindragon_coded_pe_49 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[27].u_pe |      twindragon_coded_pe_50 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[28].u_pe |      twindragon_coded_pe_51 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[29].u_pe |      twindragon_coded_pe_52 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[2].u_pe  |      twindragon_coded_pe_53 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[30].u_pe |      twindragon_coded_pe_54 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[31].u_pe |      twindragon_coded_pe_55 |        256 |        256 |       0 |    0 |    88 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[3].u_pe  |      twindragon_coded_pe_56 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[4].u_pe  |      twindragon_coded_pe_57 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[5].u_pe  |      twindragon_coded_pe_58 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[6].u_pe  |      twindragon_coded_pe_59 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[7].u_pe  |      twindragon_coded_pe_60 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[8].u_pe  |      twindragon_coded_pe_61 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_lane[9].u_pe  |      twindragon_coded_pe_62 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[1].gen_rom_t2.u_rom  |  twindragon_coded_rom_t2_63 |         64 |         64 |       0 |    0 |     0 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[0].u_pe  |      twindragon_coded_pe_64 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[10].u_pe |      twindragon_coded_pe_65 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[11].u_pe |      twindragon_coded_pe_66 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[12].u_pe |      twindragon_coded_pe_67 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[13].u_pe |      twindragon_coded_pe_68 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[14].u_pe |      twindragon_coded_pe_69 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[15].u_pe |      twindragon_coded_pe_70 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[16].u_pe |      twindragon_coded_pe_71 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[17].u_pe |      twindragon_coded_pe_72 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[18].u_pe |      twindragon_coded_pe_73 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[19].u_pe |      twindragon_coded_pe_74 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[1].u_pe  |      twindragon_coded_pe_75 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[20].u_pe |      twindragon_coded_pe_76 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[21].u_pe |      twindragon_coded_pe_77 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[22].u_pe |      twindragon_coded_pe_78 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[23].u_pe |      twindragon_coded_pe_79 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[24].u_pe |      twindragon_coded_pe_80 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[25].u_pe |      twindragon_coded_pe_81 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[26].u_pe |      twindragon_coded_pe_82 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[27].u_pe |      twindragon_coded_pe_83 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[28].u_pe |      twindragon_coded_pe_84 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[29].u_pe |      twindragon_coded_pe_85 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[2].u_pe  |      twindragon_coded_pe_86 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[30].u_pe |      twindragon_coded_pe_87 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[31].u_pe |      twindragon_coded_pe_88 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[3].u_pe  |      twindragon_coded_pe_89 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[4].u_pe  |      twindragon_coded_pe_90 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[5].u_pe  |      twindragon_coded_pe_91 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[6].u_pe  |      twindragon_coded_pe_92 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[7].u_pe  |      twindragon_coded_pe_93 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[8].u_pe  |      twindragon_coded_pe_94 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_lane[9].u_pe  |      twindragon_coded_pe_95 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[2].gen_rom_t2.u_rom  |  twindragon_coded_rom_t2_96 |         64 |         64 |       0 |    0 |     0 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[0].u_pe  |      twindragon_coded_pe_97 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[10].u_pe |      twindragon_coded_pe_98 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[11].u_pe |      twindragon_coded_pe_99 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[12].u_pe |     twindragon_coded_pe_100 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[13].u_pe |     twindragon_coded_pe_101 |        192 |        192 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[14].u_pe |     twindragon_coded_pe_102 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[15].u_pe |     twindragon_coded_pe_103 |        255 |        255 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[16].u_pe |     twindragon_coded_pe_104 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[17].u_pe |     twindragon_coded_pe_105 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[18].u_pe |     twindragon_coded_pe_106 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[19].u_pe |     twindragon_coded_pe_107 |        317 |        317 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[1].u_pe  |     twindragon_coded_pe_108 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[20].u_pe |     twindragon_coded_pe_109 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[21].u_pe |     twindragon_coded_pe_110 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[22].u_pe |     twindragon_coded_pe_111 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[23].u_pe |     twindragon_coded_pe_112 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[24].u_pe |     twindragon_coded_pe_113 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[25].u_pe |     twindragon_coded_pe_114 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[26].u_pe |     twindragon_coded_pe_115 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[27].u_pe |     twindragon_coded_pe_116 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[28].u_pe |     twindragon_coded_pe_117 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[29].u_pe |     twindragon_coded_pe_118 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[2].u_pe  |     twindragon_coded_pe_119 |        190 |        190 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[30].u_pe |     twindragon_coded_pe_120 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[31].u_pe |     twindragon_coded_pe_121 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[3].u_pe  |     twindragon_coded_pe_122 |        253 |        253 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[4].u_pe  |     twindragon_coded_pe_123 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[5].u_pe  |     twindragon_coded_pe_124 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[6].u_pe  |     twindragon_coded_pe_125 |        190 |        190 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[7].u_pe  |     twindragon_coded_pe_126 |        254 |        254 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[8].u_pe  |     twindragon_coded_pe_127 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_lane[9].u_pe  |     twindragon_coded_pe_128 |        191 |        191 |       0 |    0 |    87 |      0 |      0 |    0 |          0 |
+|   gen_ch[3].gen_rom_t2.u_rom  | twindragon_coded_rom_t2_129 |         65 |         65 |       0 |    0 |     0 |      0 |      0 |    0 |          0 |
++-------------------------------+-----------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

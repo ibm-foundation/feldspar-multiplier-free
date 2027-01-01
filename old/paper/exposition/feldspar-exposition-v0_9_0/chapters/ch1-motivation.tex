@@ -1,0 +1,185 @@
+\chapter{Why Exact, Why Multiplication-Free}
+\label{ch:motivation}
+
+\section{Two costs, one root}
+
+Every deployed transformer pays two bills. The first is arithmetic
+energy. In CMOS, a multiplier is not just another functional unit: at
+matched width it is an order of magnitude larger and more power-hungry
+than an adder, and the gap widens with operand width
+\citep{horowitz2014energy}. Inference accelerators are, to first order,
+fields of multiply--accumulate units \citep{jouppi2017tpu}; the multiplier
+is where the area and the joules go.
+
+The second bill is memory. A 3-billion-parameter model at 16 bits per
+weight is six gigabytes that must stream through the datapath for every
+generated token; decode-phase inference is bandwidth-bound almost
+everywhere it runs. The industry's answer is quantization --- 8 bits
+\citep{dettmers2022llmint8, xiao2023smoothquant}, then 4
+\citep{frantar2023gptq, lin2024awq}, now 2 and below
+\citep{chee2023quip, tseng2024quip, egiazarian2024aqlm, wang2023bitnet,
+ma2024era} --- because halving the bits per weight halves the traffic and,
+often, nearly halves the latency.
+
+These two bills share a root: the numeric \emph{representation}. Choose a
+representation whose elements are cheap to apply (no general multiply) and
+compact to store (few bits per weight), and both bills shrink at once.
+This is hardly a new observation --- it powers every shift-add network and
+every codebook quantizer in the literature. What is new in Feldspar is the
+refusal to buy those properties with \emph{approximation}.
+
+\section{The approximation trap}
+
+The standard shape of both literatures is: replace the operation (or the
+weights) with something cheaper, observe a quality gap, and train or tune
+until the gap is tolerable. AdderNet replaces products with $\ell_1$
+correlations \citep{chen2020addernet}; ShiftAddNet and DeepShift restrict
+to shifts \citep{you2020shiftaddnet, elhoushi2021deepshift}; logarithmic
+and power-of-two schemes restrict scales \citep{miyashita2016lognet,
+zhou2017incremental}; codebook quantizers round weights to lattice points
+and dequantize into floating point \citep{tseng2024quip,
+egiazarian2024aqlm}.
+
+Every one of these defines its deployed numerics \emph{operationally}:
+the model computes whatever the kernel computes. Three consequences
+follow.
+
+\begin{enumerate}
+\item \textbf{Irreproducibility.} Floating-point accumulation is not
+associative \citep{goldberg1991floating}; change the tiling, the thread
+count, or the ISA and the output bits change. Two ``identical''
+deployments of the same checkpoint disagree, and neither is wrong,
+because nothing defines what right would be.
+\item \textbf{Unaccountable loss.} When the kernel is the definition,
+there is no clean line between \emph{quantization error} (a property of
+the stored model) and \emph{execution error} (a property of this engine,
+today). Quality regressions cannot be attributed, so they get patched
+with more tuning rather than understood.
+\item \textbf{Silent modes.} Fast paths that skip work --- skipped
+residuals, truncated accumulators, approximate epilogues --- engage
+without declaration, because there is no contract that would make them
+visible.
+\end{enumerate}
+
+\section{The Feldspar position: exactness first}
+
+Feldspar inverts the order of commitments. First fix an \emph{exact}
+semantics --- integer identities over coded operands, deterministic to the
+bit --- and only then ask what it costs to compute. The bet is that with
+the right codebook, the exact semantics is \emph{also} the cheap one:
+
+\begin{itemize}
+\item coded weights decode to one deterministic value, defined by an
+equation, not a kernel;
+\item activations are carried \emph{losslessly} in a factorized form ---
+activation quantization error is eliminated as a category in linear
+layers, not reduced;
+\item inner products between coded operands are integer identities whose
+terms are table lookups, selects, negations, shifts, and adds;
+\item because integer addition is associative, results are invariant to
+batching, threading, partitioning, and ISA --- reproducibility is a
+theorem, not a test;
+\item everything lossy that remains (weight quantization, residual
+truncation) is a \emph{named, declared mode} with a measured cost.
+\end{itemize}
+
+The structure that makes this possible has two levels. Its head is the
+48 unit quaternions of the Hurwitz order (Chapter~\ref{ch:algebra}) ---
+a lattice codebook in the family recent LLM quantization converged on
+(the 24-cell is the minimal-vector set of $D_4$
+\citep{conway1999sphere}), used here for a property that family forgot
+it had: it is a \emph{group}, and the group structure turns inner
+products into index algebra. Beneath the head, as of the program's
+positional reframing (framing memo v0.1 and codec spec v3.0 --- since
+revised through v4.11.1 --- both 2026-08), sits something a codebook
+alone cannot provide: a
+\emph{numeral system} (Chapter~\ref{ch:numeral}). A weight chunk is a
+finite digit string in the radix $\beta = -(1{+}i)$; precision is
+string length; coarsening is suffix truncation; refinement appends
+digits and never re-encodes; and the same string doubles as a spatial
+address and a sort key. The program's thesis in one sentence: every
+mechanism --- direction codebooks, gain ladders, cross-chunk coupling,
+variable rate, pruning, truncation, discrete search, entropy coding,
+and the execution datapath --- is an operation on these strings, and
+the hardware primitive underneath all of them is a single add/subtract
+butterfly.
+
+\section{What ``multiplication-free'' means here}
+
+A slogan needs a contract, and the contract sharpened as the program
+matured. Under the v2 codec it had two deliberately separated levels:
+a \emph{format invariant} (every operation the codec defines must
+remain implementable with table lookup, select/negate, shift, and add
+--- no codec element may require a general multiplier) and
+\emph{implementation freedom} (any engine may compute however it
+likes, multiply included, provided it is bit-exact; multiplier-freedom
+was a declared property, not a requirement). That separation did real
+work: it admitted a conformant dequantize-and-integer-dot engine,
+bit-identical to the select--add engine at twice the speed on some
+CPUs (Chapter~\ref{ch:engines}), proving the semantics independent of
+the datapath.
+
+The v3 line briefly hardened that into a single requirement --- a
+conformant datapath must evaluate all codec arithmetic with selection,
+addition, subtraction, shift, and comparison, and multipliers must not
+appear on any codec path --- on the reasoning that the freedom argument
+had done its work and the positional mechanisms are native to the
+select--add fabric. Spec v4.3 unwound the conflation that produced,
+because it over-restricted beyond the intent: the contract is now three
+statements, kept apart on purpose.
+
+\emph{Exactness is the conformance condition.} A conformant execution
+produces, on every codec path, exactly the value the specification
+denotes, bit-exact against the reference for its claimed class. How it
+gets there is unconstrained --- dequantize-and-multiply, integer
+multiply, table lookup, and the select--add ladder are all conformant
+realizations of the same pinned value. What is not conformant is
+anything that changes the value: snapping, truncated serving outside
+the normative rule, an approximate nonlinearity the text does not pin.
+
+\emph{Multiplier-free implementability is a property of the format.}
+Every path the specification pins must admit a realization in
+selection, addition, subtraction, shift, and comparison; the reference
+datapath and the profile sections are that realization, and no revision
+may introduce a path that requires a multiplier. This is a constraint
+on the format and its pinned arithmetic, binding on the document
+itself rather than on any engine.
+
+\emph{Multiplier-freedom is an engine claim.} An engine that evaluates
+its whole claimed class that way declares \texttt{multiplier\_free =
+yes}; one that multiplies anywhere on a codec path declares
+\texttt{no}. The claim is to be declared truthfully and never conflated
+with conformance in a report. So the dequantize-and-integer-dot engine
+is conformant again --- it simply declares \texttt{no} --- and the claim
+stays falsifiable where it matters: on an FPGA it is a utilization
+report reading \emph{DSP slices used: 0}.
+
+\section{How to read this document}
+
+Chapter~\ref{ch:algebra} builds the algebra of the head;
+Chapter~\ref{ch:numeral} the numeral system and its completeness
+theorem; Chapter~\ref{ch:codec} the codec --- codewords, rate classes,
+glue, the three readings, and conformance.
+Chapter~\ref{ch:activations} develops the activation-side execution
+calculus. Chapters~\ref{ch:pipeline} and \ref{ch:training} cover
+compression and training. Chapters~\ref{ch:engines} and
+\ref{ch:silicon} survey engines and silicon.
+Chapter~\ref{ch:evidence} consolidates the empirical evidence with
+its status labels, and Chapter~\ref{ch:outlook} situates the program
+and lists what is open.
+
+Two normative documents stand behind this one: the codec
+specification v4.11.1 --- digit strings, rate classes, conformance,
+claim classes, attention operands and their caches, and the exact
+inference profile --- and the v2.2 specification of the earlier line,
+which remains the source for the historical activation calculus of
+Chapter~\ref{ch:activations}. Cross-references of the form
+\specref{$n$} point into the v2.2 document where its material is
+cited; sections of the current specification are cited by name. The spec defines the format;
+this exposition explains it; where they disagree, that is a defect in
+one of them, and neither silently wins.
+
+A note on names: the program adopted the name \emph{Feldspar} on
+2026-07-27, replacing an earlier working name, with the wire format
+migrated bit-exactly. Historical lab records retain the old name;
+everything living, including this document, uses Feldspar.

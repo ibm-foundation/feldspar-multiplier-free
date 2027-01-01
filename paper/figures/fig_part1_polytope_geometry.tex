@@ -1,0 +1,123 @@
+% Figure 3 (Part 1, Section 2): Geometric Anatomy of Twindragon-24 (2T/2O) & Twindragon-600 (2I)
+% Full width 6.8in (489pt) x 216pt
+\begin{tikzpicture}[x=1pt,y=1pt]
+  \draw[scrule,line width=0.55pt] (238,6) -- (238,214);
+
+  % =========================================================================
+  % PANEL A (Left, x=0..230): Twindragon-24 (F24-6, 64 pts in [-2,+2]^4)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{10.8}\selectfont,text=scink,inner sep=0pt] at (0,206) {a};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.8}{10.5}\selectfont,text=scink,inner sep=0pt] at (12,206) {Twindragon-24 (\texttt{Td-24}): 3-shell $2T$/$2O$ anatomy};
+
+  % Step 1: 16-cell (8) + Tesseract (16) -> 24-cell (2T)
+  \fill[scwashslate,fill opacity=0.18] (2,162) rectangle (66,192);
+  \draw[sccatslate,line width=0.7pt] (2,162) rectangle (66,192);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.5}{8.8}\selectfont,text=scink] at (34,183) {16-cell $2Q_8$};
+  \node[anchor=center,font=\sffamily\fontsize{6.8}{8.0}\selectfont,text=scmuted] at (34,172) {8 axis $(\pm 2,0,0,0)$};
+
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{9.5}{10}\selectfont,text=scmuted] at (75,177) {$\cup$};
+
+  \fill[scwashslate,fill opacity=0.18] (84,162) rectangle (148,192);
+  \draw[sccatslate,line width=0.7pt] (84,162) rectangle (148,192);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.5}{8.8}\selectfont,text=scink] at (116,183) {8-cell $\Uhalf$};
+  \node[anchor=center,font=\sffamily\fontsize{6.8}{8.0}\selectfont,text=scmuted] at (116,172) {16 corners $(\pm 1)^4$};
+
+  \draw[scink,line width=0.8pt] (148,177) -- (162,177);
+  \draw[scink,line width=0.8pt] (158.8,179.6) -- (162,177) -- (158.8,174.4);
+
+  \fill[scwashplum,fill opacity=0.20] (164,162) rectangle (230,192);
+  \draw[scaccent,line width=0.95pt] (164,162) rectangle (230,192);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.8}{9.0}\selectfont,text=scaccent] at (197,183) {24-cell $\mathcal{U}_{24}$};
+  \node[anchor=center,font=\sffamily\fontsize{6.8}{8.0}\selectfont,text=scink] at (197,172) {24 pts ($2T$, $r{=}2$)};
+
+  % Radial shell diagram (y=46..148)
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.6}{9.0}\selectfont,text=scink,inner sep=0pt] at (2,146) {Exact radial norms in $[-2,+2]^4$ ($16+24+24 = 64 = 2^6$):};
+
+  % Horizontal norm axis (r = 0 .. 3.0)
+  \draw[scink,line width=0.75pt] (14,62) -- (222,62);
+  \draw[scink,line width=0.75pt] (218.5,64.5) -- (222,62) -- (218.5,59.5);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (224,62) {$r$};
+
+  % Shell 1: r = sqrt(2) = 1.414 -> x = 14 + 1.414/3.0*200 = 108.3
+  % Let's use cleaner spaced bars: r=sqrt(2) at x=72, r=2 at x=132, r=2sqrt(2) at x=196
+  \fill[scwashslate,fill opacity=0.22] (46,62) rectangle (98,100);
+  \draw[sccatslate,line width=0.8pt] (46,62) rectangle (98,100);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.6}{8.8}\selectfont,text=scink] at (72,88) {$\tfrac{1}{2}\beta\Uhalf$};
+  \node[anchor=center,font=\sffamily\fontsize{6.9}{8.0}\selectfont,text=scmuted] at (72,76) {16 pts};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont,text=scink,inner sep=0pt] at (72,56) {$r=\sqrt{2}$};
+  \node[anchor=north,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scmuted,inner sep=0pt] at (72,45) {(\texttt{>>1} on $T_{24}$)};
+
+  \fill[sccomparand,fill opacity=0.38] (106,62) rectangle (158,118);
+  \draw[scink,line width=0.85pt] (106,62) rectangle (158,118);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.8}{9.0}\selectfont,text=scink] at (132,102) {$\mathcal{U}_{24}$ ($2T$)};
+  \node[anchor=center,font=\sffamily\fontsize{6.9}{8.0}\selectfont,text=scink] at (132,89) {24 pts};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scmuted] at (132,77) {24-cell};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont,text=scink,inner sep=0pt] at (132,56) {$r=2$};
+  \node[anchor=north,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scmuted,inner sep=0pt] at (132,45) {(base)};
+
+  \fill[scwashplum,fill opacity=0.28] (166,62) rectangle (218,128);
+  \draw[scaccent,line width=1.0pt] (166,62) rectangle (218,128);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.8}{9.0}\selectfont,text=scaccent] at (192,110) {$\beta\mathcal{U}_{24}$};
+  \node[anchor=center,font=\sffamily\fontsize{6.9}{8.0}\selectfont,text=scink] at (192,97) {24 pts};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scaccent] at (192,84) {dual 24-cell};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont,text=scaccent,inner sep=0pt] at (192,56) {$r=2\sqrt{2}$};
+  \node[anchor=north,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scmuted,inner sep=0pt] at (192,45) {(completes $2O$)};
+
+  % Curved arrows showing x beta and >>1
+  \draw[scaccent,line width=0.8pt] (132,120) .. controls (148,136) and (176,136) .. (192,130);
+  \draw[scaccent,line width=0.8pt] (188.5,132.5) -- (192,130) -- (189.2,126.5);
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{7.0}{8.2}\selectfont,text=scaccent,inner sep=0pt] at (162,135) {$\times\beta$ ($45^\circ,\sqrt{2}$)};
+
+  \draw[sccatslate,line width=0.75pt,dash pattern=on 2.5pt off 1.5pt] (172,126) .. controls (125,134) and (88,122) .. (72,102);
+  \draw[sccatslate,line width=0.75pt] (70.5,106) -- (72,102) -- (75.5,104.5);
+  \node[anchor=south,font=\sffamily\fontsize{6.8}{8.0}\selectfont,text=sccatslate,inner sep=0pt] at (92,126) {$\div 2$ (\texttt{>>1})};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (2,24) {$48$ directions of $2O$ ($31.1^\circ$ max gap) $+$ $16$-pt inner core};
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (2,11) {$1.50$\,bpw ($3$\,B/16w) $\cdot$ $7.16$\,dB ($4.78$\,dB/bpw) $\cdot$ 0\% waste};
+
+  % =========================================================================
+  % PANEL B (Right, x=248..489): Twindragon-600 (F600-8, exact H4 Coxeter plane!)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{10.8}\selectfont,text=scink,inner sep=0pt] at (248,206) {b};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.8}{10.5}\selectfont,text=scink,inner sep=0pt] at (260,206) {Twindragon-600 (\texttt{Td-600}): 600-cell ($2I$) \& $1{:}2{:}3$ shells};
+
+  % Exact H4 30-fold Coxeter-plane projection of the 600-cell (centered at 312, 126, r=52pt)
+  \begin{scope}[shift={(310,126)}]
+    \input{figures/h4_600cell_coords}
+  \end{scope}
+  \node[anchor=north,font=\sffamily\fontsize{6.8}{8.0}\selectfont,text=scmuted,inner sep=0pt] at (310,69) {$H_4$ 30-fold Coxeter plane (120v, 720e)};
+
+  % Legend + 1:2:3 shell column at right of 600-cell (x=374..488)
+  \fill[sccomparand] (376,184) rectangle (381.5,189.5);
+  \draw[scink,line width=0.5pt] (376,184) rectangle (381.5,189.5);
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.4}\selectfont,text=scink,inner sep=0pt] at (386,186.8) {24 inscribed 24-cell ($2T$)};
+
+  \fill[scaccent] (378.8,173.5) circle (2.2pt);
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.4}\selectfont,text=scaccent,inner sep=0pt] at (386,173.5) {96 golden $A_4$ vertices};
+
+  \draw[scrule,line width=0.45pt] (376,163) -- (488,163);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (376,152) {Exact $1{:}2{:}3$ shells ($[-30,+30]^4$):};
+
+  % Three stacked shell cards
+  \fill[scwashplum,fill opacity=0.28] (376,124) rectangle (488,143);
+  \draw[scaccent,line width=0.9pt] (376,124) rectangle (488,143);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.4}\selectfont,text=scaccent,inner sep=0pt] at (381,136.5) {$3\times S_{120}$ \normalfont\color{scink}(120 pts, $r{\approx}30$)};
+  \node[anchor=west,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scmuted,inner sep=0pt] at (381,128.5) {outer 600-cell shell};
+
+  \fill[scwashplum,fill opacity=0.14] (376,100) rectangle (488,119);
+  \draw[scaccent,line width=0.75pt] (376,100) rectangle (488,119);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.4}\selectfont,text=scink,inner sep=0pt] at (381,112.5) {$2\times S_{120}$ \normalfont(120 pts, $r{\approx}20$)};
+  \node[anchor=west,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scmuted,inner sep=0pt] at (381,104.5) {middle 600-cell shell};
+
+  \fill[scwashslate,fill opacity=0.22] (376,76) rectangle (488,95);
+  \draw[sccatslate,line width=0.75pt] (376,76) rectangle (488,95);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.4}\selectfont,text=scink,inner sep=0pt] at (381,88.5) {$(\pm 5)^4$ \normalfont(16 pts, $r{=}10$)};
+  \node[anchor=west,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scmuted,inner sep=0pt] at (381,80.5) {inner half-integer tesseract};
+
+  % Fibonacci approximation footer
+  \node[anchor=west,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (250,40) {Fibonacci $S_{120}$: $(\pm 8,\pm 5,\pm 3,0)$ ($r^2{=}98$) vs.\ $(\pm 10,0,0,0)$ ($r^2{=}100$, $<1\%$ err)};
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (250,25) {$256 = 2^8$ codewords ($1\,\text{B}/4\text{w} = 2.00$\,bpw) $\cdot$ $10.01$\,dB ($5.01$\,dB/bpw)};
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (250,11) {Closed under conjugation \& $Q_8$ ($V_4 \subset A_4$); exact \texttt{int8x4}$\to$\texttt{int64}};
+
+  \path (0,0) rectangle (489,216);
+\end{tikzpicture}

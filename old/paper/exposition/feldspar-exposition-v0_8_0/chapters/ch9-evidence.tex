@@ -1,0 +1,226 @@
+\chapter{The Evidence Base}
+\label{ch:evidence}
+
+This chapter consolidates the program's measurements with their status
+labels --- \statusmeasured, \statusprojected, \statusnotrun,
+\statusinflight\ --- per the reporting convention. Sources are the
+program repositories (\texttt{feldspar-multiplier-free},
+\texttt{feldspar-modal}, \texttt{feldspar-silicon2}) and the G1 gate
+note (2026-08-09); placeholders mark what must be rerun or completed
+before external release. Quality, engine, and silicon results were
+measured under the v2 codec; the v3 spec preserves their point sets and
+operating points, and each table notes any v3 re-scoping.
+
+\section{G1: digit completeness (closed)}
+
+The one result native to the positional framing so far, and it is
+proof-grade within its stated regime
+(Chapter~\ref{ch:numeral}, Theorem~\ref{thm:sumzero}): exhaustive
+cycle search over the contraction-invariant ball (625 elements at
+$N \le 8$, with margin) per configuration; 2048 configurations
+decided (512 unit digit sets $\times$ 2 base signs $\times$ 2 side
+conventions); 480/512 complete for $-(1{+}i)$ on both sides, 0/512
+for $+(1{+}i)$; the 32 failures exactly the sum-zero triples;
+3000/3000 exact round-trips at coordinate magnitude $\le 500$.
+\statusmeasured\ (2026-08-09). Regime: unit digit sets, norm-2 base;
+the annotations of Chapter~\ref{ch:numeral} govern any
+extrapolation. Reproduction: two scripts, no arguments, minutes on
+one core.
+
+\section{The sandbox ladder (0.8M, char-level)}
+
+The unification vehicle is a 0.8M-parameter decoder-only character
+model --- small enough to run every arm and to carry
+controls. The float checkpoint's validation loss is 2.1033 nats/char.
+
+\begin{center}
+\small
+\begin{tabular}{lccl}
+\toprule
+configuration & val (nats/char) & eff.\ bpw & note \\
+\midrule
+fp checkpoint & 2.1033 & 16 & reference \\
+fp + matched-compute fine-tune & 1.8805 & 16 & honesty control \\
+\textbf{Track T support-QAT (5.5k steps)} & \textbf{1.9910} & \textbf{1.630}
+  & below the fp checkpoint \\
+Track P (prune-50) & 2.1910 & 1.707 & PTQ recipe of record \\
+unpruned PTQ & 2.1963 & 1.730 & dominated by prune-50 \\
+trellis-coded (rate-6 TCQ) & 2.2260 & $\sim$1.62 & no feedback yet \\
+prune-25 & 2.2477 & 1.768 & between strata; dominated \\
+prune-75 (axis support) & 2.4061 & 1.293 & priced deep point \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+All rows \statusmeasured. Three readings. (1) Support-QAT lands
+\emph{below the original checkpoint} at 1.63 effective bits per weight;
+the fair comparison is against the matched-compute fine-tuned float
+($\approx$0.11--0.13 nats), and the program quotes both. (2) The
+support-stratum prediction is confirmed twice over: prune-50 dominates
+both its neighbors. (3) The trellis branch (4-state
+Marcellin--Fischer, data-driven supercodebook) recovers $\sim$70\% of
+the one-bit gap between rate-6 and rate-7 flat coding --- worth
+$\sim$0.24 bpw --- before any feedback integration
+(\statusmeasured; feedback integration \statusnotrun).
+\todoresult{Rerun the Track P and Track T headline rows from the
+current tree before external quotation.}
+
+\section{The 3B mixture-of-experts campaign}
+
+Vehicle: a 3B-total / 0.6B-active MoE with sliding-window attention
+and learned per-head sink gates. The
+evaluation rig --- a pure-torch reimplementation, since no public
+library runs this architecture --- reproduces the model card within
+$\sim$1\% (WikiText-2 word-ppl 15.98 vs.\ 16.13, \statusmeasured).
+
+\begin{center}
+\small
+\begin{tabular}{lcccl}
+\toprule
+configuration & nll/tok & raw bpw & eff.\ bpw & status \\
+\midrule
+fp reference & 2.31 & 16 & --- & \statusmeasured \\
+all-codebook v1 & 6.75 ($+4.4$) & 1.858 & --- & \statusmeasured\ (rejected) \\
+\textbf{mixed recipe PTQ} & \textbf{3.20 ($+0.90$)} & 2.043 & \textbf{1.664}
+  & \statusmeasured \\
+mixed + support-QAT, step 250 & \todoresult{2.811} & 2.043 & 1.664 & \statusinflight \\
+mixed + support-QAT, final & \todoresult{TBD} & 2.043 & 1.664 & \statusnotrun \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Scope declaration (inherited from the source repo): these are
+\emph{storage-level} claims --- the eval datapath is floating point
+with quantized weights; no multiplier-free execution claim attaches to
+this table. Cross-hardware determinism of the encoder held exactly:
+the container's total bit count (6{,}170{,}401{,}152 bits
+$\Rightarrow$ 2.0429 raw bpw) and its entropy accounting (1.6641
+effective bpw over 5{,}827 streams) reproduce bit-identically between
+a laptop and cloud GPUs (\statusmeasured).
+
+The QAT trajectory at cloud scale: step 0 reproduces the PTQ number
+exactly (by construction --- the projector identity of
+Chapter~\ref{ch:pipeline}); step 250 reaches 2.811, recovering
+$\sim$45\% of the $+0.87$ PTQ residual; steps 250--500 were flat, and
+the run (5{,}500 steps planned) was in flight at draft time.
+\todoresult{The final row is the single most important open number in
+the program: complete or rerun the QAT campaign and report its
+endpoint --- fast-drop-then-plateau vs.\ continued sandbox-style
+descent decides whether 3B-scale quality recovery is training or
+surgery.}
+
+The rejected v1 arm is as informative as the accepted recipe: the
+family ablation (attention $+3.86$ of $+4.4$ on $<$4\% of parameters;
+experts $+0.83$; embeddings and router essentially free) is what
+produced the mixed recipe, and the router characterization --- zero
+dead experts over 289k tokens, near-uniform selection entropy ---
+ruled out routing damage as a confound (\statusmeasured).
+
+\section{The attention mechanism study}
+
+The nine-arm q/k-only rate sweep (everything else float) is the
+program's cleanest piece of science
+(\statusmeasured; fp anchor nll 2.2312):
+
+\begin{center}
+\small
+\begin{tabular}{lcccc}
+\toprule
+arm & bits/wt & $\Delta$nll & $|\Delta\mathrm{gate}|$ &
+  common-mode / visible \\
+\midrule
+codebook $S{=}1$ & 1.75 & $+3.486$ & 0.332 & 3.94 / 1.21 \\
+codebook $S{=}2$ & 3.50 & $+0.120$ & 0.153 & 1.78 / 0.61 \\
+codebook $S{=}3$ & 5.25 & $+0.027$ & 0.087 & 1.01 / 0.38 \\
+codebook $S{=}4$ & 7.00 & $+0.012$ & 0.061 & 0.69 / 0.27 \\
+int4 grid & 4.00 & $+0.030$ & 0.041 & 0.28 / 0.32 \\
+int8 grid & 8.00 & $+0.000$ & 0.014 & 0.15 / 0.09 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The finding: the codebook's softmax-invisible (common-mode) error
+channel runs $\sim$3$\times$ its visible channel \emph{at every rate}
+--- an error-structure invariant, not an amplitude effect --- because
+4-dimensional snap concentrates error along the common-mode direction
+the learned sink gate integrates, while per-coordinate integer
+rounding decorrelates it (int4's common-mode error is below its
+visible error). Consequences: integer grids beat the codebook at
+matched rate on the score path; $\sigma$-$\delta$ feedback is negative
+there too; and the placement rule of the mixed recipe follows. Two
+plausible rescues were run to ground and pronounced dead with data:
+constant per-head sink refits (the required shifts are
+token-dependent) and product-metric q/k objectives (in both
+unconstrained and rotation-equivariant forms).
+
+\section{Exactness, engines, and silicon}
+
+Consolidated from Chapters~\ref{ch:engines} and \ref{ch:silicon}, all
+\statusmeasured\ unless noted: the verification ladder (label circuit
+2304/2304 on two implementations; golden rows; factorization
+round-trips; container determinism; the QK identity and its skeleton
+degeneracy); four-ISA bit-identity including big-endian; C engine
+vs.\ oracle at 0.006--0.014 nats on real 3B containers with zero grid
+clips; CPU decode 222 tok/s exact / 449 tok/s conformant integer-dot
+(bit-identical pair); the residual-LUT A/B on x86 --- lossless decode
+with attention on the format at 53.0 tok/s (3B shape) on a 48-thread Xeon, both arms bit-exact, synthetic
+weights, unmerged PR branch (\S\ref{sec:lut}); and the silicon numbers
+of record
+(4.3--4.6$\times$ density, 3.15$\times$ energy at matched pipelining,
+1.40 pJ/MAC, 36/36 bit-exact through SDF, overflow proven ---
+placement-grade, open flow, no silicon fabricated).
+
+\section{The open ledger}
+
+For honesty in one place, the load-bearing open items, v2-line and
+v3-line together. Carried from the v2 line: the 3B QAT endpoint
+(\statusinflight); the dense-3B multi-stage cells --- in v3 terms,
+tail-class quality cells --- (\statusinflight\ at draft time); the
+end-to-end trained-checkpoint generation through the exact C engine
+(\statusnotrun; the stated integration milestone); attention on the
+format in the real-container engine (currently fp, a declared
+regression); the DRoPE healing run; the AVX-512 permute measurement;
+per-layer rate allocation; the FPGA demonstrator. New with the
+positional framing, pre-registered with one-table answers:
+\textbf{G2} tile-boundary characterization and neighbor-probe set
+(gates two-sided proximity claims only); \textbf{G3(i)} twist-symbol
+entropy through the lossless layer; \textbf{G3(ii)} digit moves vs.\
+unstructured proposals at matched budget; \textbf{G3(iii)}
+prefix-run-length statistics after radix sort; \textbf{G3(iv)}
+per-row marginal-gain clustering (do the quarter-bit rungs earn their
+place); \textbf{G3(v)} adjacent-chunk digit mutual information by
+position (arbitrates hierarchical context modeling vs.\ depth-1
+glue); \textbf{G4} overflow-proof re-parameterization by ladder depth
+(gates tail-class silicon and width claims); \textbf{G5} carry-form
+error-feedback accumulation (engine layer); \textbf{G6} (new with
+spec v3.1) re-measurement of the served-distortion penalty and
+centroid recovery on real weight distributions with Hessian-weighted
+error --- the normative table is uniform-input Monte Carlo and
+weight-shaped inputs can move it --- with \textbf{G6b} covering QAT
+against the truncation-served objective and whether
+centroid-corrected drafts improve acceptance in completable serving
+(bands pre-registered before running). New with spec v3.2:
+\textbf{G7} the attention-specific support class --- measured,
+$\sim$91\% of coded-K error energy is angular because the general
+rate classes spend bits on radius QK never reads; does a
+magnitude-once, angle-budgeted class beat the general class at
+matched rate (evaluate jointly with deep tails, which buy angular
+resolution directly); \textbf{G8} the power-of-two-snapped
+normalization scale; \textbf{G9} span/fraction registration for the
+windowed softmax from measured per-head score-span distributions
+(guard $S \ge \lceil\log_2 N\rceil + 10$, default $(30,8)$);
+\textbf{G10} the cross-implementation bit-identity demonstration ---
+identical coded streams and boundary inputs, bit-identical logits,
+attention probabilities, and block outputs on two platforms ---
+without which the integer inference profile must not be claimed;
+\textbf{G11} the DRoPE-removal heal band for
+rotary-position-trained checkpoints; \textbf{G12} the
+sign--pow2--snapped gate, sharing a harness with G8 --- reframed by
+v3.3 into a cost comparison against exact CSD gating rather than the
+only multiplier-free route; \textbf{G13}--\textbf{G16} the streaming
+layer's open engineering ($\beta$-emission from an open interval, a
+base-$\beta$ carry-chain adder, streamed square root, the composed
+two-port cube); the contingent
+fully multiplier-free tier claimed only on the joint pass. Per the
+framing memo: a failed check shelves its dependent reading, not the
+framing. None is silently pending.

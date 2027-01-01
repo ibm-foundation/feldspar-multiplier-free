@@ -1,0 +1,1040 @@
+{
+  "model": "qwen3-235b-a22b-instruct-2507",
+  "suite_version": "rt_v2",
+  "tasks": [
+    "gpqa_diamond"
+  ],
+  "results": [
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "BF16",
+      "target": "bf16",
+      "family": "bf16",
+      "body_bpw": 16.0,
+      "summary": {
+        "math500": {
+          "acc": 90.8,
+          "correct": 454,
+          "n": 500,
+          "se": 1.29
+        },
+        "gpqa_diamond": {
+          "acc": 72.73,
+          "correct": 144,
+          "n": 198,
+          "se": 3.17
+        },
+        "humaneval_plus": {
+          "pass_at_1": 94.51,
+          "passed": 155,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 80.95,
+          "passed": 306,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 39.6,
+          "correct": 198,
+          "n": 500,
+          "se": 2.19
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 50144.7,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 102320.4,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 206150.2,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 1055.7,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 12
+        },
+        "mbpp_plus": {
+          "max_tok": 384,
+          "ge380": 9
+        },
+        "math500": {
+          "hit_cap": 47,
+          "pred_none": 42
+        },
+        "gpqa_diamond": {
+          "hit_cap": 73,
+          "pred_none": 55
+        }
+      },
+      "harness": "rt_v2_unified"
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "Td-24",
+      "target": "moe-f24-v2-ngd-unif8p",
+      "family": "twindragon",
+      "body_bpw": 1.739,
+      "body_mb": 48474.6,
+      "summary": {
+        "math500": {
+          "acc": 86.6,
+          "correct": 433,
+          "n": 500,
+          "se": 1.52
+        },
+        "gpqa_diamond": {
+          "acc": 57.07,
+          "correct": 113,
+          "n": 198,
+          "se": 3.52
+        },
+        "humaneval_plus": {
+          "pass_at_1": 91.46,
+          "passed": 150,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 74.87,
+          "passed": 283,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 4.8,
+          "correct": 24,
+          "n": 500,
+          "se": 0.96
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3697.1,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3224.9,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 2591.6,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 8405.4,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 7
+        },
+        "mbpp_plus": {
+          "max_tok": 384,
+          "ge380": 3
+        },
+        "math500": {
+          "hit_cap": 54,
+          "pred_none": 48
+        },
+        "gpqa_diamond": {
+          "hit_cap": 86,
+          "pred_none": 65
+        }
+      },
+      "harness": "rt_v2_unified"
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "Td-600",
+      "target": "moe-f600-v2-ngd-unif8p",
+      "family": "twindragon",
+      "body_bpw": 2.224,
+      "body_mb": 62010.6,
+      "summary": {
+        "math500": {
+          "acc": 89.8,
+          "correct": 449,
+          "n": 500,
+          "se": 1.35
+        },
+        "gpqa_diamond": {
+          "acc": 71.72,
+          "correct": 142,
+          "n": 198,
+          "se": 3.2
+        },
+        "humaneval_plus": {
+          "pass_at_1": 89.02,
+          "passed": 146,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 77.51,
+          "passed": 293,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 13.2,
+          "correct": 66,
+          "n": 500,
+          "se": 1.51
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3877.0,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3357.7,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 2670.2,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 7243.8,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 14
+        },
+        "mbpp_plus": {
+          "max_tok": 384,
+          "ge380": 6
+        },
+        "math500": {
+          "hit_cap": 49,
+          "pred_none": 45
+        },
+        "gpqa_diamond": {
+          "hit_cap": 73,
+          "pred_none": 51
+        }
+      },
+      "harness": "rt_v2_unified"
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "Td-h2",
+      "target": "moe-h2-v2-ngd-unif8p",
+      "family": "twindragon",
+      "body_bpw": 2.467,
+      "body_mb": 68778.6,
+      "summary": {
+        "math500": {
+          "acc": 91.6,
+          "correct": 458,
+          "n": 500,
+          "se": 1.24
+        },
+        "gpqa_diamond": {
+          "acc": 67.68,
+          "correct": 134,
+          "n": 198,
+          "se": 3.32
+        },
+        "humaneval_plus": {
+          "pass_at_1": 92.07,
+          "passed": 151,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 79.1,
+          "passed": 299,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 15.8,
+          "correct": 79,
+          "n": 500,
+          "se": 1.63
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3589.0,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3146.0,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 2540.0,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 7468.3,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 10
+        },
+        "mbpp_plus": {
+          "max_tok": 384,
+          "ge380": 4
+        },
+        "math500": {
+          "hit_cap": 39,
+          "pred_none": 34
+        },
+        "gpqa_diamond": {
+          "hit_cap": 74,
+          "pred_none": 53
+        }
+      },
+      "harness": "rt_v2_unified"
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "Td-h23",
+      "target": "moe-h23-v2-ngd-unif8p",
+      "family": "twindragon",
+      "body_bpw": 2.791,
+      "body_mb": 77802.6,
+      "summary": {
+        "math500": {
+          "acc": 90.4,
+          "correct": 452,
+          "n": 500,
+          "se": 1.32
+        },
+        "gpqa_diamond": {
+          "acc": 68.69,
+          "correct": 136,
+          "n": 198,
+          "se": 3.3
+        },
+        "humaneval_plus": {
+          "pass_at_1": 91.46,
+          "passed": 150,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 79.1,
+          "passed": 299,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 22.2,
+          "correct": 111,
+          "n": 500,
+          "se": 1.86
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3534.2,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3104.1,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 2514.8,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 7931.9,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 11
+        },
+        "mbpp_plus": {
+          "max_tok": 384,
+          "ge380": 9
+        },
+        "math500": {
+          "hit_cap": 46,
+          "pred_none": 43
+        },
+        "gpqa_diamond": {
+          "hit_cap": 71,
+          "pred_none": 56
+        }
+      },
+      "harness": "rt_v2_unified"
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "Td-h3",
+      "target": "moe-h3-mixed-bw-e2e-kl-a7",
+      "family": "twindragon",
+      "body_bpw": 3.438,
+      "body_mb": 95850.6,
+      "summary": {
+        "math500": {
+          "acc": 91.4,
+          "correct": 457,
+          "n": 500,
+          "se": 1.25
+        },
+        "gpqa_diamond": {
+          "acc": 73.23,
+          "correct": 145,
+          "n": 198,
+          "se": 3.15
+        },
+        "humaneval_plus": {
+          "pass_at_1": 93.29,
+          "passed": 153,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 78.84,
+          "passed": 298,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 31.2,
+          "correct": 156,
+          "n": 500,
+          "se": 2.07
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3376.3,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 2981.8,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 2438.0,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 8003.1,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 12
+        },
+        "mbpp_plus": {
+          "max_tok": 384,
+          "ge380": 9
+        },
+        "math500": {
+          "hit_cap": 40,
+          "pred_none": 32
+        },
+        "gpqa_diamond": {
+          "hit_cap": 77,
+          "pred_none": 57
+        }
+      },
+      "harness": "rt_v2_unified"
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "Q4_K_M",
+      "target": "Q4_K_M",
+      "family": "llamacpp",
+      "body_bpw": 0.0,
+      "body_mb": 135568.7,
+      "summary": {
+        "math500": {
+          "acc": 91.4,
+          "correct": 457,
+          "n": 500,
+          "se": 1.25
+        },
+        "gpqa_diamond": {
+          "acc": 73.74,
+          "correct": 146,
+          "n": 198,
+          "se": 3.13
+        },
+        "humaneval_plus": {
+          "pass_at_1": 93.9,
+          "passed": 154,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 79.89,
+          "passed": 302,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 37.6,
+          "correct": 188,
+          "n": 500,
+          "se": 2.17
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 2462.5,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 2557.2,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 2470.2,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 8768.6,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 15
+        },
+        "mbpp_plus": {
+          "max_tok": 384,
+          "ge380": 9
+        },
+        "math500": {
+          "hit_cap": 50,
+          "pred_none": 35
+        },
+        "gpqa_diamond": {
+          "hit_cap": 77,
+          "pred_none": 59
+        }
+      },
+      "harness": "rt_v2_unified"
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "UD-Q2_K_XL",
+      "target": "UD-Q2_K_XL",
+      "family": "unsloth",
+      "body_bpw": 0.0,
+      "body_mb": 84655.5,
+      "summary": {
+        "math500": {
+          "acc": 91.8,
+          "correct": 459,
+          "n": 500,
+          "se": 1.23
+        },
+        "gpqa_diamond": {
+          "acc": 70.2,
+          "correct": 139,
+          "n": 198,
+          "se": 3.25
+        },
+        "humaneval_plus": {
+          "pass_at_1": 92.68,
+          "passed": 152,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 79.63,
+          "passed": 301,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 24.4,
+          "correct": 122,
+          "n": 500,
+          "se": 1.92
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 1696.8,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 1699.6,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 1609.3,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 7099.9,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 13
+        },
+        "mbpp_plus": {
+          "max_tok": 384,
+          "ge380": 4
+        },
+        "math500": {
+          "hit_cap": 41,
+          "pred_none": 36
+        },
+        "gpqa_diamond": {
+          "hit_cap": 65,
+          "pred_none": 45
+        }
+      },
+      "harness": "rt_v2_unified"
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "IQ2_XS",
+      "target": "IQ2_XS",
+      "family": "bartowski",
+      "body_bpw": 0.0,
+      "body_mb": 62576.5,
+      "summary": {
+        "math500": {
+          "acc": 88.0,
+          "correct": 440,
+          "n": 500,
+          "se": 1.45
+        },
+        "gpqa_diamond": {
+          "acc": 71.72,
+          "correct": 142,
+          "n": 198,
+          "se": 3.2
+        },
+        "humaneval_plus": {
+          "pass_at_1": 83.54,
+          "passed": 137,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 59.52,
+          "passed": 225,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 18.6,
+          "correct": 93,
+          "n": 500,
+          "se": 1.74
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 1616.4,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 1624.4,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 1548.8,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 9185.6,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 12
+        },
+        "mbpp_plus": {
+          "max_tok": 384,
+          "ge380": 15
+        },
+        "math500": {
+          "hit_cap": 62,
+          "pred_none": 51
+        },
+        "gpqa_diamond": {
+          "hit_cap": 83,
+          "pred_none": 61
+        }
+      },
+      "harness": "rt_v2_unified"
+    },
+    {
+      "model": "qwen3-235b-a22b-instruct-2507",
+      "id": "IQ1_M",
+      "target": "IQ1_M",
+      "family": "bartowski",
+      "body_bpw": 0.0,
+      "body_mb": 50761.0,
+      "summary": {
+        "math500": {
+          "acc": 80.4,
+          "correct": 402,
+          "n": 500,
+          "se": 1.78
+        },
+        "gpqa_diamond": {
+          "acc": 60.61,
+          "correct": 120,
+          "n": 198,
+          "se": 3.47
+        },
+        "humaneval_plus": {
+          "pass_at_1": 75.61,
+          "passed": 124,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 46.3,
+          "passed": 175,
+          "n": 378,
+          "loops": 1
+        },
+        "simpleqa": {
+          "acc": 7.4,
+          "correct": 37,
+          "n": 500,
+          "se": 1.17
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 826.3,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 902.4,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 917.3,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 7792.7,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 24
+        },
+        "mbpp_plus": {
+          "max_tok": 384,
+          "ge380": 47
+        },
+        "math500": {
+          "hit_cap": 99,
+          "pred_none": 77
+        },
+        "gpqa_diamond": {
+          "hit_cap": 69,
+          "pred_none": 43
+        }
+      },
+      "harness": "rt_v2_unified"
+    }
+  ],
+  "harness": "rt_v2_unified",
+  "harness_note": "All 10 checkpoints (BF16, Twindragon, and GGUF competitors) evaluated and graded on one unified rt_v2 harness (python/twindragon_rt_v2.py, regraded in scripts/regrade_rt_v2_modal.py)."
+}

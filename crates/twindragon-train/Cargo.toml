@@ -1,0 +1,13 @@
+# Copyright IBM Corp. 2026
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "twindragon-train"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+twindragon-core = { path = "../twindragon-core" }
+twindragon-kernels = { path = "../twindragon-kernels" }
+twindragon-ptq = { path = "../twindragon-ptq" }

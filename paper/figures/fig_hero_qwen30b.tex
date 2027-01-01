@@ -1,0 +1,168 @@
+% Figure 1 (Page 1 Hero): Qwen3-30B-A3B Pareto frontiers vs. OCP MXFP4 and BF16 (Table 5)
+% Spacious 6.8in (489pt) x 184pt hero layout for Page 1 below the Abstract.
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % =========================================================================
+  % PANEL A (Left, x = 0..232): Qwen3-30B-A3B — WikiText-2 PPL vs. bpw (lower is better)
+  % X: 2.4 to 4.4 bpw (span 2.0) -> x = 38..218 (scale = 90 pt/bpw)
+  %    2.47 -> 44.3, 2.79 -> 73.1, 3.44 -> 131.6, 3.76 -> 160.4, 4.25 -> 204.5
+  % Y: 7.6 to 9.6 PPL (span 2.0) -> y = 30..158 (scale = 64 pt/unit)
+  %    7.649 -> 33.1 (BF16), 7.798 -> 42.7 (h34 gauge), 7.831 -> 44.8 (h34 zc),
+  %    7.866 -> 47.0 (h3 gauge), 8.058 -> 59.3 (MXFP4), 8.090 -> 61.4 (h3 zc),
+  %    8.308 -> 75.3 (h23 gauge), 8.650 -> 97.2 (h2 gauge),
+  %    8.718 -> 101.6 (h23 zc), 9.492 -> 151.1 (h2 zc)
+  % Crossing of h23_gauge (73.1, 75.3) -> h3_gauge (131.6, 47.0) with y = 59.3:
+  %   t = (75.3 - 59.3)/(75.3 - 47.0) = 16.0/28.3 = 0.5654 -> x_c = 106.2
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (0,175) {a};
+  \node[anchor=west,font=\sffamily\fontsize{9.0}{11}\selectfont,text=scmuted,inner sep=0pt] at (11,175) {WikiText-2 perplexity (lower is better)};
+
+  % Layer 1: Graphite reference levels
+  \draw[scgraphite,line width=0.55pt,dash pattern=on 2.5pt off 2.5pt] (38,33.1) -- (218,33.1);
+  \draw[scgraphite,line width=0.68pt] (38,59.3) -- (218,59.3);
+  \draw[scgraphite,line width=0.55pt] (160.4,42.7) -- (160.4,59.3);
+
+  % Layer 2: Wash — bounded plum wash below OCP MXFP4 (PPL < 8.058)
+  \fill[scwashplum,fill opacity=0.18]
+    (106.2,59.3) -- (131.6,47.0) -- (160.4,42.7) -- (160.4,59.3) -- cycle;
+
+  % Layer 3: Ink — detached axes
+  \draw[scink,line width=0.8pt] (30,30) -- (30,158);
+  \draw[scink,line width=0.8pt] (26,30) -- (30,30);
+  \draw[scink,line width=0.8pt] (26,158) -- (30,158);
+  \foreach \y/\lbl in {62/8.1, 94/8.6, 126/9.1} {
+    \draw[scink,line width=0.6pt] (28,\y) -- (30,\y);
+    \node[anchor=east,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (23,\y) {\lbl};
+  }
+  \node[anchor=east,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (23,30) {7.6};
+  \node[anchor=east,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (23,158) {9.6};
+
+  \draw[scink,line width=0.8pt] (38,21) -- (218,21);
+  \draw[scink,line width=0.8pt] (38,21) -- (38,17);
+  \draw[scink,line width=0.8pt] (218,21) -- (218,17);
+  \draw[scink,line width=0.6pt] (92,21) -- (92,19);
+  \draw[scink,line width=0.6pt] (182,21) -- (182,19);
+  \node[anchor=north,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (38,13) {2.4};
+  \node[anchor=north,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (92,13) {3.0};
+  \node[anchor=north,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (182,13) {4.0};
+  \node[anchor=north,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (218,13) {4.4\,bpw};
+
+  % Secondary curve: zero-calib (dashed plum + open circles)
+  \draw[scaccent,line width=1.15pt,dash pattern=on 3.5pt off 2.5pt]
+    (44.3,151.1) -- (73.1,101.6) -- (131.6,61.4) -- (160.4,44.8);
+  \foreach \px/\py in {44.3/151.1, 73.1/101.6, 131.6/61.4} {
+    \fill[scpaper] (\px,\py) circle (2.5pt);
+    \draw[scaccent,line width=1.05pt] (\px,\py) circle (2.5pt);
+  }
+
+  % Primary curve: gauge-ldlq (solid plum + filled circles)
+  \draw[scaccent,line width=1.9pt]
+    (44.3,97.2) -- (73.1,75.3) -- (131.6,47.0) -- (160.4,42.7);
+  \foreach \px/\py in {44.3/97.2, 73.1/75.3, 131.6/47.0, 160.4/42.7} {
+    \fill[scaccent] (\px,\py) circle (2.8pt);
+  }
+
+  % Comparand: OCP MXFP4 (4.25, 8.058) -> (204.5, 59.3) — blue square with ink edge
+  \fill[sccomparand] (201.5,56.3) rectangle (207.5,62.3);
+  \draw[scink,line width=0.85pt] (201.5,56.3) rectangle (207.5,62.3);
+
+  % Direct labels & clean top-right key (zero collisions)
+  \draw[scaccent,line width=1.9pt] (132,150) -- (148,150);
+  \fill[scaccent] (140,150) circle (2.5pt);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont,text=scink,inner sep=0pt] at (152,150) {\texttt{gauge-ldlq}};
+  \draw[scaccent,line width=1.15pt,dash pattern=on 3.2pt off 2.2pt] (132,138) -- (148,138);
+  \fill[scpaper] (140,138) circle (2.3pt);
+  \draw[scaccent,line width=1.0pt] (140,138) circle (2.3pt);
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.2}\selectfont,text=scmuted,inner sep=0pt] at (152,138) {\texttt{zero-calib}};
+
+  \draw[scink,line width=0.55pt] (44.3,101.5) -- (44.3,146.5);
+  \draw[scink,line width=0.55pt] (41.8,105.0) -- (44.3,101.5) -- (46.8,105.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.6}{9.0}\selectfont\sclining,text=scaccent,inner sep=0pt] at (46.8,110.0) {$-0.84$};
+
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink,inner sep=0pt] at (44.3,91.0) {h2};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink,inner sep=0pt] at (72.5,69.5) {h23};
+  \node[anchor=north east,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink,inner sep=0pt] at (130.0,44.0) {h3};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink,inner sep=0pt] at (166.5,43.0) {h34 (7.80)};
+
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink,inner sep=0pt] at (194,70.0) {OCP MXFP4};
+  \node[anchor=south,font=\sffamily\fontsize{7.5}{8.8}\selectfont,text=scmuted,inner sep=0pt] at (194,80.0) {8.058 (4.25\,bpw)};
+  \node[anchor=south west,font=\sffamily\fontsize{7.6}{9.0}\selectfont,text=scmuted,inner sep=0pt] at (40,36.0) {BF16 (7.65)};
+
+  % =========================================================================
+  % PANEL B (Right, x = 257..489): Qwen3-30B-A3B — Zero-shot lm-eval avg (%) vs. bpw (higher is better)
+  % X: 2.4 to 4.4 bpw (span 2.0) -> x = 297..477 (scale = 90 pt/bpw)
+  %    2.47 -> 303.3, 2.79 -> 332.1, 3.44 -> 390.6, 3.76 -> 419.4, 4.25 -> 463.5
+  % Y: 64 to 69 % (span 5.0) -> y = 30..158 (scale = 25.6 pt/%)
+  %    64.75 -> 49.2 (h23 zc), 66.33 -> 89.6 (MXFP4 & h2 gauge),
+  %    66.92 -> 104.8 (h34 zc), 67.25 -> 113.2 (h3 zc),
+  %    67.75 -> 126.0 (h3 imat-ldlq), 67.83 -> 128.0 (h34 full-ldlq),
+  %    68.17 -> 136.8 (BF16), 68.33 -> 140.8 (h23 gauge!)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (257,175) {b};
+  \node[anchor=west,font=\sffamily\fontsize{9.0}{11}\selectfont,text=scmuted,inner sep=0pt] at (268,175) {Zero-shot \texttt{lm-eval} average (higher is better)};
+
+  % Layer 1: Graphite reference levels
+  \draw[scgraphite,line width=0.55pt,dash pattern=on 2.5pt off 2.5pt] (297,136.8) -- (477,136.8);
+  \draw[scgraphite,line width=0.68pt] (297,89.6) -- (477,89.6);
+  \draw[scgraphite,line width=0.55pt] (419.4,89.6) -- (419.4,128.0);
+
+  % Layer 2: Wash — bounded plum wash above OCP MXFP4 (66.33%)
+  \fill[scwashplum,fill opacity=0.18]
+    (303.3,89.6) -- (332.1,140.8) -- (390.6,126.0) -- (419.4,128.0) -- (419.4,89.6) -- cycle;
+
+  % Layer 3: Ink — detached axes
+  \draw[scink,line width=0.8pt] (289,30) -- (289,158);
+  \draw[scink,line width=0.8pt] (285,30) -- (289,30);
+  \draw[scink,line width=0.8pt] (285,158) -- (289,158);
+  \foreach \y/\lbl in {55.6/65, 81.2/66, 106.8/67, 132.4/68} {
+    \draw[scink,line width=0.6pt] (287,\y) -- (289,\y);
+    \node[anchor=east,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (282,\y) {\lbl};
+  }
+  \node[anchor=east,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (282,30) {64};
+  \node[anchor=east,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (282,158) {69\%};
+
+  \draw[scink,line width=0.8pt] (297,21) -- (477,21);
+  \draw[scink,line width=0.8pt] (297,21) -- (297,17);
+  \draw[scink,line width=0.8pt] (477,21) -- (477,17);
+  \draw[scink,line width=0.6pt] (351,21) -- (351,19);
+  \draw[scink,line width=0.6pt] (441,21) -- (441,19);
+  \node[anchor=north,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (297,13) {2.4};
+  \node[anchor=north,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (351,13) {3.0};
+  \node[anchor=north,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (441,13) {4.0};
+  \node[anchor=north,font=\fontsize{8.5}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (477,13) {4.4\,bpw};
+
+  % Secondary curve: zero-calib (dashed plum + open circles)
+  \draw[scaccent,line width=1.15pt,dash pattern=on 3.5pt off 2.5pt]
+    (332.1,49.2) -- (390.6,113.2) -- (419.4,104.8);
+  \foreach \px/\py in {332.1/49.2, 390.6/113.2, 419.4/104.8} {
+    \fill[scpaper] (\px,\py) circle (2.5pt);
+    \draw[scaccent,line width=1.05pt] (\px,\py) circle (2.5pt);
+  }
+
+  % Primary curve: best calibrated H-Twist (gauge-ldlq at 2.47 & 2.79; imat/full-ldlq at 3.44 & 3.76)
+  \draw[scaccent,line width=1.9pt]
+    (303.3,89.6) -- (332.1,140.8) -- (390.6,126.0) -- (419.4,128.0);
+  \foreach \px/\py in {303.3/89.6, 332.1/140.8, 390.6/126.0, 419.4/128.0} {
+    \fill[scaccent] (\px,\py) circle (2.8pt);
+  }
+
+  % Comparand: OCP MXFP4 (4.25, 66.33%) -> (463.5, 89.6)
+  \fill[sccomparand] (460.5,86.6) rectangle (466.5,92.6);
+  \draw[scink,line width=0.85pt] (460.5,86.6) rectangle (466.5,92.6);
+
+  % Gap bracket (+1.5 pts at 3.76 bpw)
+  \draw[scink,line width=1.0pt] (428.0,89.6) -- (428.0,128.0);
+  \draw[scink,line width=1.0pt] (425.0,89.6) -- (431.0,89.6);
+  \draw[scink,line width=1.0pt] (425.0,128.0) -- (431.0,128.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.3}{9.8}\selectfont\sclining,text=scink,inner sep=0pt] at (433.5,109.0) {$+$1.5\,pts};
+
+  % Direct labels (generous spacing, zero collisions)
+  \node[anchor=south east,font=\sffamily\fontsize{7.6}{9.0}\selectfont,text=scmuted,inner sep=0pt] at (476,140.0) {BF16 (68.2\%)};
+  \node[anchor=south west,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scaccent,inner sep=0pt] at (302,147.0) {gauge-ldlq h23 (68.3\%)};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink,inner sep=0pt] at (306,83.5) {h2};
+  \node[anchor=north,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scmuted,inner sep=0pt] at (306,73.5) {66.3\%};
+  \node[anchor=west,font=\sffamily\fontsize{8.0}{9.4}\selectfont,text=scmuted,inner sep=0pt] at (340,49.2) {\texttt{zero-calib}};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink,inner sep=0pt] at (454,80.0) {OCP MXFP4};
+  \node[anchor=north,font=\sffamily\fontsize{7.5}{8.8}\selectfont,text=scmuted,inner sep=0pt] at (454,69.5) {66.3\% (4.25\,bpw)};
+
+  \path (0,0) rectangle (489,184);
+\end{tikzpicture}

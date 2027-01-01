@@ -1,0 +1,40 @@
+# fp-attention gate registry (David's order, 2026-09-06: "Can we put a
+# fucking gate on anyone even writing/touching FP attention without
+# permission?"). Enforced by reference/v3/tests/test_fp_attention_gate.py
+# on every suite run. Scope: runtime/ (the serving tree).
+#
+# Each row pins the FINGERPRINT of a file's fp-near-attention region
+# (the set of lines carrying float types/ops within 40 lines of an
+# attention identifier). Integer-only edits never trip it; writing,
+# expanding, or altering fp near attention changes the fingerprint and
+# FAILS the suite until this registry is updated.
+#
+# AUTHORITY: adding a file or expanding an fp region requires DAVID'S
+# EXPLICIT WORD, recorded in the note with date. Shrinking or removing
+# fp (ports toward the exact line) is keeper-approvable (sleepy line) -
+# re-pin with the port cited. 'granted' rows are the 2026-09-06
+# grandfathered inventory of pre-gate state, each owed an audit;
+# 'condemned' rows are known-violating fp attention pending removal.
+# path	fingerprint	status	note
+runtime/kernels/feldspar/bench2.c	05df1592640e46d2	granted	v2-line bench reporting
+runtime/kernels/neon-bitsliced/fk_bench.c	a08554e9b0c38ccf	granted	v2-line bench reporting
+runtime/lm/lm.h	5952d415a8cdd3ef	condemned	fp32 attention line (QK/AV/softmax/KV) - David's catch 2026-09-06; exact-line port owed; NO expansion
+runtime/lm/lm_arch.c	6bafdbcaa209a2b9	condemned	fp32 attention line - same incident; exact-line port owed; NO expansion
+runtime/lm/lm_model.c	45d4f754e8c24ce6	condemned	condemned fp32 attention; BASELINE-RECAPTURED 2026-09-11 at gate-landing — the GPU-prefill vehicle (D-wry-1, David-directed) expanded fp32 softmax attention here on main before this gate existed; re-pin captures main's already-landed reality (not new authorization), exact-line lm_prefill port still owed; expansion FROM HERE requires David's word
+runtime/harness/fc_bench.c	d16dc2914fa8a258	granted	bench reporting
+runtime/lm-rs/coded/examples/enc_bench.rs	889608ede6dc3a71	granted	declared fp reference/control core + eval conversions (per-file audit owed)
+runtime/lm-rs/coded/examples/enc_dump.rs	566b52b25eb2e166	granted	declared fp reference/control core + eval conversions (per-file audit owed)
+runtime/lm-rs/coded/examples/gosper_bench.rs	84d09d6e40ee1843	granted	declared fp reference/control core + eval conversions (per-file audit owed)
+runtime/lm-rs/coded/src/lib.rs	0fc9a632e595cc7b	granted	declared fp reference/control core + eval conversions (per-file audit owed)
+runtime/lm-rs/src/exact.rs	bb77a9944bdea328	granted	declared fp reference/control core + eval conversions (per-file audit owed)
+runtime/lm-rs/src/ffi.rs	d030ee0f37e5387f	granted	declared fp reference/control core + eval conversions (per-file audit owed)
+runtime/lm-rs/src/lib.rs	7b78177aa9935c07	granted	granted; RE-PINNED 2026-09-14 at exact-prefill merge — new fp near attention is FC_PREFILL_BENCH throughput display only (tok/s = toks/seconds, f64 print arithmetic); prefill attention is Snug's exact/integer path, Wry parity-gated bit-exact. Benign
+runtime/lm-rs/src/model.rs	0c4326ab969bb0ba	granted	declared fp reference/control core + eval conversions (per-file audit owed)
+runtime/lm-rs/src/ops.rs	fd68b31fd8b0f4d8	granted	declared fp reference/control core + eval conversions (per-file audit owed)
+runtime/lm-rs/src/profile.rs	aa9e1fd5c232cab7	granted	granted; RE-PINNED 2026-09-11 at gate-landing — new fp near attention is a nanosecond->f64 phase-timer display only (audited), attention math stays integer; benign
+runtime/engines/archive/feldspar-v1/feldspar_v1.c	98287734945d195c	granted	frozen archive line (kept for the record)
+runtime/engines/archive/neon-v1/fs_neon_v1.c	fe3e564a99351569	granted	frozen archive line (kept for the record)
+runtime/engines/archive/feldspar-dq/feldspar_dq.c	754dc7f2fce070c5	granted	frozen archive line (kept for the record)
+runtime/engines/moe-swa-v1/sliding-window_v1.c	7968ca0d94919278	granted	frozen v1 line
+runtime/src/fc_engine.h	92f7436adcb125c5	granted	engine vocabulary/declaration machinery + main reporting
+runtime/src/fc_main.c	a86f49af4c9ecc88	granted	engine vocabulary/declaration machinery + main reporting

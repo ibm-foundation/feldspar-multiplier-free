@@ -1,0 +1,1332 @@
+% feldspar-paper v0_9_0 — academic paper draft
+% Re-founded on the positional framing (Program Framing v0.1, 2026-08-08)
+% and Codec Specification v4.11.1 (2026-09-06). Source of record: ../../spec/
+% (monorepo); the revision this text is written against is recorded in
+% ../refs/SPEC-PIN.md and checked by `make spec-check`.
+% Build: tectonic feldspar-paper-v0_9_0.tex   (or `make paper` at repo root)
+%
+% PLACEHOLDER POLICY (program convention): every quoted result is a tuple
+% (codec, strategy, mode, scale, hardware, status), status in {measured,
+% projected, not-run}. Results measured under the v2 codec are carried with
+% their vintage stated; the v4 spec declares v2.x streams expressible and the
+% operating points unchanged. Serve-time speed and footprint figures also
+% carry a weight-residency label (spec v4.9); v2-vintage engine records
+% predate the field and are labelled UNDECLARED-RESIDENCY. Blocks marked
+% \todoresult must be rerun or completed before submission.
+
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+
+% ---- placeholder machinery -------------------------------------------------
+\newcommand{\todoresult}[1]{\begingroup\color{red!70!black}\textbf{[PLACEHOLDER --- rerun before submission]} #1\endgroup}
+\newcommand{\statusmeasured}{\textsc{measured}}
+\newcommand{\statusprojected}{\textsc{projected}}
+\newcommand{\statusnotrun}{\textsc{not-run}}
+\newcommand{\statusinflight}{\textsc{in-flight}}
+% ----------------------------------------------------------------------------
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\Hq}{\mathcal{H}}
+\newcommand{\Dset}{\mathcal{D}}
+\newcommand{\conjq}[1]{\overline{#1}}
+\newcommand{\elt}{\mathrm{elt}}
+\newcommand{\lmul}{\mathrm{label\_mul}}
+\newcommand{\CONJ}{\mathrm{CONJ}}
+\newcommand{\ELT}{\mathrm{ELT}}
+
+\title{\textbf{Feldspar: Transformer Weights as Positional Codes\\
+over the Hurwitz Quaternions}\\[0.5ex]
+\large Exact, multiplication-free representation, execution, and search
+on one numeral system\\[0.5ex]
+\large Draft v0.9.0 --- September 14, 2026}
+
+\author{David D. Cox\thanks{Contact: david.daniel.cox@gmail.com. Draft;
+author order and affiliations to be finalized.}
+\and Daniel Karl I. Weidele}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present \emph{Feldspar}, a representation in which a quantized weight
+tensor is a collection of \emph{digit strings} in a contractive
+quaternionic radix. Weights are read in chunks of four as Hurwitz
+quaternions; the base is $\beta = -(1{+}i)$, whose residue field
+$\Hq/\beta\Hq \cong \mathbb{F}_4$ gives a four-element digit set at two
+bits per digit. We prove by exhaustive verification that every Hurwitz
+quaternion has a unique finite expansion over the chosen digit set, and
+characterize completeness exactly: a unit digit set is complete for
+$\beta$ if and only if its nonzero digits do not sum to zero. Each stored
+string is one object read three ways --- as a \emph{numeral} (the weight's
+exact value; truncation is projection onto a $\sqrt2$-coarser lattice, and
+refinement appends digits without re-encoding), as an \emph{address} (a
+node in a branching-factor-4 spatial hierarchy supporting exact
+branch-and-bound nearest-code search), and as a \emph{sort key} (a
+space-filling order under which prefix runs become shared partial sums).
+The string's most significant symbols form a group-structured \emph{head}
+(sign, octave, twist, and a 24-unit direction orbit --- the 24-cell
+codebook of our earlier work is the tail-length-zero point of this
+system); below the head, precision is purely positional at 0.5 bits per
+weight and 3.01\,dB per digit. A shared two-bit \emph{glue digit} between
+chunk pairs realizes the $E_8$ lattice --- chunk pairs whose finest digits
+agree --- and iterating the pairing walks the
+Barnes--Wall/Leech ladder within a proven $\approx$0.11 bits/dim ceiling.
+The execution datapath admits exactly one arithmetic primitive beyond
+select and accumulate: a two-add/two-subtract butterfly realizing the
+adjoint $\langle \beta c, x\rangle = \langle c, \conjq{\beta}x\rangle$.
+Conformance is defined on exactness: a conformant execution reproduces the
+denoted value bit for bit, by whatever means; multiplier-free
+\emph{implementability} is a normative property of the format --- every
+pinned path admits a select/add/subtract/shift/compare realization, and no
+revision may introduce a path that needs a multiplier --- while
+multiplier-freedom of a given engine is a claim it declares.
+Carried empirical results (measured under the v2 codec, whose point sets
+this system preserves): quality below the original float checkpoint at
+1.63 effective bits per weight on a 0.8M sandbox; 1.66 effective bits per
+weight eval-only on a 3B mixture-of-experts model; bit-exact lossless CPU
+decode at 53 tok/s (3B shape) on a Xeon
+with attention on the format, at undeclared weight residency (the
+declaration the current spec requires of any serve-time speed figure
+postdates those runs); and open-flow silicon evidence for the
+head-only operating point. Pre-registered measurements specific to the
+positional reading are identified and \statusnotrun.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Extreme weight quantization has converged on lattice codebooks: recent
+2-bit systems round weight blocks to points of $D_4$- or $E_8$-derived
+codebooks and dequantize into floating point \citep{chee2023quip,
+tseng2024quip, egiazarian2024aqlm}. A codebook, however, is a
+\emph{flat} object --- a finite menu of points with an index --- and
+every operation beyond decode (finer precision, coarser precision,
+neighbor search, entropy modeling, discrete optimization) must be built
+beside it as separate machinery. Meanwhile the multiplier-free line
+\citep{chen2020addernet, you2020shiftaddnet, elhoushi2021deepshift}
+changes the arithmetic operator and retrains toward it, accepting a
+quality gap.
+
+This paper develops a third object that subsumes both: a
+\emph{positional numeral system} whose numerals are the quantized
+weights themselves. In a positional system, precision is not a menu ---
+it is string length; search is not an add-on --- it is prefix
+navigation; and the arithmetic cost of a digit is fixed by the radix
+once, for every digit ever appended. The classical precedents are the
+complex-base numeral systems of Penney and Knuth
+\citep{penney1965, knuth1997seminumerical, katai1975canonical}: the
+Gaussian integers admit a complete binary numeral system in base
+$-1{+}i$ --- and, instructively, \emph{not} in base $1{+}i$. Feldspar
+lifts this construction from $\mathbb{Z}[i]$ to the Hurwitz order
+$\Hq$ (the maximal order of integer quaternions), where the analogous
+base is the ramified prime above 2 and the digit set is a residue
+system for a four-element field. Three properties make the lift
+worth the trouble:
+
+\begin{enumerate}
+\item \textbf{The radix is contractive and self-similar.} Multiplication
+by $\beta$ scales $\Hq$ by $\sqrt2$ onto a sublattice of itself, so one
+digit position is exactly half a bit of rate per dimension and
+3.01\,dB of quantization MSE --- the rate--distortion slope --- with the
+$D_4$ packing gain riding on top at every rung.
+\item \textbf{The unit group is the codebook.} $\Hq$'s 24 units (the
+24-cell, minimal vectors of $D_4$) head the string as a group orbit,
+preserving everything our earlier codebook formulation
+\citep{cox2026hurwitz} proved and measured: correlation-bank decoding,
+exhaustively verified label algebra, symbol-restriction pruning. The
+48-point two-shell codebook of that work is precisely this system at
+tail length zero.
+\item \textbf{The adjoint is free.} $\langle \beta c, x\rangle =
+\langle c, \conjq{\beta}x\rangle$, and $\conjq{\beta}x$ is two
+additions and two subtractions on coordinate pairs --- a butterfly,
+computed once per activation block and shared across all rows. Digit
+positions on the weight side become ladder levels on the activation
+side, so every arithmetic path the codec pins can be evaluated without a
+multiplier --- a property of the format, which the specification requires
+every future revision to preserve.
+\end{enumerate}
+
+Exactness remains the program's foundation: every stored string denotes
+an exact element of a dyadic scaling of $\Hq$, every inner product is
+exact integer arithmetic, and every lossy operation is a named suffix
+truncation with geometric error bounds. What the positional reframing
+adds is \emph{unification}: precision ladders, spatial search, sorted
+storage, entropy modeling, and discrete training moves stop being
+separate mechanisms and become operations on one string.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item \textbf{A complete numeral system for the Hurwitz order}
+  (\S\ref{sec:numeral}): base $\beta = -(1{+}i)$, digits
+  $\Dset = \{0,\, 1,\, \tfrac{1+i+j+k}{2},\, \tfrac{1+i+j-k}{2}\}$,
+  with uniqueness by residue forcing and completeness proven by
+  exhaustive cycle search over a contraction-invariant ball; and an
+  exact characterization --- over all 2048 (digit set, base sign, side)
+  configurations, a unit digit set is complete iff its nonzero digits
+  do not sum to zero (Theorem~\ref{thm:sumzero}).
+  \item \textbf{The codeword form} (\S\ref{sec:codec}): symbolic group
+  head (sign, octave, twist, 24-unit direction) over a positional tail;
+  rate classes from 1.65 to 3.90 bits/weight on quarter-bit rungs; the
+  $E_8$ glue digit and its bounded lattice ladder; and normative
+  truncation/promotion semantics --- degraded operating points are
+  suffix truncations, refinement appends and never re-encodes. Two
+  extension mechanisms sit beside the base ladder: tensor-class
+  profiles, which may replace the codeword set for the rows that declare
+  them (the ternary classes T1/T2 are the first), and declared per-tensor
+  field variants for the magnitude and direction fields.
+  \item \textbf{Three readings of the stored string}
+  (\S\ref{sec:readings}): numeral, address, and sort key, each with its
+  operational payoff (prefix-bounded exact nearest-code search;
+  space-filling storage order; shared-prefix partial-sum reuse).
+  \item \textbf{A one-primitive execution model} (\S\ref{sec:exec}):
+  the butterfly ladder $\{\conjq{\beta}^{\,m}x\}$ amortized per
+  activation block, select--accumulate inner loops, correlation-bank
+  head decode; and the exact inference profile, under which the whole
+  forward --- scores, softmax, normalization, nonlinearities, gating,
+  embedding and unembedding --- is exact arithmetic on coded values with
+  no floating point anywhere.
+  \item \textbf{Carried and new evidence} (\S\ref{sec:experiments}):
+  the v2-vintage quality, engine, and silicon results this system
+  preserves (its point sets and operating points are unchanged), the G1
+  digit-completeness census as a closed result, and the pre-registered
+  positional-specific measurements (G2--G5) as the open ledger.
+\end{enumerate}
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Lattice-codebook quantization of LLMs.} QuIP and QuIP\#
+\citep{chee2023quip, tseng2024quip} established incoherence processing
+with lattice codebooks ($E_8$ among them), AQLM additive codebooks
+\citep{egiazarian2024aqlm}, QuaRot and SpinQuant rotation-based
+outlier control \citep{ashkboos2024quarot, liu2024spinquant}, and
+BitNet ternary end-to-end training \citep{wang2023bitnet, ma2024era}.
+Feldspar shares the lattice substrate --- $D_4$ and $E_8$ appear here
+too, as the chunk lattice and the glued pair lattice
+\citep{conway1999sphere, conway1982voronoi} --- but organizes them as
+one numeral system rather than a menu of codebooks: $E_8$ arises as
+the congruence ``finest digits agree,'' deeper coupling is
+Reed--Muller-style coding down the address tree
+\citep{macwilliams1977theory}, and precision change is string surgery
+rather than re-quantization.
+
+\paragraph{Complex-base and canonical numeral systems.} Base $-1{+}i$
+with digits $\{0,1\}$ represents every Gaussian integer uniquely
+\citep{penney1965, knuth1997seminumerical}; K{\'a}tai and Szab{\'o}
+characterized the complete bases of $\mathbb{Z}[i]$
+\citep{katai1975canonical}. The fractal tiles of such systems (the
+twindragon) are classical. Feldspar's numeral system is, to our
+knowledge, the first use of a canonical number system over a
+\emph{non-commutative} maximal order as a machine-learning weight
+format, and the sum-zero completeness characterization
+(Theorem~\ref{thm:sumzero}) appears to be new.
+
+\paragraph{Multiplier-free arithmetic.} Relative to AdderNet,
+ShiftAddNet, DeepShift, and logarithmic schemes \citep{chen2020addernet,
+you2020shiftaddnet, elhoushi2021deepshift, miyashita2016lognet,
+zhou2017incremental}, the distinction is unchanged from our earlier
+formulation: the semantics is an exact integer identity, and the
+operator inventory (select, add, subtract, shift, compare) is a
+consequence of the radix, not an approximation to be trained around.
+The single primitive --- the two-add/two-subtract crossing --- is
+the FFT butterfly \citep{cooley1965algorithm}; the structural
+resemblance is exact, since radix-2 transforms over $\mathbb{Z}[i]$
+factor through the same ramified prime $1{+}i$ that this format is
+built on.
+
+\paragraph{Prior Feldspar work.} The codebook formulation --- 48-point
+two-shell codebook, exact activation triple, two-path inner product,
+conformance-by-bit-exactness --- is our earlier work
+\citep{cox2026hurwitz} and the v2 codec line; its algebra, engines, and
+measurements carry into the present system unchanged
+(\S\ref{sec:v2relation}). What is new here is the positional tail and
+everything it unifies.
+
+\section{The substrate}
+\label{sec:substrate}
+
+Weights are processed in chunks of four consecutive values, identified
+with quaternions $w_0 + w_1 i + w_2 j + w_3 k$. The integer substrate
+is the Hurwitz order $\Hq$ --- quaternions with all-integer or
+all-half-integer coordinates \citep{hurwitz1896, conway2003quaternions}
+--- which as a Euclidean lattice is a copy of $D_4$, and whose unit
+group is the 24-element binary tetrahedral group $2T$: the vertices of
+the 24-cell, the minimal vectors of $D_4$. Group structure and lattice
+structure coincide from the start; the direction codebook \emph{is}
+the unit group.
+
+The element organizing everything is $\pi = 1+i$, with
+$\mathrm{Nrd}(\pi) = 2$ and $\pi^2 = 2i$. Three facts carry the
+construction:
+
+\begin{description}
+\item[(a) Self-similarity.] $\pi\Hq = \Hq\pi$ is the unique two-sided
+ideal above 2, and multiplication by $\pi$ maps $\Hq$ onto a copy of
+itself rotated and scaled by $\sqrt2$. The lattice contains an
+infinite tower of $\sqrt2$-scaled copies of itself, one per power of
+$\pi$.
+\item[(b) A four-element residue field.] $\Hq/\pi\Hq \cong
+\mathbb{F}_4$: exactly four residue classes, hence \textbf{two bits
+per digit} once one representative per class is chosen.
+\item[(c) A free adjoint.] For any codeword $c$ and activation block
+$x$: $\langle \pi c, x\rangle = \langle c, \conjq{\pi}x\rangle$, and
+$\conjq{\pi}x = (1{-}i)x = (x_0{+}x_1,\; x_1{-}x_0,\; x_2{+}x_3,\;
+x_3{-}x_2)$ --- two additions and two subtractions on coordinate
+pairs. Applying a base power on the weight side is a butterfly on the
+activation side, computed once per activation block and shared across
+every row.
+\end{description}
+
+\section{The numeral system}
+\label{sec:numeral}
+
+\subsection{Definition and the completeness gate}
+
+A weight chunk is a finite string of digits in radix $\beta$:
+\begin{equation}
+  w \;=\; 2^{e} \sum_{k=0}^{L-1} \beta^{k}\, d_k,
+  \qquad d_k \in \Dset,
+  \qquad
+  \beta = -(1{+}i), \quad
+  \Dset = \Bigl\{\,0,\; 1,\; \tfrac{1+i+j+k}{2},\; \tfrac{1+i+j-k}{2}\Bigr\},
+  \label{eq:numeral}
+\end{equation}
+with $2^{e}$ the per-row power-of-two scale and base powers
+multiplying digits from the left. $\Dset$ is one representative per
+residue class of $\Hq/\beta\Hq$, so the digit at each position is
+\emph{forced} --- uniqueness is automatic. Existence (every $x \in
+\Hq$ terminates under greedy extraction $x \mapsto
+\beta^{-1}(x - d(x))$) is the load-bearing claim, and it was gated:
+the Gaussian precedent warns that base $1{+}i$ is \emph{incomplete}
+while $-1{+}i$ is complete, so the base sign had to be verified, not
+assumed.
+
+The gate closed by making the check finite. With unit digits the
+greedy step contracts, $|h| \le (|x|+1)/\sqrt2$, strictly while $|x| >
+1+\sqrt2$; every trajectory therefore enters and never leaves the
+ball $N(x) \le (1+\sqrt2)^2$, and exhaustive cycle-freeness over that
+ball (checked with margin at $N \le 8$: 625 elements, memoized
+depth-first search) proves termination for \emph{all} of $\Hq$.
+Round-trips on 3000 random elements of coordinate magnitude up to 500
+(exact rational arithmetic, maximum string length 27 $\approx
+\log_{\sqrt2}|x| + O(1)$) confirm what the ball argument proves.
+
+The full census --- all 512 unit digit sets $\times$ both base signs
+$\times$ both side conventions, 2048 configurations, each decided
+exhaustively --- yields an exact characterization:
+
+\begin{theorem}[Digit completeness; G1, closed 2026-08-09]
+\label{thm:sumzero}
+For base $+(1{+}i)$, no unit digit set is complete. For base
+$-(1{+}i)$, a unit digit set $\{0, u_1, u_2, u_3\}$ is complete if and
+only if $u_1 + u_2 + u_3 \ne 0$; exactly 480 of 512 sets pass, and
+completeness is independent of the side convention. The obstruction in
+each failing set is a 3-cycle through the three nonzero residue
+classes.
+\end{theorem}
+
+The canonical cube-root set $\{1, \omega, \omega^2\}$ sums to zero and
+is therefore precisely the failure archetype --- the algebraically
+prettiest choice is the one that does not work. The normative
+$\Dset$ of \eqref{eq:numeral} is the lexicographically first passing
+set with head digit 1; all its nonzero digits lie in the positive-real
+half-space. The left convention was fixed not by completeness (both
+sides pass identically) but by the datapath: the left form's adjoint
+is the activation-side ladder of \S\ref{sec:exec}.
+
+\subsection{What one digit position buys}
+
+Each position is a factor $\sqrt2$ in amplitude; two positions make
+one octave times a unit ($\pi^2 = 2i$, the $i$ absorbed by the
+direction gauge), so odd positions are \emph{semi-octaves}. One digit
+costs 2 bits over 4 dimensions --- 0.5 bits per weight --- and buys a
+$\sqrt2$ amplitude refinement, i.e.\ 3.01\,dB of quantization MSE:
+exactly the rate--distortion slope of 6.02\,dB per bit per dimension,
+with the $D_4$ packing gain on top at every rung. The slope is
+measured, not merely predicted: the rate classes C0, C1, C2, and one
+further appended digit land on the $-6.02$\,dB-per-bit line, with a
+matched integer grid $+0.37$\,dB above it
+(Fig.~\ref{fig:rdladder}; \statusmeasured, program figure deck v2.0,
+2026-08-11). Geometrically, refining by one digit scales tiles by
+$1/\sqrt2$ and 4-volume by $1/4$: every tile at level $k$ contains
+exactly four children at level $k{+}1$, so the numeral system is
+simultaneously a branching-factor-4 spatial subdivision of weight
+space.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../figures/imported/deck/deck_rd_ladder.png}
+  \caption{Measured rate--distortion ladder: appended digits track the
+  $-6.02$\,dB per bit/weight slope through C0, C1, C2, and one further
+  digit; a matched integer grid sits $+0.37$\,dB above the lattice
+  ladder. (Program figure deck v2.0, 2026-08-11.)}
+  \label{fig:rdladder}
+\end{figure}
+
+\section{The codeword form and the codec}
+\label{sec:codec}
+
+\begin{figure}[t]
+  \centering
+  \resizebox{0.98\textwidth}{!}{\input{../figures/fig-digit-string}}
+  \caption{Anatomy of a codeword (spec v4.x): row header, twist bit,
+  symbolic 24-unit head, positional tail digits, optional shared glue
+  digit --- and the three readings of the stored string.}
+  \label{fig:string}
+\end{figure}
+
+\subsection{Group head, positional tail}
+
+A chunk codeword in tail class $T \ge 0$ is either the reserved symbol
+\textsf{ZERO} or the triple $(t,\, u,\, d_{T-1}\cdots d_0)$ --- twist
+bit $t \in \{0,1\}$, head unit $u$ among the 24 units, and $T$ tail
+digits --- with integer value
+\begin{equation}
+  V(t, u, d) \;=\; \beta^{\,t}\Bigl( \beta^{\,T} u \;+\;
+  \sum_{k=0}^{T-1} \beta^{k} d_k \Bigr) \;\in\; \Hq .
+  \label{eq:codeword}
+\end{equation}
+The head is where symmetry pays: sign (free at the select stage),
+octave (a shift, from the row scale), twist (one bit selecting between
+the activation block and its precomputed butterfly image --- the union
+of the direction orbit with its $\pi$-image is exactly the 48-point
+two-shell codebook), and the 24-unit direction orbit, decoded by a
+correlation bank and acted on exactly by unit multiplication. Below
+the head, resolution is pure positional radix: digits append at
+3\,dB each indefinitely. A group orbit has a hard angular ceiling
+(finite unit subgroups stop at the 600-cell); the positional tail does
+not refine on the sphere --- it refines in full 4-space, radial and
+angular precision improving together as the string lengthens. The
+head/tail crossover is a spec constant per tensor class.
+
+Two normative maps coexist. The \emph{value map} \eqref{eq:codeword}
+defines storage: the head unit is stored as a 5-bit symbol, because
+unit expansions in the raw numeral system run 1--7 digits and are not
+size-uniform. The \emph{address map} is the greedy $(\beta, \Dset)$
+expansion of the value, computed on demand; sorting, trie
+construction, prefix bounds, and proximity reasoning use it, and it is
+never required in the serialized stream.
+
+\subsection{Rate classes, truncation, promotion}
+
+A rate class fixes, per row: the twist menu, the tail length $T$, and
+glue on/off. The normative menu (rates are $\log_2$ code counts per
+chunk over 4 weights; fixed-width serialized figures in parentheses):
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+class & twist & $T$ & glue & bits/weight \\
+\midrule
+C0$^-$ (24-cell) & fixed & 0 & --- & 1.65 (1.75) \\
+C0 (base, two-shell) & free & 0 & --- & 1.90 (2.00) \\
+C1g & free & 1 & on & 2.15 (2.25) \\
+C1 & free & 1 & --- & 2.40 (2.50) \\
+C2g & free & 2 & on & 2.65 (2.75) \\
+C2 & free & 2 & --- & 2.90 (3.00) \\
+C3g & free & 3 & on & 3.15 (3.25) \\
+C3 & free & 3 & --- & 3.40 (3.50) \\
+C4g & free & 4 & on & 3.65 (3.75) \\
+C4 & free & 4 & --- & 3.90 (4.00) \\
+\bottomrule
+\end{tabular}
+\caption{Normative rate classes (spec v4.11.1 \S6). C0 is the
+system-of-record operating point (193 codes: 48 directions $\times$ 4
+octaves $+$ \textsf{ZERO}; $\log_2 193 = 7.59$ bits/chunk $= 1.898$
+bits/weight). The quarter-bit rungs are glue ($+0.25$) and the twist
+restriction ($-0.25$). The $T = 3, 4$ classes were added in spec v4.1 so
+that quality-first rate solving can reach a near-lossless operating
+point; the earlier $T \le 2$ ceiling was an implementation limit, not a
+property of the codec. Maximum ladder depth is $(t{+}T)_{\max} = 5$, and
+accumulator widths follow it. Under the closed-world rule the table
+\emph{is} the set of conformant classes: an unlisted tail length is
+non-conformant until listed.}
+\label{tab:rateclasses}
+\end{table}
+
+The parenthesized column is the serialized width, and since spec v4.2 it
+is also what the reference stream spends: a chunk is one packed 5-bit
+field encoding \textsf{ZERO} or the head unit index, followed --- for a
+live chunk --- by the 2-bit octave, the twist bit where the class leaves
+it free, and two bits per tail digit. The audit that pinned this found a
+defect worth recording, because it ran the other way from the usual
+direction of such errors: the v3.0--v4.1 reference stream had spent a
+separate zero flag beside a 5-bit unit field, one bit per chunk
+($0.25$ bits/weight) \emph{more} than the specification's own column, at
+every class. The ``$+0.35$ bits/weight serialization overhead'' the
+program reported against coded rate through 2026-08-15 was that defect
+plus per-row headers; containers written since serialize $0.22$--$0.25$
+bits/weight smaller, with no change to any rate class, code count, or
+measured quality figure.
+
+Truncation and promotion are normative and asymmetric in the right
+way: degraded operating points \emph{must} be suffix truncations
+(drop tail digits finest-first, then glue, then twist freedom), and
+promotion \emph{must} append digits and never re-encode surviving
+symbols. Dropping the $m$ finest digits is projection onto a
+$(\sqrt2)^m$-coarser copy of the same lattice with a geometric error
+bound; every degraded operating point --- low-precision drafts,
+annealed training precision, elastic inference, per-row rate classes
+--- is a \emph{prefix} of the same stored string.
+
+\subsection{Served distortion: the price of a prefix}
+\label{sec:served}
+
+Spec v3.1 added the accounting that goes with that convenience. Truncation
+is an exact projection \emph{along the digit fibration}, not a
+nearest-point (Voronoi) projection: a codeword stored at a fine class
+and served with $j$ tail digits dropped incurs additional distortion
+relative to direct encoding at the served class --- measured at
+$\approx$2.7--3.5\,dB on uniform inputs (Monte Carlo,
+$N = 2\times10^{5}$, reproduced by two independent implementations
+with disjoint seeds; \statusmeasured). Distortion claims for
+truncation-served operating points must quote truncation-served
+figures, never direct-encode figures; the per-class rates of
+Table~\ref{tab:rateclasses} are direct-encode. Two serving modes are
+distinguished: \emph{terminal demotion} (the dropped suffix will never
+be applied) and \emph{completable serving} (the suffix arrives later
+--- precision-axis drafting, elastic promote-on-demand), where the
+penalty is not a loss to repair but the draft-quality-per-digit input
+to the acceptance model.
+
+Roughly a third of the penalty is \emph{bias}, and it is exactly
+computable: the expected dropped suffix is the constant
+$c_j = \sum_{k<j}\beta^{k}\bar d$ with $\bar d = (\tfrac12, \tfrac14,
+\tfrac14, 0)$ the digit mean, so a conformant decoder may add the
+correction at serve time as two pooled shift--add terms per row and
+activation block (one per twist), recovering $\sim$1.3--2.0\,dB; the
+correction must not be folded into stored strings, and completable
+serving stays exact by subtracting the same known constant when the
+suffix lands. The residual $\sim$1.3--2.3\,dB is the
+tile-versus-Voronoi shape price, removable only by re-choosing the
+dropped digits at demote time ($4^{j}$ select--add candidates per
+chunk) --- a non-normative option for terminal demotion only, since
+rewritten digits are no longer a prefix of the stored string.
+Re-measurement on real weight distributions, the interaction with
+QAT, and whether centroid-corrected drafts improve acceptance rates
+are pre-registered as G6/G6b; the first real-model point is now banked,
+and it complicates the table rather than confirming it. On a converted 3B checkpoint the truncation-versus-re-encode ordering proved \emph{error-path dependent}, inverting the uniform-input table for the majority of roles: where a tensor's quantization error stays linear to the output --- the residual writers o\_proj, down\_proj, and up\_proj --- post-hoc truncation beats coarse re-encoding with error propagation, and only where the error crosses the nonlinearity (gate\_proj) does re-encode win. Measured $\Delta$nll at one class step, truncation vs.\ re-encode: o\_proj $0.067$ vs.\ $0.226$ ($3.4\times$), down\_proj $0.146$ vs.\ $0.278$ ($1.9\times$, with the centroid recovering $\approx$27\%, $0.146 \to 0.106$), up\_proj $0.138$ vs.\ $0.230$ ($1.7\times$), gate\_proj $0.331$ vs.\ $0.150$ (re-encode $2.2\times$) --- four of four roles. The rate-match question is now closed: per-role serialized-byte offsets are $C3/C4 = 0.8751$ across all four roles, so byte-identical treatment cannot manufacture the per-role split and the inversion is not a rate artifact. This is one model (\statusmeasured, 2026-09-13); the direction is the robust claim and a second-model confirm on the absolute magnitudes is owed before the normative table itself moves. The specification carries it as the error-path law beside the uniform-input table (non-normative; the table is unchanged). A related encoder freedom is now stated explicitly:
+digit choice is an encode-time decision, so an encoder \emph{may} pick a
+non-nearest full-depth codeword to improve the quality of its truncated
+prefixes, with no conformance consequence. The layering rule constrains
+what serving may do with a stored string, not how the string was
+chosen.
+
+\subsection{The glue digit: $E_8$ and the bounded ladder}
+\label{sec:glue}
+
+$D_4$'s Voronoi cell has deep holes of depth 1 against a minimum
+distance of $\sqrt2$; offsetting \emph{two} chunks into matching holes
+simultaneously has norm exactly the minimum distance, so adjoining
+the diagonal cosets to $\Hq \oplus \Hq$ quadruples codebook density at
+zero packing cost. The result is the $E_8$ lattice --- the best known
+quantizer in eight dimensions \citep{conway1999sphere} --- and in the
+numeral system it is a one-line statement: the residue of a string mod
+$\beta$ is its least significant digit, so
+\begin{center}
+\emph{$E_8$ is the set of chunk pairs whose finest digits agree.}
+\end{center}
+The pairing is stored as one shared 2-bit \emph{glue digit} per chunk
+pair (0.25 bits/weight), one level below the chunk in the positional
+hierarchy; decoding is four coset hypotheses, each evaluated by the
+existing 4-dimensional decoder on both halves, keeping the least
+total distance. Glue binds at encoding time only --- stored strings
+execute identically at any class.
+
+The same move iterates (pairs of pairs reach Barnes--Wall and Leech;
+hierarchical chunk coupling is a Reed--Muller-style code written down
+the address tree \citep{macwilliams1977theory}), but the whole ladder
+is bounded: normalized second moments cap the joint axis at
+$\tfrac12\log_2(G_{D_4}/G_{\Lambda_{24}}) \approx 0.11$ bits/dim
+beyond $D_4$, against a sphere-bound ideal of 0.19. The first rung
+captures nearly half the reachable total for one digit and one
+compare; depth beyond 1--2 is not a rate play. Two rules govern where
+such codes live: \emph{layering} (coded constraints occupy only the
+shared finest digits, so per-row promotion above them never re-solves
+a coded block) and \emph{scale homogeneity} (one binade per coupled
+block). The unbounded axis is statistical, not geometric: context
+modeling over the radix trie --- conditioning a chunk's digit
+distribution on its parent tile and neighbors --- spends source
+redundancy rather than packing gain and is not subject to the
+sphere-bound ceiling; whether the source pays is pre-registered as
+check G3(v), \statusnotrun.
+
+\subsection{Tensor-class profiles and declared field variants}
+\label{sec:profiles}
+
+Two extension mechanisms let the format change shape without breaking
+the containers already written, and both are worth stating because they
+bound what ``the codec'' means.
+
+A \emph{tensor-class profile} replaces the codeword set for the rows
+that declare its classes, inheriting every other requirement --- row
+headers, chunks of four, the class byte, the claim machinery. The first
+is the ternary profile (spec v4.7, classes T1 and T2, serialization ids
+10 and 11). A chunk is four trit strings, $w = \sum_{k=1}^{d} t_k
+2^{1-k}$ with $t_k \in \{-1,0,+1\}$ and depth $d = 1$ or $2$; stored
+strings must be in non-adjacent form, which at $d = 2$ excludes
+$(1,1) = 3/2$ and leaves the five values $\{0, \pm\tfrac12, \pm1\}$.
+Ternary rows carry no octave, menu, glue, or twist; the body is
+plane-major with five trits packed per byte (1.6 bits/weight/plane), and
+dropping trailing planes of a T2 row leaves a valid T1 row, so the
+family's degraded operating point is a truncation like every other.
+Because T-class weights decode exactly, the exact inference profile of
+\S\ref{sec:profile} applies to them unchanged. This is also the one
+sanctioned exception to the scalar-grid prohibition: a profile defines
+its own codeword set, and only a profile may.
+
+A \emph{declared field variant} (spec v4.10, draft-normative) changes
+one field of the incumbent stream per tensor. \texttt{mag\_field =
+tree} replaces the flat per-chunk octave with a 4-ary tree of tiny-float
+magnitude nodes over the row (odd mantissa in $\{1,3,5,7\}$ times a
+power of two, so a node application is one add and one shift); deleting
+a level is a serving move bounded by $\tfrac18$ octave per level, and
+each level adds five bits plus two of shift headroom to the engine's
+declared widths. \texttt{dir\_field = angular-first} makes the
+direction a product code --- one of the 120 vertices of the 600-cell,
+then a residual rotation from a 41-pattern codebook, with coordinates in
+$\mathbb{Z}[\varphi]/2$ and exactness in that ring. Its prefixes are
+on-manifold (a truncated codeword is a valid direction), but
+composition is multiplicative, so the additive prefix property of the
+incumbent stream is explicitly forfeited and declared: partial sums are
+exact only to first order, and a consumer that relies on exact additive
+prefixes must not be served from such a tensor. Both variants are
+implementable against the current text but claimable only through their
+named gates --- an exactness round-trip then a matched-serialized-bytes
+quality race for the magnitude tree, an end-to-end tokens/second race in
+draft-and-verify serving for angular-first --- and the residual angles
+of the direction codebook are labelled provisional pending a refit on
+this program's own checkpoints. Absent declarations mean the incumbent
+fields, so every container written before v4.10 is unchanged in meaning;
+a container that uses a variant requires a reader that understands it,
+and a reader that does not must refuse rather than decode the subset it
+recognizes.
+
+\subsection{Conformance, and the relation to the v2 codec}
+\label{sec:v2relation}
+
+The specification became a \emph{closed world} at v4.0: permissive
+language is reserved for choices that cannot change a computed value,
+every choice that can is pinned to one behavior, and anything the
+document does not specify is non-conformant until a revision specifies
+it. An implementation that wants a behavior the text does not pin asks
+for a revision rather than choosing. The one declared choice the
+document admits is a ladder of three claim classes, stated in the
+conformance record and judged as a whole: \emph{weights-only} (coded
+weight matmuls and coded embedding/unembedding, with attention math,
+normalization, and nonlinearities in floating point and stated so);
+\emph{weights+attention} (adds attention operands on the codebook and
+the exact base-2 softmax --- there is no floating-point softmax under
+any attention claim); and \emph{profile} (the full exact inference
+profile of \S\ref{sec:profile}). A partial implementation declares the
+lower class; it does not pick within a class.
+
+What ``conformant'' means was then split into three statements that the
+program had previously run together, and the split matters for how this
+paper's evidence should be read. \emph{Exactness is the conformance
+condition}: a conformant execution must produce, on every codec path,
+exactly the value the specification denotes, bit-exact against the
+reference for its claimed class --- and how it computes that value is
+unconstrained, so dequantize-and-multiply, integer multiply, table
+lookup, and the select--add ladder are all conformant realizations of
+the same pinned value. \emph{Multiplier-free implementability is a
+normative property of the format}: every pinned path must admit a
+realization in selection, addition, subtraction, shift, and comparison,
+and no revision may introduce a path that requires a multiplier. And
+\emph{multiplier-freedom is an engine claim}, declared truthfully by an
+engine that evaluates its whole claimed class that way, never a
+conformance condition, and never to be conflated with one in a report.
+Anything that changes the value --- snapping, truncated serving outside
+the normative rule, approximate nonlinearities not pinned in the text
+--- is non-conformant however cheaply it computes.
+
+A conformance record must also declare how coded weights reside at
+serve time. The four \emph{residency} classes are in-register-decode;
+ladder; materialized-decoded, with the working width stated; and
+materialized-partial, with the per-tensor split stated, so that
+hybrids cannot hide. Residency does not affect
+conformance --- every residency realizes the same values --- but it
+governs what an artifact may claim: a record without the field is
+undeclared, and no serve-time footprint or throughput figure may cite
+an engine whose residency it does not name. The rule exists
+because of a specific failure: a materialized-decoded path streamed
+about 16 bits per weight of memory traffic regardless of container
+rate, for weeks, with nothing in the vocabulary able to express that it
+was doing so.
+
+Every stored codeword must denote an exact element of a dyadic scaling
+of $\Hq$; \emph{weight} representations whose codeword set is a scalar
+grid are non-conformant, with one sanctioned exception --- a
+tensor-class profile (\S\ref{sec:profiles}) fixes its own codeword set.
+Mixed-recipe integer-grid families remain outside the codec as declared
+sidecars. Exact-integer \emph{transport} of values the coded datapath
+itself produced is not a codeword set and is conformant where a section
+pins it, in accumulator and residual formats; it is not an alternative
+to a pinned coded representation, and the value cache in particular is
+pinned coded (\S\ref{sec:attn-v3}), which withdraws a carve-out that
+v3.2--v3.5 had allowed. Engine declarations, the result-tuple reporting
+convention, and the never-silent rule for lossy modes all carry
+forward.
+
+The v2 codec is contained in this one. The 48-point two-shell
+codebook is the $T{=}0$ codeword set; RVQ residual staging is
+subsumed by tail digits; v2 streams are expressible in the v3 format
+and the standing operating points are unchanged --- which is the
+precise sense in which the v2-vintage measurements of
+\S\ref{sec:experiments} remain evidence about this system. The conformance grade of one v2-era result has now moved twice and
+ended where it started: the integer-multiply dequant engine, conformant
+under v2 by bit-exactness, was re-graded to a non-conformant control
+when v3 briefly made multiplier-freedom the definition, and is
+conformant again under v4.3 --- it realizes the same pinned values and
+simply declares \texttt{multiplier\_free = no}. What it may not do is
+carry a serve-time speed or footprint claim without also declaring its
+residency.
+
+\section{Three readings of the string}
+\label{sec:readings}
+
+\paragraph{Numeral.} The value itself, exactly, with truncation
+semantics built in (\S\ref{sec:codec}). Promotion appends; it never
+re-encodes.
+
+\paragraph{Address.} A length-$k$ prefix names a tile of diameter
+$\propto (\sqrt2)^{-k}$ containing the point; prefix agreement is a
+proximity certificate at the corresponding scale. This gives, with no
+additional machinery: exact nearest-code search by coarse-to-fine
+branch and bound (prefix distance is an admissible bound --- kill a
+candidate the moment its coarse digits already exceed the incumbent);
+cheap proposal filtering for discrete search; and a shared address
+space for weight tiles, KV bucketing, and retrieval keys. One caveat,
+stated once: digit-system tiles have fractal boundaries (the planar
+analogue is the twindragon), so proximity certificates are one-sided;
+near-boundary neighbors are handled by standard neighbor-tile probes,
+whose characterization is open item G2.
+
+\paragraph{Sort key.} Strings sort as plain integers, and sorted order
+is a space-filling-curve order: prefix-sorted storage is spatially
+coherent storage. Sorted rows expose shared prefixes as runs; a shared
+prefix is a shared partial sum, so the select--add contributions of
+common coarse digits can be computed once and fanned out ---
+common-subexpression elimination over the GEMV, organized by the radix
+trie. The same run structure is what the lossless layer codes: symbol
+statistics (twist bias, digit-position occupancy, run lengths) are
+exposed rather than hidden inside a flat alphabet.
+
+\paragraph{Search and training as digit operations.} The discrete
+move set is: sign flip; octave shift; twist toggle ($\sqrt2$ radial
+step); unit multiplication (rotation within a shell); digit edit at
+position $k$ (a bounded perturbation of scale $(\sqrt2)^k$); digit
+append (refinement); glue reassignment (joint move of a pair). Every
+move has a known geometric displacement, so proposal machinery that
+budgets displacement spends its budget in a factorized
+radial-$\times$-angular space rather than over an unstructured index
+set. Precision annealing is string annealing --- train at a short
+prefix, append digits on a schedule --- and the corruption process
+for annealed discrete training is suffix truncation, which the
+representation supplies natively.
+
+\section{Execution model}
+\label{sec:exec}
+
+Per token and per activation 4-block, the datapath precomputes the
+butterfly ladder $x^{(m)} = \conjq{\beta}^{\,m}x$ for the twist/digit
+depths in use --- each level two adds and two subtracts, amortized
+over all rows reading the block. The GEMV inner loop is then:
+select (sign, direction pattern, ladder level), accumulate, with
+per-row shifts for the binade. The cost model is $1{+}T$ selected
+additions per nonzero chunk plus ladder amortization; per digit, the
+inner-product costs are one select ($\delta_{01}$), three adds and a
+shift ($\delta_{10}$), or three adds/subtracts and a shift
+($\delta_{11}$). Head decode is a correlation bank against the
+24-point direction orbit (both shells via one ladder level), run per
+coset hypothesis where glue is active, plus compares. Exactness is
+end-to-end: every stored string denotes an exact element of
+$2^{e}\Hq$ (or the glued sublattice), every inner product is exact
+integer arithmetic, and accumulator width requirements follow from
+string length and row dimension by the same geometric series that
+bounds truncation error: $W \ge W_{\mathrm{act}} + (t{+}T)_{\max} +
+\lceil \log_2 K\rceil + 1$ for a row of $K$ chunks, with
+$(t{+}T)_{\max} = 5$ once the $T = 3, 4$ classes are in play and
+$W_{\mathrm{act}}$ the operand width actually in use --- under the exact
+profile, the activation's own length rather than a rounded one. The
+formal overflow proof's re-parameterization by ladder depth is an open
+item (G4); until it closes, implementations must use that conservative
+bound, and the v2-era silicon figures must not be quoted for tail
+classes.
+
+\subsection{Attention under the current codec}
+\label{sec:attn-v3}
+
+Spec v3.2 (2026-08-10) repaired a scope defect --- v3.0/v3.1's
+narrowing to weight tensors had silently dropped the attention
+machinery the v2 line carried --- and restores attention normatively,
+with a changed answer. The v2 activation factorization was lossless;
+a v3 codeword is a \emph{rate-class object}, so the lossless answer
+does not port. The normative structure is the \textbf{datapath
+asymmetry}: the execution form is $\langle\text{codeword},
+\text{integer 4-block}\rangle$ --- one operand a codeword, the other
+an integer activation block. A weight matmul fits exactly. A product
+of two activations (QK scoring) does not: one operand must be placed
+on the codebook, at any finite rate class that placement is lossy,
+and a conformant engine must declare which operand it codes.
+
+Four rules follow (spec \S8.1--8.4). \emph{Operand encoding}:
+attention operands are ordinary rate-class objects reusing the row
+header --- no new format machinery --- encoded per token at inference
+time and therefore invisible in every stored artifact; approximate
+operand encoders carry a declaration duty, and the spec records why
+(an undeclared octave-heuristic encoder measured $+0.22$ nll versus
+the exact argmin while producing \emph{identical artifacts}).
+\emph{KV cache}: K stored as codeword symbols with per-position,
+per-head exponents; the cache must never be re-clamped or rewritten
+after write --- exponent reconciliation happens at read time, so long
+contexts cannot silently drift. V is pinned coded, with the same
+per-position, per-head exponent structure. This reverses a v3.2--v3.5
+allowance, and against the measured ordering: on the spec's engine arm
+(gpt2-124M at C2) coded K with exact-integer V cost $+0.667$ nll
+against the fp32-attention control while fully coded K,V cost $+0.724$.
+The closed-world revision took the pin anyway --- a declared lossy
+alternative is exactly what it eliminates --- and recorded the $0.057$
+nats as the price, to be revisited by revision if it proves material.
+\emph{AV mixing}: the pinned value of the attention weight is the
+weight rounded to a power of two; the multiplier-free realization
+applies it by shift--add, and an engine that multiplies by the same
+power of two computes the same value and forfeits only the claim.
+Bounded-width fixed-point weight schemes are non-conformant because
+they compute a \emph{different} value, not because they multiply --- and
+the measured sign flipped since the v2 era: the pinned pow2 scheme
+\emph{beats} $2^{-14}$ fixed point (5.275 vs.\ 5.492 with coded K,V),
+inverting the $+0.34$ cost once attributed to it. \emph{The softmax}:
+there is no exclusion. Spec v3.2--v4.4 let an attention claim stand
+with a floating-point softmax; v4.5 removes that, and the softmax is a
+codec path under every attention claim --- the exact base-2 softmax
+described below. A floating-point softmax may exist only as a declared
+exit that claims nothing.
+
+\subsection{The exact inference profile (draft-normative)}
+\label{sec:profile}
+
+Spec v3.2 added an optional normative tier, \S12--\S16, whose purpose
+was to remove the floating-point softmax. Through v4.4 that tier was an
+\emph{integer} profile in the ordinary sense: activations in a declared
+$(16,8)$ fixed-point format, requantized after every GEMV; a softmax
+whose value semantics dropped contributions more than $S$ below the
+running maximum and indexed a $2^{f}$-entry table with a rounded
+fraction; nonlinearities served by a table indexed by a rounded
+activation. Spec v4.5 retargeted it. Every one of those steps was
+re-read as a truncation that the format did not need, and the tier
+became the \emph{exact} inference profile: every intermediate value of
+the forward is an exact element of $\Hq[1/\beta]$ --- a finite
+$\beta$-adic Hurwitz string, equivalently an exact dyadic --- with no
+floating point anywhere, and no rounding except the declared,
+pinned operations named below. The profile is the program's target
+rather than a fallback tier, and it is what makes an end-to-end exact
+evaluation possible even for a post-training-quantized checkpoint.
+
+\paragraph{Declared widths, not unbounded ones.} The retarget
+overshot once and was corrected. Spec v4.5 stated that activations are
+never shortened and that activation length grows additively with depth;
+that sentence was false of both implementations from the day it was
+written --- each renormalized every value to 62 significant bits after
+every operation --- and a shared behavior is invisible to a
+bit-identity gate, which is how it survived. Spec v4.6 replaces
+unbounded significance with \emph{declared} significance: a profile
+checkpoint declares a width vector (\texttt{val\_width},
+\texttt{acc\_width}, \texttt{seed\_width}, \texttt{exp2\_width},
+\texttt{exp2\_k}), a record lacking \texttt{val\_width} declares 62, and
+every value is renormalized to the declared significance by arithmetic
+right shift after each operation. The specification imposes no bounds
+on the vector: any finite positive widths define a valid model, quality
+at a given width is something to measure rather than a conformance
+condition, and two checkpoints differing only in their widths are
+different models --- exactly as they would be under different pinned
+constants. Evaluation at a wider width is a certified referee for a
+narrower one, and narrow-width claims should record the referee width.
+
+\paragraph{Declared reduction order.} Finite significance breaks the
+associativity of renormalized addition, which made reduction order
+model-defining at v4.6 while leaving it unpinned --- so under the
+closed-world rule no order was conformant, a gap both implementations
+papered over by independently choosing the same one. Spec v4.8 pins the
+default and adds the declaration; \texttt{reduce\_order} is
+\texttt{sequential} (absent, the left-to-right fold), \texttt{tree} (a
+pinned power-of-two-aligned binary split, value-identical to the
+zero-padded complete tree and the shape of the fabric realization, with
+renormalization error accumulating over logarithmic rather than linear
+depth), or --- since v4.11 --- \texttt{align\_once}, in which terms enter
+the sum unrenormalized, are floor-aligned once at
+$\texttt{val\_width} + 24$ bits below the largest term magnitude,
+accumulated exactly as integers, and renormalized once at the end. The
+constant 24 is a pinned twelve bits of term-count log plus twelve of
+margin; a single align-once sum spans at most $2^{12}$ terms and an
+engine must refuse a longer one. Measured, at \texttt{val\_width} 15 the
+align-once form matches a width-62 sequential referee within instrument
+resolution, recovering the narrow-width penalty entirely
+(\statusmeasured). The residual stream is not a reduction under this
+declaration: its additions are structural.
+
+\paragraph{Exact softmax.} Attention logits land on a statically known
+dyadic grid and must not be rounded off it. The profile softmax is base
+2, a checkpoint trained base-$e$ being served distribution-identically
+by folding $1/\ln 2$ into the query projection at codec export --- never
+written back to the checkpoint, which stays base-$e$ clean. The
+exponential is exact: for a dyadic $x = n + \sum_k b_k 2^{-k}$,
+$2^{x} = 2^{n}\prod_{k: b_k = 1} c_k$ with $c_k$ the pinned dyadic
+constants approximating $2^{2^{-k}}$, the power of two a string shift,
+and the running product truncated to the declared accumulator width.
+There is no window: a very negative $s_i - s_{\max}$ is a very small
+exact number, not a dropped term. Numerator and denominator accumulate
+as exact dyadics anchored at the running maximum, and with the value
+cache coded each product $2^{s_i - s_{\max}} v_i$ is the same ladder
+datapath with the roles exchanged. The single step whose result is not
+an exact real quotient is the division by the denominator: one pinned
+fixed-point Newton reciprocal per token and head, seeded from a
+$2^{8}$-entry table after count-leading-zeros normalization and refined
+by exactly two iterations. No other reciprocal is conformant --- integer
+division with round-to-nearest-even, deferred rounding, and the
+streamed linear-fractional reciprocal were declared alternatives
+through v3.5 and were withdrawn with the rest of the optional
+behaviors.
+
+\paragraph{Exact nonlinearities and gating.} The SiLU/SwiGLU family is
+served in base 2 with two export folds and no $\ln 2$ at serve time:
+the gate projection carries $1/\ln 2$, the up projection carries
+$\ln 2$, and the served gate function is $\varphi(u) = u\,\sigma_2(u)$
+with $\sigma_2(u) = 1/(1 + 2^{-u})$, built from the same exact base-2
+exponential and the same pinned reciprocal. The product
+$\varphi(u)\cdot(\ln 2\, W_{\text{up}}x)$ is the checkpoint's SwiGLU
+exactly. The clamp-plus-table form that preceded it rounded its
+\emph{input}, and a table indexed by a rounded activation is a
+requantization; it is removed, as is the streamed linear-fractional
+alternative, which survives as validated candidate code rather than
+normative text. Interpolation remains forbidden, library
+transcendentals may not appear on the profile path, and the
+declaration names one served function per tensor class --- which
+incidentally removes a cross-platform divergence that exists
+independently of this codec, since serving stacks disagree today about
+whether GELU means the error-function form or the tanh approximation.
+The Hadamard gating product is a genuine data--data operation that no
+ladder trick reaches, and it is pinned to the exact canonical-signed-digit
+gate: the gate value is recoded as nonadjacent trits, the central-scalar
+identity $2^{-1} = i\beta^{-2}$ turns the product with a coded up-value
+into a term list --- per nonzero trit, one sign, one period-4 twist, one
+two-position string shift --- at $\approx 0.36$ nonzero density,
+exactly. The recode is of the exact gate value; the declared recode
+depth of v4.0--v4.4, which truncated the gate, is removed.
+
+\paragraph{Position, boundaries, and the budget.} Position enters
+through exactly one of four pinned paths, chosen by the checkpoint:
+learned at the embedding boundary; none at all (DRoPE, healed by
+in-codebook training, with the heal band pre-registered as G11); a
+transitional fixed-point rotary computed inside the profile region from
+a normative $f_r = 12$ cosine/sine table with the rotate-half pairing
+pinned; or --- the target, pinned in v4.5 --- \emph{codebook rotors},
+where the rotor at position $p$ is $\rho^{p}$ for a declared unit
+generator from the 24-unit table, left-multiplying the codec's own
+4-real chunk. Because $|\rho| = 1$, the conjugated-form score depends
+only on the relative rotor, $\mathrm{Re}(R_p q\, \overline{R_t k}) =
+\mathrm{Re}(q\conjq{k}\rho^{\,p-t})$, so the K cache stores its rotated
+value exactly and position costs one unit-table product --- no
+cosine/sine table, no requantization. The stated consequence is that
+unit orders divide 12, so the code is periodic in position per chunk;
+a $\beta$-scaled generator is a declared extension. Serving a rotary
+checkpoint with the rotation in floating point, inside or beside the
+profile region, is no longer conformant. Embedding and unembedding are
+in scope and coded (a lookup is a row decode, the head a coded GEMV),
+the residual stream is exact adds, and there is no activation format
+and no boundary conversion --- an overflow is a declaration defect, to
+be fixed by widening. What remains of the multiply budget is per-token
+scalar gains with their Newton refinements, the $1/Z$ application, and
+rotary under path (c): about $2.3\times10^{4}$ per token per block at
+reference shapes against $\sim$$2\times10^{8}$ add-class operations,
+$\sim$$1.2\times10^{-4}$, the same operation class and comparable count
+as the per-token dequantization scales of ordinary int8 serving. The
+contingent fully multiplier-free tier of v3.2--v3.5 is withdrawn rather
+than achieved: it depended on three snapped classes passing their
+bands, and v4.0 removed the snapped classes as lossy options. A future
+revision may pin an exact shift-class replacement for any budget line
+it can, at which point the count drops without a gate.
+
+The profile remains draft-normative: an engine may build against it,
+but may not claim it until the specification's constant tables issue
+and one cross-implementation bit-identity demonstration exists (G10).
+The v2-line activation calculus --- the exact triple, the two-path
+inner product, the machine-verified coded--coded QK identity ---
+remains true mathematics and carries its measured record with v2
+vintage; the worked score in \S\ref{sec:exp-exact} is retained on that
+basis. What changed, first at v3.2 and decisively at v4.5, is the
+normative attention story: rate-class operand coding with declared
+losses on the weight-facing side, and exact in-codebook arithmetic
+everywhere else.
+
+\subsection{Fractional digits, two-sided strings, and streaming}
+\label{sec:gosper}
+
+A design note (2026-08-11, revised 2026-08-15) with an exact-arithmetic
+validation suite extends the numeral system in four directions, all of
+them adopted normatively across spec v3.3--v3.5; the suite and its
+generating implementation are the spec's record for those additions,
+and the streaming layer's own limit was found in the course of
+implementing it.
+
+\emph{Fractional digits} (\S4). Localizing $\Hq$ at the ramified
+prime admits digit positions $k < 0$ --- $\beta^{-1}$ is the same
+$\sqrt2$ step, inward --- with uniqueness and contraction
+\emph{inherited} from Theorem~\ref{thm:sumzero}: multiplying by
+$\beta^{F}$ clears denominators onto the solved integer problem, so a
+fractional representation is an integer-position value times a fixed
+power of the base (400/400 exact round-trips at depth 4). The scoping
+is deliberate and normative: fractional positions are conformant in
+\emph{transient} arithmetic --- accumulators, operand products, the
+gating path, where odd power-of-two shifts land past the radix point
+--- and \textbf{must not be serialized}; stored streams remain
+integer-position, so no stored format, rate, or measurement changes.
+Within that scope, suffix truncation and fractional refinement are one
+append-only fidelity dial and the truncation ball of
+\S\ref{sec:served} holds at every depth on it; $2 = \beta^{2}(-i)$
+makes power-of-two scaling a string operation.
+
+\emph{Two-sided strings} (\S4). Symmetrically, positions above the
+stored most-significant position extend \emph{range} at $\sqrt2$ per
+digit with no localization, so a transient value is a finite two-sided
+Laurent string in $\beta$ and the row exponent is read as a whole-string
+shift on that object rather than as separate scale machinery. Three
+consequences are worth stating, all informative: a per-row power-of-two
+scale is a shared most-significant prefix factored out of a row --- an
+entropy-coding choice governed by within-row octave spread, not a
+datapath fixture; accumulator range growth is most-significant digits
+appearing at fold points, so most-significant-first emission carries no
+overflow semantics beyond register width; and direction resolution is
+constant per shell, so range never buys angular precision --- that axis
+belongs to the direction digits. Stored streams are unchanged.
+
+\emph{A coded-product census} (\S8.2). For coded $p = \beta^{a}u$ and
+$q = \beta^{b}v$, both $\beta^{-(a+b)}(p\conjq{q})$ and
+$\beta^{-(a+b)}(pq)$ land in the unit group, and
+$\mathrm{Re}(p\conjq{q}) = \langle p,q\rangle$ --- the
+attention-score identity. Established by exhaustive census over all
+$24\times24$ unit pairs and exponents $a,b \le 4$ (14{,}400 cases per
+form, no exceptions) and extended to \emph{all} octave offsets by the
+twist-table identity $u\beta^{m} = \beta^{m}c^{m}(u)$, whose
+conjugation map $c$ has period 4: the census range covers a full twist
+period, so closure at every offset follows from unit-group closure.
+Under the attention and profile claim classes, coded--coded QK scoring
+must be realized in this conjugated form --- one unit-table product, one
+octave sum, one real-part read per 4-block --- and no other
+coded--coded scoring datapath is defined. The asymmetry rule of
+\S\ref{sec:attn-v3} is unchanged: coding the activation operand is
+still lossy at any finite rate class, and must be declared.
+
+\emph{Digit extraction without search} (\S11). The greedy digit is a
+residue, read by two $\mathbb{F}_2$-linear functionals rather than by a
+division: for $x = a + bi + cj + dk$, the parity of $a{+}b{+}c{+}d$ and
+a halves flag select among $0$, $1$, $\delta_{10}$, $\delta_{11}$. This
+is the reference procedure, verified equivalent to the division
+algorithm on a 6{,}496-point box; a plausible pairwise-tap variant is
+\emph{not} equivalent and is forbidden by name. Relatedly, the digit
+partition at any depth is a lattice tiling by congruent cells, so its
+adjacency graph is the orbit of one constant offset stencil ---
+exactly 86 offsets for the normative digit set, 6 for the planar
+Gaussian analogue --- which makes neighbor enumeration one string
+addition per offset and is recorded as the input to G2.
+
+\emph{Streaming operators, and where they stop.} Gosper's
+linear-fractional state and its two-input cube compute on digit streams
+with the same select--add step and accept different alphabets per port,
+and the implemented layer covers a digit-serial adder, the composed
+quaternion cube, a streamed square root, and a SwiGLU chain end to end
+(suite 27/27). The attractive property that motivated the work ---
+\emph{emit-when-certain}, a digit committed as soon as the interval
+state pins it --- does not survive contact with this numeral system, and
+its failure is now a closed negative result with normative consequences
+(G13, 2026-08-15). Per-digit most-significant-first emission from a
+still-open interval is unsound here independently of any boundary
+treatment: base-$\beta$ carries propagate upward without bound, a
+norm-1 perturbation of a random Hurwitz value changes a digit at
+position $\ge 6$ in about 38\% of cases, and a value of norm 42 can
+have a top digit at position 18 carrying a term of norm 512 that the
+lower digits cancel. The map from value to digit at a given position is
+therefore discontinuous on a dense set, and no tail bound finalizes a
+high digit; depth-$m$ tiles share their \emph{lowest} $m$ digits, so
+containing a ball in one tile certifies nothing about a high one. The
+normative rule that follows: a streaming operator's result must not be
+emitted as $\beta$-digits before its interval state has collapsed to a
+point. Before collapse the conformant outputs are the \emph{value
+certificate} --- exact accumulator plus exact tail bound, which
+downstream skip, compare, and truncation decisions consume directly ---
+and \emph{certified truncated emission}, the accumulator's expansion cut
+at a declared position and carried with its ball under the
+served-distortion semantics of \S\ref{sec:served}, never as a prefix of
+the true expansion. Operators compose stage by stage, each to collapse
+or to declared truncation, rather than by digit dataflow between open
+intervals. Scalar streams are unaffected --- their cells are intervals
+with point boundaries and the linear-fractional state carries no upward
+carries --- so the reciprocal, division, and nonlinearity programs
+stream as before, and the branch-and-bound reading of the certificate
+(bound the gated product from prefixes, skip the coded column if the
+bound clears) is intact, since it consumes bounds rather than digits.
+The one remedy the result does not exclude is a redundant $\beta$-digit
+alphabet, the classical carry-free route in exact real arithmetic;
+whether a redundant Hurwitz digit set tiles with overlap is well posed
+and open, and is the question to pursue if mid-stream digit output ever
+becomes load-bearing. A pre-registered alternative --- clearing the
+emission path by taking a best-of-several rotational views of the tile
+--- was measured and failed (2026-08-15, $N = 10^{5}$: a
+$1.30\times$ reduction in near-boundary mass against a pre-registered
+$10\times$ bar, collar exponent 0.95 against 1.5) and is shelved;
+since G13 closed on carries rather than on boundaries, it would no
+longer have decided anything. $E_8$-coded emission was analyzed and
+shelved on rate--distortion grounds ($\approx$0.29\,dB, $\approx$0.05
+bits/weight against a nonuniform fractional dial) with its algebra
+fully certified and re-open conditions recorded.
+
+The regime annotation is categorical and worth repeating: on a
+multiplier-bearing target this machinery loses to a fused
+multiply--add and should not be used; on the select--add fabric the
+comparison is against not being able to multiply at all. Three pieces
+of engineering remain open in the specification's ledger --- a
+digit-serial carry-chain adder in base $\beta$ (G14; addition is
+validated at value level only), a streamed square root for the full
+reciprocal-root path (G15), and the composed two-port quaternion cube
+(G16, whose halves are each validated but not composed). Knot ownership
+for piecewise programs was settled --- each boundary belongs to the
+piece on its left, since independently fitted pieces disagree at shared
+knots and bit-reproducibility needs a convention --- and the settlement
+is kept on the record even though v4.0 withdrew the piecewise
+linear-fractional nonlinearity from normative text, so that re-admitting
+it by measured revision stays a one-line change.
+
+\section{Experiments and evidence}
+\label{sec:experiments}
+
+Per program convention, every result is a tuple \emph{(codec,
+strategy, mode, scale, hardware, status)}. Results measured under the
+v2 codec are labeled with that vintage; the v4 spec preserves their
+point sets and operating points. Serve-time throughput and footprint
+figures carry one further label, weight residency, which the
+specification has required of such claims since v4.9; the v2-vintage
+engine records below predate the field and are therefore
+undeclared-residency, which is stated rather than quietly omitted.
+Checks specific to the positional reading (G2--G5, G3(i--v)) are
+pre-registered and \statusnotrun\ unless stated.
+
+\subsection{The G1 census (closed)}
+\label{sec:exp-g1}
+
+Theorem~\ref{thm:sumzero} rests on: exhaustive cycle search over the
+contraction-invariant ball ($N \le 8$, 625 elements) per
+configuration; 2048 configurations decided (512 digit sets $\times$ 2
+base signs $\times$ 2 side conventions); 480/512 pass for
+$-(1{+}i)$ on both sides, 0/512 for $+(1{+}i)$; the 32 failures are
+exactly the sum-zero triples; 3000/3000 exact round-trips at
+coordinate magnitude $\le 500$. \statusmeasured\ (proof-grade for the
+stated regime: unit digit sets, norm-2 base; non-unit digit sets and
+other bases are explicitly unexplored, and the contraction ball must
+be re-derived before any such exploration trusts an exhaustive
+check).
+
+\subsection{Compression quality (v2 vintage)}
+\label{sec:exp-quality}
+
+Carried unchanged, with the v3 reading noted: on the 0.8M sandbox,
+support-preserving QAT reaches val 1.9910 (below the fp checkpoint
+2.1033) at 1.630 effective bits/weight --- the support-restricted
+symbol menus of that experiment are, in current terms, symbol
+restrictions of the C0$^-$/cross classes; the gap against a
+matched-compute fine-tuned float is $\approx$0.11--0.13 nats. On the 3B MoE, the mixed
+recipe reaches nll $+0.90$ at 1.664 effective bits/weight eval-only
+(\statusmeasured, storage-level, fp eval datapath), with the
+attention-weight families on integer grids that are outside the v3
+codec and declared as such; the error-structure mechanism that forced
+that placement (the codebook's common-mode error channel vs.\ the sink
+gate) is unchanged by the reframing, and whether tail digits (which
+refine in full 4-space rather than on the sphere) close the attention
+gap on-codec is an open empirical question the rate classes make
+testable. \todoresult{The 3B QAT endpoint remains \statusinflight;
+the dense-3B multi-stage cells --- which the v3 reading reinterprets
+as $T$-ladder cells --- remain incomplete.}
+
+\subsection{Exact execution and engines (v2 vintage)}
+\label{sec:exp-exact}
+
+The verification ladder (label circuit 2304/2304 on two
+implementations; golden GEMV rows; factorization round-trips;
+container determinism; the QK identity, e.g.\ labels 57/1
+$\to$ label 54 $\to$ score $-4 = 4\langle Q_1,Q_2\rangle$ exactly)
+and the engine==oracle results on real 3B containers (0.006--0.014
+nats, zero grid clips) carry forward. CPU decode: 222 tok/s exact
+(M3, 70M shape); the residual-LUT A/B on Xeon --- 53.0 tok/s (3B
+shape) at 48 threads, lossless, with
+attention on the format, both arms bit-exact
+(\statusmeasured, synthetic weights, unmerged PR vintage,
+undeclared-residency). Note the conformance re-grading, which has now
+settled: the integer-dot dequant engine (bit-identical at
+$\sim$2$\times$ the select--add speed on M3) was conformant under v2 by
+bit-exactness, was briefly a non-conformant control while v3 made
+multiplier-freedom the definition, and is conformant again under v4.3,
+declaring \texttt{multiplier\_free = no}. Its throughput figure,
+however, may not be cited for a serve-time claim until its residency is
+declared --- and this is not a formality: the incident that produced the
+residency rule was a materialized-decoded path that streamed about 16
+bits per weight regardless of container rate. \todoresult{The end-to-end
+trained-checkpoint generation through the exact C engine remains the
+integration milestone in progress.}
+
+\subsection{Silicon (v2 vintage, head-class scope)}
+\label{sec:exp-silicon}
+
+The open-flow select--add lane results --- 4.56$\times$/4.34$\times$
+density and 3.15$\times$ energy vs.\ throughput-matched int8 MAC,
+1.40 pJ/MAC, 36/36 bit-exact through SDF, overflow proven by
+k-induction, placement-grade --- characterize the head-only
+(ternary/skeleton) operating point. Per the v3 spec, these figures
+must not be quoted for tail classes until the overflow proof is
+re-parameterized by ladder depth (open item G4); the ladder's cost
+model ($1{+}T$ selected additions per nonzero chunk, two adds and two
+subtracts per ladder level) is the input to that re-evaluation.
+\todoresult{Silicon evaluation of a tail-class lane (C1/C2 datapath
+with the butterfly ladder) is \statusnotrun\ and is the natural next
+block after G4.}
+
+\subsection{The pre-registered ledger}
+\label{sec:exp-ledger}
+
+Open, each with a one-table answer: \textbf{G2} tile-boundary
+characterization and the neighbor-probe set (gates two-sided
+proximity claims only; the exact 86-offset adjacency stencil is now
+banked as its input); \textbf{G3(i)} twist-symbol entropy on a
+converted checkpoint (does the exposed $\mathbb{Z}_2$ grading recover
+fractional bits through the lossless layer); \textbf{G3(ii)} the digit
+move alphabet vs.\ unstructured proposals at matched pass budget;
+\textbf{G3(iii)} prefix-run-length statistics after radix sort (is
+the shared-partial-sum traffic saving material); \textbf{G3(iv)}
+per-row marginal-gain clustering (do the quarter-bit rungs earn their
+place); \textbf{G3(v)} adjacent-chunk digit mutual information by
+position (arbitrates hierarchical context modeling vs.\ depth-1 glue);
+\textbf{G4} overflow-proof re-parameterization by ladder depth, whose
+deliverable is a depth-versus-width table replacing the conservative
+bound; \textbf{G5} carry-form error-feedback accumulation (the residual
+as a numeral; draining as carry propagation), an engine-layer
+candidate; \textbf{G6} re-measurement of the served-distortion penalty and centroid recovery on real weight distributions, now resolved to the error-path law (four of four roles, byte-matched, \S\ref{sec:served}) with the rate-matched-by-bytes repeat closed and only a second model owed before the normative table moves --- and \textbf{G6b}
+covering QAT against the truncation-served objective and whether
+centroid-corrected drafts improve acceptance in completable serving;
+\textbf{G7} an attention-specific support class (magnitude once per
+vector, codeword budget on angle) against the general rate class at
+matched rate, to be evaluated jointly with the deep-tail classes that
+buy angular resolution directly; \textbf{G9} span and fraction
+registration from measured per-head score-span distributions;
+\textbf{G10} the cross-implementation bit-identity demonstration that
+gates any profile claim; \textbf{G11} the DRoPE-removal heal band;
+\textbf{G14} a digit-serial carry-chain adder in base $\beta$;
+\textbf{G15} streamed square root for the full reciprocal-root path;
+and \textbf{G16} the composed two-port quaternion cube.
+
+Four entries have closed since the last revision of this paper, and
+the closures are as informative as the open items. \textbf{G8} (the
+power-of-two-snapped normalization scale) and \textbf{G12} (the
+sign--power-of-two-snapped gate) are \emph{retired}: v4.0 removed both
+snapped classes on the principle that a lossy alternative to an exact
+path is not a conformance choice, so neither was ever claimed and
+neither band was ever measured. \textbf{G13} ($\beta$-digit emission
+from a still-open interval) is \emph{closed negative} and re-scoped,
+for a reason different from the one the question was posed with: the
+obstruction is unbounded upward carries, not the fractal tile boundary,
+and the resulting streaming constraint is normative
+(\S\ref{sec:gosper}). \textbf{G17} (rotational-view clearance),
+pre-registered against a $10\times$ bar, measured $1.30\times$ and is
+shelved with its regime recorded; it was in any case made moot by the
+shape of G13's closure. Two further gates now sit outside the G-series,
+in the specification's registry rather than this ledger: the adoption
+gates for the declared field variants of \S\ref{sec:profiles} --- an
+exactness round-trip and a matched-serialized-bytes race for the
+magnitude tree, a tokens-per-second race in draft-and-verify serving
+for angular-first.
+
+A failed check shelves its dependent reading, not the framing.
+
+\section{Discussion}
+\label{sec:discussion}
+
+The reframing's claim is economy: one object --- a digit string in a
+contractive quaternionic radix --- where the program previously
+carried a codebook, a residual staging scheme, a truncation ladder, a
+search structure, and an entropy model as adjacent mechanisms. The
+group head keeps everything the codebook formulation proved (and its
+measured evidence); the positional tail adds unbounded refinement off
+the sphere; the address and sort-key readings turn storage layout and
+discrete search into properties of the representation; and the
+completeness theorem pins the whole construction to a verified
+algebraic fact --- one whose failure mode (the elegant digit set is
+the incomplete one) is a standing argument for gating elegance with
+exhaustive checks. The historical resonance is worth one sentence:
+the sole arithmetic primitive is the FFT butterfly
+\citep{cooley1965algorithm}, radix-decimation over the same ramified
+prime, lifted from $\mathbb{Z}[i]$ to $\Hq$ --- Feldspar's GEMV is an
+FFT-shaped computation whose transform basis is the codebook's own
+numeral system.
+
+\paragraph{Limitations and open items.} G2--G5 and the G3 measurement
+battery are open, joined by G7 (the angular budget for attention
+operands: $\sim$91\% of coded-K error energy is angular,
+$\approx 13^{\circ}$ RMS per 4-block, because the general rate classes
+spend bits on per-chunk radius that QK never reads), G9, G11, and the
+streaming layer's G14--G16. The silicon and accumulator-width claims
+for tail classes await G4; the 3B QAT endpoint and the end-to-end
+trained-checkpoint demonstration remain in flight from the v2 line;
+attention-weight storage currently lives off-codec on declared
+integer-grid sidecars, with the on-codec tail-digit alternative
+untested. Three limitations are structural rather than pending. The
+exact inference profile is draft-normative --- its constant tables
+unissued, its bit-identity demonstration (G10) outstanding --- so no
+engine may yet claim it. The declared field variants of
+\S\ref{sec:profiles} are likewise draft-normative, their adoption gates
+unrun, and the residual angles of the angular-first direction codebook
+are provisional constants fitted in another regime, quotable only with
+that label. And the serve-time throughput figures carried here predate
+the residency declaration the specification now requires of them, which
+is a defect in the evidence base rather than in the format: re-running
+them under declared residency is the cheapest item on this list.
+
+\bibliographystyle{plainnat}
+\bibliography{../bib/feldspar}
+
+\appendix
+
+\section{Normative constants (spec v4.11.1)}
+\label{app:constants}
+
+Base $\beta = -(1{+}i)$; digits $\delta_{00} = 0$, $\delta_{01} = 1$,
+$\delta_{10} = \tfrac{1+i+j+k}{2}$, $\delta_{11} =
+\tfrac{1+i+j-k}{2}$ (two-bit codes by subscript); left convention
+(base powers multiply digits from the left); canonical unit table
+indices 0--7: $\pm1, \pm i, \pm j, \pm k$; indices 8--23:
+$\tfrac12(\pm1\pm i\pm j\pm k)$ in lexicographic sign order.
+$\delta_{10}$ is unit index 8, $\delta_{11}$ index 9. The butterfly:
+$\conjq{\beta}x = (-1{+}i)x = (-(x_0{+}x_1),\, x_0{-}x_1,\,
+-(x_2{+}x_3),\, x_2{-}x_3)$, realized as coordinate-pair adds and
+subtracts; a datapath must realize base powers via the ladder and
+must not materialize $\beta^k d$ as stored vectors. A stored chunk
+denotes $2^{\,e+o}V$: the row exponent $e$ and the per-chunk octave $o$
+enter only through their sum, which leaves a value-neutral relabeling
+freedom that encoders should resolve by emitting the canonical split
+($\min_c o_c = 0$ over the row's live chunks) so that a stream is a
+function of the weights rather than of encoder search order. Decoders
+must accept any feasible split.
+
+\end{document}

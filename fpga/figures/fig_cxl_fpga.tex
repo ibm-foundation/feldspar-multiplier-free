@@ -1,0 +1,170 @@
+% =============================================================================
+% Scholium v0.63 widefigure (6.8in = 489pt) — Twindragon v0.2 CXL 3.0 FPGA PoC
+% Drop-in compatible with `scholium.cls` (`\input{figures/fig_cxl_fpga}`).
+% Follows the exact Scholium visual grammar of `fig_nmp_hardware.tex`,
+% `fig_select_add_circuit.tex`, and `fig_throughput.tex`:
+%   - Ground: scpaper (#F5F5F1), sharp corners (0pt radius), zero outer cards
+%   - Neutral blocks: open top (0.85pt scink) / bottom (0.55pt scrule) rules
+%   - Device boundary: dashed scgraphite (0.75pt)
+%   - Subject (Twindragon): scwashplum (17–28%) fill + scaccent (0.95–1.1pt) stroke
+%   - Comparand / secondary: sccomparand (55%) fill + scink (0.75pt) stroke
+% =============================================================================
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % ===========================================================================
+  % PANEL A (Left, x = 0..272, y = 78..214): 4-channel CXL 3.0 NMC topology
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.0}{10.5}\selectfont,text=scink,inner sep=0pt] at (0,210) {a};
+  \node[anchor=west,font=\sffamily\fontsize{8.5}{10.5}\selectfont,text=scmuted,inner sep=0pt] at (10,210) {Four-channel CXL 3.0 near-memory device (128 PEs, 0 DSPs)};
+
+  % Host CXL.io (open top/bottom rule block)
+  \draw[scink,line width=0.8pt] (0,190) -- (54,190);
+  \draw[scrule,line width=0.55pt] (0,164) -- (54,164);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.6}{9}\selectfont,text=scink] at (27,181) {CXL.io};
+  \node[anchor=center,font=\ttfamily\fontsize{6.6}{8}\selectfont,text=scmuted] at (27,171) {0x1E98};
+
+  % Host CXL.mem (open top/bottom rule block)
+  \draw[scink,line width=0.8pt] (0,152) -- (54,152);
+  \draw[scrule,line width=0.55pt] (0,118) -- (54,118);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.6}{9}\selectfont,text=scink] at (27,142) {CXL.mem};
+  \node[anchor=center,font=\sffamily\fontsize{6.8}{8.2}\selectfont,text=scmuted] at (27,132) {1$\times$ bcast $x$};
+  \node[anchor=center,font=\sffamily\fontsize{6.8}{8.2}\selectfont,text=scmuted] at (27,123) {read \texttt{i64}};
+
+  % Thin host link arrows across CXL boundary
+  \draw[scink,line width=0.8pt] (54,177) -- (78,177);
+  \draw[scink,line width=0.8pt] (74.5,179.5) -- (78,177) -- (74.5,174.5);
+  \draw[scink,line width=0.9pt] (54,140) -- (78,140);
+  \draw[scink,line width=0.9pt] (74.5,142.5) -- (78,140) -- (74.5,137.5);
+  \draw[scmuted,line width=0.75pt] (78,128) -- (54,128);
+  \draw[scmuted,line width=0.75pt] (57.5,130.5) -- (54,128) -- (57.5,125.5);
+
+  % Outer dashed graphite FPGA boundary
+  \draw[scgraphite,line width=0.75pt,dash pattern=on 3.5pt off 2.5pt] (78,94) rectangle (272,199);
+  \node[anchor=north west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (83,195) {FPGA user fabric (\texttt{twindragon\_cxl\_multichan\_top})};
+
+  % Router & Broadcast Crossbar inside FPGA (left column, x=84..134)
+  \draw[scink,line width=0.75pt] (84,183) -- (134,183);
+  \draw[scrule,line width=0.5pt] (84,164) -- (134,164);
+  \node[anchor=center,font=\sffamily\fontsize{7.1}{8.4}\selectfont,text=scink] at (109,176.5) {CSR router};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.6}\selectfont,text=scmuted] at (109,168.5) {DVSEC · IRQ};
+
+  \draw[scink,line width=0.75pt] (84,154) -- (134,154);
+  \draw[scrule,line width=0.5pt] (84,121) -- (134,121);
+  \node[anchor=center,font=\sffamily\fontsize{7.1}{8.4}\selectfont,text=scink] at (109,144.5) {CXL.mem xbar};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.6}\selectfont,text=scmuted] at (109,135) {bit-39 bcast};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.6}\selectfont,text=scmuted] at (109,126.5) {device-bias};
+
+  % Fanout lines to 4 row-sharded channels
+  \draw[scgraphite,line width=0.65pt] (134,137.5) -- (142,137.5);
+  \draw[scgraphite,line width=0.65pt] (142,107) -- (142,176);
+  \foreach \cy/\lbl in {176/Ch\,0, 153/Ch\,1, 130/Ch\,2, 107/Ch\,3} {
+    \draw[scgraphite,line width=0.65pt] (142,\cy) -- (148,\cy);
+    % Local HDM store (open top/bottom rule)
+    \draw[scink,line width=0.7pt] (148,\cy+8.5) -- (186,\cy+8.5);
+    \draw[scrule,line width=0.5pt] (148,\cy-8.5) -- (186,\cy-8.5);
+    \node[anchor=center,font=\sffamily\fontsize{6.8}{8}\selectfont,text=scink] at (167,\cy+2.5) {\lbl\ HDM};
+    \node[anchor=center,font=\sffamily\fontsize{6.0}{7.2}\selectfont,text=scmuted] at (167,\cy-4.5) {64\,B/cyc};
+    % Heavy plum arrow: local weight stream stays inside channel
+    \draw[scaccent,line width=1.9pt] (186,\cy) -- (201,\cy);
+    \draw[scaccent,line width=1.1pt] (197.5,\cy+2.8) -- (201,\cy) -- (197.5,\cy-2.8);
+    % Plum-wash select-add engine box
+    \fill[scwashplum,fill opacity=0.19] (202,\cy-8.5) rectangle (266,\cy+8.5);
+    \draw[scaccent,line width=0.85pt] (202,\cy-8.5) rectangle (266,\cy+8.5);
+    \node[anchor=center,font=\sffamily\bfseries\fontsize{6.8}{8}\selectfont,text=scink] at (234,\cy+2.5) {32$\times$ PE + $T_{16}$};
+    \node[anchor=center,font=\sffamily\fontsize{6.0}{7.2}\selectfont,text=scmuted] at (234,\cy-4.5) {RHT-64 · SRAM};
+  }
+
+  % Bottom callout under Panel A
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.5}{9}\selectfont,text=scaccent,inner sep=0pt] at (0,84) {28$\times$ ($512^2$) $\to$ 435$\times$ ($4096^2$) link reduction};
+  \node[anchor=east,font=\sffamily\fontsize{7.0}{8.5}\selectfont,text=scmuted,inner sep=0pt] at (272,84) {weights never cross CXL};
+
+  % ===========================================================================
+  % PANEL B (Right, x = 288..489, y = 78..214): Live Verilator + Rust Throughput
+  % X: 0 to 40 GW/s -> x = 352..456 (span 104pt, scale = 2.6 pt / (GW/s))
+  % No coordinate gridlines (clean scpaper ground); single scrule separates H4 vs H2/H3.
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.0}{10.5}\selectfont,text=scink,inner sep=0pt] at (288,210) {b};
+  \node[anchor=west,font=\sffamily\fontsize{8.5}{10.5}\selectfont,text=scmuted,inner sep=0pt] at (298,210) {Live Verilator + Rust (250\,MHz, true zero)};
+
+  % Group 1: H4 (plum wash + scaccent stroke)
+  % H4 512x512 = 37.82 GW/s -> 98.3pt
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.3}{8.6}\selectfont,text=scink,inner sep=0pt] at (347,188) {H4 512$^2$};
+  \fill[scwashplum,fill opacity=0.28] (352,183.5) rectangle (450.3,192.5);
+  \draw[scaccent,line width=1.05pt] (352,183.5) rectangle (450.3,192.5);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (453.5,188) {37.8};
+
+  % H4+RHT 512x512 = 36.13 GW/s -> 93.9pt
+  \node[anchor=east,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (347,171) {H4+RHT 512$^2$};
+  \fill[scwashplum,fill opacity=0.17] (352,166.5) rectangle (445.9,175.5);
+  \draw[scaccent,line width=0.9pt] (352,166.5) rectangle (445.9,175.5);
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (449.0,171) {36.1};
+
+  % H4+RHT 256x256 = 33.30 GW/s -> 86.6pt
+  \node[anchor=east,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (347,154) {H4+RHT 256$^2$};
+  \fill[scwashplum,fill opacity=0.14] (352,149.5) rectangle (438.6,158.5);
+  \draw[scaccent,line width=0.8pt] (352,149.5) rectangle (438.6,158.5);
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.5}\selectfont\sclining,text=scmuted,inner sep=0pt] at (441.8,154) {33.3};
+
+  % Single semantic group hairline separating H4 from H2/H3
+  \draw[scrule,line width=0.45pt] (288,141) -- (489,141);
+
+  % Group 2: H2 / H3 (comparand slate + scink stroke)
+  % H2 140x64 = 20.74 GW/s -> 53.9pt
+  \node[anchor=east,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (347,128) {H2 140$\times$64};
+  \fill[sccomparand,fill opacity=0.55] (352,123.5) rectangle (405.9,132.5);
+  \draw[scink,line width=0.75pt] (352,123.5) rectangle (405.9,132.5);
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.5}\selectfont\sclining,text=scmuted,inner sep=0pt] at (409.2,128) {20.7};
+
+  % H3 180x108 = 17.80 GW/s -> 46.3pt
+  \node[anchor=east,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (347,111) {H3 180$\times$108};
+  \fill[sccomparand,fill opacity=0.38] (352,106.5) rectangle (398.3,115.5);
+  \draw[scink,line width=0.7pt] (352,106.5) rectangle (398.3,115.5);
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.5}\selectfont\sclining,text=scmuted,inner sep=0pt] at (401.5,111) {17.8};
+
+  % Detached X-axis with Scholium end-cap ticks (0..40 GW/s)
+  \draw[scink,line width=0.8pt] (352,96) -- (456,96);
+  \draw[scink,line width=0.8pt] (352,96) -- (352,92);
+  \draw[scink,line width=0.8pt] (456,96) -- (456,92);
+  \foreach \x in {378, 404, 430} {\draw[scink,line width=0.6pt] (\x,96) -- (\x,94);}
+  \node[anchor=north,font=\fontsize{7.6}{9}\selectfont\sclining,text=scink,inner sep=0pt] at (352,89.5) {0};
+  \node[anchor=north,font=\fontsize{7.6}{9}\selectfont\sclining,text=scink,inner sep=0pt] at (378,89.5) {10};
+  \node[anchor=north,font=\fontsize{7.6}{9}\selectfont\sclining,text=scink,inner sep=0pt] at (404,89.5) {20};
+  \node[anchor=north,font=\fontsize{7.6}{9}\selectfont\sclining,text=scink,inner sep=0pt] at (430,89.5) {30};
+  \node[anchor=north,font=\fontsize{7.6}{9}\selectfont\sclining,text=scink,inner sep=0pt] at (462,89.5) {40\,GW/s};
+
+  % ===========================================================================
+  % PANEL C (Bottom full width, x = 0..489, y = 0..70): Yosys UltraScale+ Budget
+  % ===========================================================================
+  \draw[scrule,line width=0.55pt] (0,71) -- (489,71);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.0}{10.5}\selectfont,text=scink,inner sep=0pt] at (0,60) {c};
+  \node[anchor=west,font=\sffamily\fontsize{8.5}{10.5}\selectfont,text=scmuted,inner sep=0pt] at (10,60) {Yosys 0.72 Xilinx UltraScale+ (\texttt{xcup}) cell budget per channel (\texttt{ACT\_W=8}, DSP packing enabled)};
+
+  % Proportional stacked bar (total = 26,562 LUTs, width = 330pt: x=0..330)
+  % 32x PE: 14976 (56.4% -> 186.1pt) | RHT64: 5315 (20.0% -> 66.0pt) | FSM: 4364 (16.4% -> 54.2pt) | CXL+T16: 1907 (7.2% -> 23.7pt)
+  \fill[scwashplum,fill opacity=0.28] (0,32) rectangle (186.1,48);
+  \draw[scaccent,line width=1.0pt] (0,32) rectangle (186.1,48);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont\sclining,text=scink] at (93,40) {32$\times$ PE (14,976)};
+
+  \fill[scwashplum,fill opacity=0.14] (186.1,32) rectangle (252.1,48);
+  \draw[scaccent,line width=0.8pt] (186.1,32) rectangle (252.1,48);
+  \node[anchor=center,font=\sffamily\fontsize{6.8}{8}\selectfont\sclining,text=scink] at (219.1,40) {RHT (5,315)};
+
+  \fill[sccomparand,fill opacity=0.50] (252.1,32) rectangle (306.3,48);
+  \draw[scink,line width=0.7pt] (252.1,32) rectangle (306.3,48);
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{7.8}\selectfont\sclining,text=scink] at (279.2,40) {FSM 4.4k};
+
+  \fill[scslate] (306.3,32) rectangle (330,48);
+  \draw[scink,line width=0.7pt] (306.3,32) rectangle (330,48);
+
+  % Right-side open-ruled summary ledger (exact Scholium tabular restraint)
+  \draw[scink,line width=0.8pt] (344,51) -- (489,51);
+  \draw[scrule,line width=0.5pt] (344,28) -- (489,28);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont\sclining,text=scaccent,inner sep=0pt] at (346,43.5) {0 / 9,024 DSP48};
+  \node[anchor=east,font=\sffamily\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,inner sep=0pt] at (487,43.5) {26,562 LUTs (2.04\%)};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.2}\selectfont\sclining,text=scmuted,inner sep=0pt] at (346,34.5) {8,016 FFs · 1,959 CARRY4 · 157 LUT $T_{16}$};
+
+  % Bottom footnote line
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (0,16) {Rightmost segment: \texttt{cxl\_hdm\_arbiter} (1,203) + \texttt{cxl\_io\_csr} (547) + shared $T_{16}$ (157 LUTs).};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (489,16) {4ch (128 PEs): $\approx 8.2\%$ XCVU47P LUTs, 0 DSPs};
+
+  \path (0,6) rectangle (489,218);
+\end{tikzpicture}

@@ -1,0 +1,103 @@
+% =============================================================================
+% Part 4 Hero Figure (Page 1, 6.8in = 489pt) — Zero-DSP Silicon & Link Scaling
+% Panel a: Measured Yosys 0.72 XCVU47P LUT budget (0 DSP48 everywhere) +
+%          zero-extra-adder T16 -> T16+T24 proof (157 vs 162 LUT2)
+% Panel b: Live Verilator 4-ch CXL 3.0 throughput & link-traffic reduction
+% =============================================================================
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % ===========================================================================
+  % PANEL A (Left, x = 0..236, y = 0..162): XCVU47P LUTs & Zero-DSP Proof
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.8}{10.4}\selectfont,text=scink,inner sep=0pt] at (0,156) {a};
+  \node[anchor=west,font=\sffamily\fontsize{8.3}{10.4}\selectfont,text=scmuted,inner sep=0pt] at (10,156) {Yosys 0.72 \texttt{xcup} LUT budget (all \textbf{0 DSP48})};
+
+  % Top mini-box: Builder comparison (T16 vs Unified T16+T24)
+  \draw[scink,line width=0.8pt] (0,142) -- (234,142);
+  \draw[scrule,line width=0.45pt] (0,104) -- (234,104);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (2,133) {Shared table builder (\texttt{ACT\_W=8}, 16 adds):};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (2,121) {\texttt{T16} only (Part 1)};
+  \fill[sccomparand,fill opacity=0.6] (98,117) rectangle (168,125);
+  \draw[scink,line width=0.7pt] (98,117) rectangle (168,125);
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (172,121) {157 LUT2 (79 LC)};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont,text=scaccent,inner sep=0pt] at (2,110) {\texttt{T16+T24} unified};
+  \fill[scwashplum,fill opacity=0.28] (98,106) rectangle (170.3,114);
+  \draw[scaccent,line width=0.95pt] (98,106) rectangle (170.3,114);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{6.9}{8.2}\selectfont\sclining,text=scaccent,inner sep=0pt] at (174,110) {162 LUT2 (+2 LC)};
+
+  % Bottom horizontal bars: VU47P % LUTs (out of 1,303,680 LUTs)
+  % Scale: 0..40% -> x = 86..226 (3.5 pt per %)
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (0,92) {XCVU47P utilization (\texttt{0 / 9,024 DSP48}):};
+
+  % 1 ch CXL-NMC (32 PEs): 2.04% -> 7.1pt (make visible min 12pt with exact label)
+  \node[anchor=east,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scink,inner sep=0pt] at (82,78) {1ch CXL (32 PE)};
+  \fill[scwashplum,fill opacity=0.20] (86,73.5) rectangle (93.1,82.5);
+  \draw[scaccent,line width=0.85pt] (86,73.5) rectangle (93.1,82.5);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (97,78) {2.04\% (26.6k LUTs)};
+
+  % 4 ch CXL-NMC (128 PEs): 8.15% -> 28.5pt
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont,text=scink,inner sep=0pt] at (82,60) {4ch CXL (128 PE)};
+  \fill[scwashplum,fill opacity=0.30] (86,55.5) rectangle (114.5,64.5);
+  \draw[scaccent,line width=1.0pt] (86,55.5) rectangle (114.5,64.5);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont\sclining,text=scaccent,inner sep=0pt] at (118.5,60) {8.15\% (106k LUTs)};
+
+  % 16 ch F2 HBM2 (512 unified T16+T24 PEs): ~24.6% (320k LUTs est. w/ shared RHT) -> 86pt
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont,text=scplanned,inner sep=0pt] at (82,42) {16ch F2 (512 PE)};
+  \fill[scwashplum,fill opacity=0.14] (86,37.5) rectangle (172.0,46.5);
+  \draw[scplanned,line width=0.9pt,dash pattern=on 3pt off 2pt] (86,37.5) rectangle (172.0,46.5);
+  \node[anchor=west,font=\sffamily\fontsize{6.8}{8.2}\selectfont\sclining,text=scplanned,inner sep=0pt] at (176,42) {$\approx$25\% (32 HBM2 PCs)};
+
+  % Axis 0..40%
+  \draw[scink,line width=0.8pt] (86,26) -- (226,26);
+  \foreach \p/\xl in {0/86, 10/121, 20/156, 30/191, 40/226} {
+    \draw[scink,line width=0.6pt] (\xl,26) -- (\xl,22.5);
+    \node[anchor=north,font=\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (\xl,20) {\p\%};
+  }
+  \node[anchor=north,font=\sffamily\fontsize{6.8}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (156,9.5) {share of XCVU47P 1.30M LUTs};
+
+  % ===========================================================================
+  % PANEL B (Right, x = 254..489, y = 0..162): Near-Memory Traffic & Throughput
+  % Log-like bar/curve showing CXL/PCIe link traffic reduction vs layer size
+  % X: 3 discrete layer sizes (512^2, 2048^2, 4096^2) + throughput callout
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.8}{10.4}\selectfont,text=scink,inner sep=0pt] at (254,156) {b};
+  \node[anchor=west,font=\sffamily\fontsize{8.3}{10.4}\selectfont,text=scmuted,inner sep=0pt] at (264,156) {Near-memory link reduction \& Verilator co-sim};
+
+  % Axes: Y = 0..460x -> y = 26..142 (scale = 0.252 pt/x)
+  \draw[scink,line width=0.8pt] (290,26) -- (478,26);
+  \draw[scink,line width=0.8pt] (290,26) -- (290,142);
+  \foreach \v/\yl in {0/26.0, 100/51.2, 200/76.4, 300/101.6, 400/126.8} {
+    \draw[scink,line width=0.6pt] (290,\yl) -- (286.5,\yl);
+    \node[anchor=east,font=\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (284.5,\yl) {\v$\times$};
+  }
+
+  % Bar 1: 512x512 (measured Verilator: 28.05x -> y=33.1)
+  \fill[sccomparand,fill opacity=0.60] (308,26) rectangle (340,33.1);
+  \draw[scink,line width=0.8pt] (308,26) rectangle (340,33.1);
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont\sclining,text=scink] at (324,35) {28$\times$};
+  \node[anchor=north,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scink] at (324,20) {$512^2$};
+  \node[anchor=north,font=\sffamily\fontsize{6.3}{7.6}\selectfont,text=scmuted] at (324,11) {Verilator};
+
+  % Bar 2: 4096x4096 i16/i64 (218x -> y=80.9)
+  \fill[scwashplum,fill opacity=0.18] (366,26) rectangle (398,80.9);
+  \draw[scaccent,line width=0.95pt] (366,26) rectangle (398,80.9);
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont\sclining,text=scink] at (382,83) {218$\times$};
+  \node[anchor=north,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scink] at (382,20) {$4096^2$};
+  \node[anchor=north,font=\sffamily\fontsize{6.3}{7.6}\selectfont,text=scmuted] at (382,11) {\texttt{A16/i64}};
+
+  % Bar 3: 4096x4096 A8/i32 (435x -> y=135.6)
+  \fill[scwashplum,fill opacity=0.30] (424,26) rectangle (456,135.6);
+  \draw[scaccent,line width=1.1pt] (424,26) rectangle (456,135.6);
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scaccent] at (440,137.5) {435$\times$};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont\sclining,text=scaccent] at (440,20) {$4096^2$};
+  \node[anchor=north,font=\sffamily\fontsize{6.3}{7.6}\selectfont,text=scmuted] at (440,11) {\texttt{A8/i32}};
+
+  % Compact open-ruled callout box in upper left of Panel B
+  \draw[scink,line width=0.75pt] (298,136) -- (414,136);
+  \draw[scrule,line width=0.45pt] (298,98) -- (414,98);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont\sclining,text=scaccent,inner sep=0pt] at (300,127.5) {37.82\,GW/s \textnormal{\color{scmuted}(250\,MHz)}};
+  \node[anchor=west,font=\sffamily\fontsize{6.7}{8}\selectfont\sclining,text=scink,inner sep=0pt] at (300,116.5) {36.13\,GW/s w/ RHT-64 (+4.7\%)};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{6.7}{8}\selectfont,text=scink,inner sep=0pt] at (300,105.5) {0 bit errors vs.\ Rust \texttt{int64}};
+
+  \path (0,4) rectangle (489,164);
+\end{tikzpicture}

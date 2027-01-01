@@ -1,0 +1,95 @@
+% Figure 6: (a) Structural complexity: O(n^2) multiplier vs linear carry-chain / T_16 select-add
+%           (b) 460x off-memory traffic funnel for near-memory processing (4096x4096 H4-Twist)
+% Inspired by Deck Slides 5 & 7, strictly grounded in Section 3.4 numbers.
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % =========================================================================
+  % PANEL A (Left, x = 0..192): Quadratic multiplier vs linear select-add
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.3}{11}\selectfont,text=scink,inner sep=0pt] at (0,158) {a};
+  \node[anchor=west,font=\sffamily\fontsize{9}{11}\selectfont,text=scmuted,inner sep=0pt] at (11,158) {Quadratic multiply vs. linear select-add};
+
+  % Left sub-box: 8x8 partial-product array (64 dots) + reduction tree
+  \node[anchor=west,font=\sffamily\fontsize{8.1}{9.8}\selectfont,text=scmuted,inner sep=0pt] at (6,141) {8$\times$8 multiply: $n^2 = 64$ partial products};
+  \fill[scwashslate,fill opacity=0.14] (10,69) rectangle (80,133);
+  \draw[scgraphite,line width=0.55pt] (10,69) rectangle (80,133);
+  \foreach \ix in {0,...,7} {
+    \foreach \iy in {0,...,7} {
+      \pgfmathsetmacro{\px}{17 + \ix * 8.0}
+      \pgfmathsetmacro{\py}{75 + \iy * 7.4}
+      \fill[scink] (\px,\py) circle (1.35pt);
+    }
+  }
+  % Reduction tree schematic beside/below the 8x8 grid (x = 92..184)
+  \node[anchor=west,font=\sffamily\fontsize{8.0}{9.8}\selectfont,text=scink,inner sep=0pt] at (92,118) {Wallace / Dadda};
+  \node[anchor=west,font=\sffamily\fontsize{8.0}{9.8}\selectfont,text=scink,inner sep=0pt] at (92,107) {reduction tree};
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (92,94) {$O(n^2)$ silicon area};
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (92,83) {requires DSP blocks};
+
+  % Hairline divider
+  \draw[scrule,line width=0.5pt] (6,58) -- (186,58);
+
+  % Bottom sub-box: linear carry chain + 11 LUTRAMs (PLUM WASH)
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.1}{9.8}\selectfont,text=scink,inner sep=0pt] at (6,47) {H-Twist select-add: linear $O(n)$ chain};
+  \fill[scwashplum,fill opacity=0.17] (10,22) rectangle (80,38);
+  \draw[scaccent,line width=0.85pt] (10,22) rectangle (80,38);
+  \draw[scaccent,line width=0.9pt] (17,30) -- (73,30);
+  \foreach \ix in {0,...,7} {
+    \pgfmathsetmacro{\px}{17 + \ix * 8.0}
+    \fill[scaccent] (\px,30) circle (1.8pt);
+  }
+  \node[anchor=west,font=\sffamily\fontsize{8.0}{9.8}\selectfont,text=scink,inner sep=0pt] at (92,34) {11 LUTRAMs, 0 DSPs};
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (92,23) {$<8\%$ VU47P LUTs};
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (10,9) {CMOS (5--12\,nm): $\sim 0.5\text{M}$ gates ($<1\,\text{mm}^2$) at $2\,\text{TB/s}$};
+
+  % =========================================================================
+  % PANEL B (Right, x = 210..489): 460x off-memory traffic funnel (4096x4096)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.3}{11}\selectfont,text=scink,inner sep=0pt] at (210,158) {b};
+  \node[anchor=west,font=\sffamily\fontsize{9}{11}\selectfont,text=scmuted,inner sep=0pt] at (221,158) {Near-memory traffic funnel ($4096 \times 4096$ H4-Twist)};
+
+  % Outer graphite group frame: Inside Memory (HBM base die / CXL-PNM) (x = 286..424, y = 26..142)
+  \draw[scgraphite,line width=0.75pt,dash pattern=on 3.5pt off 2.5pt] (284,26) rectangle (422,144);
+  \node[anchor=north,font=\sffamily\fontsize{8.0}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (353,139) {inside memory channel / base die};
+
+  % Local DRAM / HBM weight store inside memory (top, y = 96..124)
+  \draw[scink,line width=0.85pt] (296,124) -- (410,124);
+  \draw[scrule,line width=0.55pt] (296,96) -- (410,96);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.6}{10}\selectfont,text=scink] at (353,114) {local H4-Twist weights};
+  \node[anchor=center,font=\sffamily\fontsize{8.0}{9.5}\selectfont,text=scmuted] at (353,103) {9.2\,MB read locally};
+
+  % Heavy vertical arrow: local weight read (9.2 MB) -> select-add engine
+  \draw[scaccent,line width=2.4pt] (353,96) -- (353,74);
+  \draw[scaccent,line width=1.5pt] (348.5,79) -- (353,74) -- (357.5,79);
+
+  % Select-add engine box inside memory (y = 36..72) — PLUM WASH
+  \fill[scwashplum,fill opacity=0.17] (296,36) rectangle (410,72);
+  \draw[scaccent,line width=1.05pt] (296,36) rectangle (410,72);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.6}{10}\selectfont,text=scink] at (353,59) {$T_{16}$ select-add};
+  \node[anchor=center,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted] at (353,47) {FWHT $+$ bit-exact \texttt{i64}};
+
+  % Host input on left (x = 210..268, y = 40..68)
+  \draw[scink,line width=0.8pt] (210,68) -- (266,68);
+  \draw[scrule,line width=0.55pt] (210,40) -- (266,40);
+  \node[anchor=center,font=\sffamily\fontsize{8.5}{10}\selectfont,text=scink] at (238,58) {host $x$};
+  \node[anchor=center,font=\sffamily\fontsize{7.9}{9.5}\selectfont,text=scmuted] at (238,47) {4\,KB in};
+
+  % Thin arrow across memory boundary: 4 KB in
+  \draw[scink,line width=0.9pt] (266,54) -- (296,54);
+  \draw[scink,line width=0.9pt] (292,57) -- (296,54) -- (292,51);
+
+  % Thin arrow across memory boundary: 16 KB out
+  \draw[scink,line width=0.9pt] (410,54) -- (436,54);
+  \draw[scink,line width=0.9pt] (432,57) -- (436,54) -- (432,51);
+
+  % Host output on right (x = 436..489, y = 40..68)
+  \draw[scink,line width=0.8pt] (436,68) -- (489,68);
+  \draw[scrule,line width=0.55pt] (436,40) -- (489,40);
+  \node[anchor=center,font=\sffamily\fontsize{8.5}{10}\selectfont,text=scink] at (462.5,58) {host $\mathrm{acc}$};
+  \node[anchor=center,font=\sffamily\fontsize{7.9}{9.5}\selectfont,text=scmuted] at (462.5,47) {16\,KB out};
+
+  % Bottom callout bar: 460x traffic reduction
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.4}{10}\selectfont,text=scink,inner sep=0pt] at (210,9) {$\sim 460\times$ off-memory traffic reduction};
+  \node[anchor=east,font=\sffamily\fontsize{7.9}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (489,9) {20\,KB external vs. 9.2\,MB local};
+
+  \path (0,0) rectangle (489,166);
+\end{tikzpicture}

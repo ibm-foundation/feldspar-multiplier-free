@@ -1,0 +1,8 @@
+torch>=2.3
+transformers>=4.46
+safetensors>=0.4
+datasets>=2.20
+accelerate>=0.34
+numpy>=1.26
+# Optional: standard downstream benchmarks (MMLU, GSM8K, ARC-C, HellaSwag)
+lm-eval>=0.4.5

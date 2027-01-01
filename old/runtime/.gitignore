@@ -1,0 +1,13 @@
+.DS_Store
+build/
+feldspar-chat
+fc_bench
+results/*
+!results/.gitkeep
+kernels/neon-bitsliced/*.o
+kernels/neon-bitsliced/fk_test
+kernels/neon-bitsliced/fk_bench
+codec/fs3_selftest
+engines/codec-vehicle/fs3_bench
+kernels/gemv/fc_gemv_test
+lm/tests/tok_test

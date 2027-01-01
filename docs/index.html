@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Twindragon — 4D Quaternion Number Systems for Neural Networks</title>
+<meta name="description" content="Twindragon: a unified 4D quaternion quantization family spanning Twindragon-24 (24-cell), Twindragon-600 (600-cell), and Twindragon H-Twist over Hurwitz D4* (1.25–5.25 bpw) with bit-exact int64 math across AVX2, AVX-512, NEON, CUDA, Metal, and select-add FPGAs." />
+<style>
+  :root {
+    --paper: #faf8f4;
+    --surface: #ffffff;
+    --surface-tint: #f3efe8;
+    --ink: #1a1d21;
+    --muted: #5a606a;
+    --rule: #e2dcd2;
+    --plum: #6d2b6c;
+    --plum-soft: rgba(109, 43, 108, 0.09);
+    --plum-border: rgba(109, 43, 108, 0.30);
+    --slate: #435c78;
+    --slate-soft: rgba(67, 92, 120, 0.10);
+    --teal: #216e74;
+    --amber: #c07a14;
+    --card: var(--surface);
+    --paper-2: var(--surface-tint);
+    --plum-wash: var(--plum-soft);
+    --steel: var(--slate);
+    --radius: 12px;
+    --shadow: 0 4px 18px rgba(26, 29, 33, 0.05);
+    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--plum); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .wrap {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Top Nav */
+  header.nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(250, 248, 244, 0.90);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 58px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    font-size: 16px;
+  }
+  .brand:hover { text-decoration: none; }
+  .nav-links {
+    display: flex;
+    gap: 22px;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .nav-links a { color: var(--muted); }
+  .nav-links a:hover { color: var(--plum); text-decoration: none; }
+
+  /* Hero */
+  .hero {
+    padding: 64px 0 44px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--plum);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: clamp(32px, 4.6vw, 48px);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    margin: 0 0 18px;
+    max-width: 820px;
+  }
+  .authors {
+    font-size: 15px;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .affil {
+    font-size: 13.5px;
+    color: var(--muted);
+    margin-bottom: 22px;
+  }
+  .lead {
+    font-size: 17px;
+    line-height: 1.65;
+    color: #2f343b;
+    max-width: 820px;
+    margin: 0 0 28px;
+  }
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--ink);
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+  .btn:hover {
+    border-color: var(--plum);
+    color: var(--plum);
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
+  .btn.primary {
+    background: var(--plum);
+    border-color: var(--plum);
+    color: #fff;
+  }
+  .btn.primary:hover {
+    background: #582057;
+    color: #fff;
+  }
+
+  /* Stat Strip */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin: 34px 0 0;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .stat-val {
+    font-family: var(--serif);
+    font-size: 25px;
+    font-weight: 700;
+    color: var(--plum);
+    line-height: 1.15;
+    margin-bottom: 4px;
+  }
+  .stat-lbl {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  /* Sections */
+  section {
+    padding: 54px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  section:last-of-type { border-bottom: none; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+  .sub {
+    color: var(--muted);
+    max-width: 740px;
+    margin: 0 0 28px;
+    font-size: 15px;
+  }
+
+  /* Family 3-card Grid */
+  .family-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card.featured {
+    border-color: var(--plum-border);
+    box-shadow: 0 6px 24px rgba(109, 43, 108, 0.06);
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 99px;
+    width: fit-content;
+  }
+  .badge.norm { background: var(--plum-soft); color: var(--plum); }
+  .badge.draft { background: var(--slate-soft); color: var(--slate); }
+  .card h3 {
+    font-family: var(--serif);
+    font-size: 20px;
+    margin: 2px 0 0;
+  }
+  .card-rate {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--plum);
+    font-weight: 600;
+  }
+  .card p {
+    margin: 0;
+    font-size: 14px;
+    color: #3a4048;
+  }
+  .card-meta {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+    font-size: 12.5px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .card-meta strong { color: var(--ink); }
+
+  /* Interactive Explorer */
+  .explorer {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .canvas-pane {
+    position: relative;
+    background: radial-gradient(circle at center, #ffffff 0%, #f6f3ed 100%);
+    border-right: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 430px;
+    padding: 16px;
+  }
+  canvas#polyCanvas {
+    width: 100%;
+    max-width: 440px;
+    height: auto;
+    cursor: grab;
+  }
+  canvas#polyCanvas:active { cursor: grabbing; }
+  .canvas-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .ctrl-pane {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--surface-tint);
+    padding: 4px;
+    border-radius: 9px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    padding: 8px 6px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .seg button.active {
+    background: var(--surface);
+    color: var(--plum);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .spec-kv {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .kv {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .kv-k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .kv-v { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .slider-row label { display: flex; justify-content: space-between; }
+  input[type="range"] { width: 100%; accent-color: var(--plum); }
+
+  /* T16 Interactive Widget */
+  .t16-box {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 24px;
+  }
+  .t16-inputs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .t16-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .t16-cell {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 8px 6px;
+    text-align: center;
+    font-family: var(--mono);
+  }
+  .t16-cell.t1 {
+    background: var(--plum-soft);
+    border-color: var(--plum-border);
+  }
+  .t16-idx { font-size: 10.5px; color: var(--muted); }
+  .t16-val { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .t16-formula { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .t16-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .t16-summary strong { color: var(--ink); font-family: var(--mono); }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th {
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--surface-tint);
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule);
+    font-variant-numeric: tabular-nums;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr.hl td { background: var(--plum-soft); }
+  tr.hl td:first-child { font-weight: 700; color: var(--plum); }
+  .num { text-align: right; font-family: var(--mono); font-size: 13px; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--muted);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--plum);
+    border-color: var(--plum);
+    color: #fff;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Code / BibTeX */
+  pre {
+    background: #1b1e24;
+    color: #ece9e2;
+    border-radius: 10px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.8px;
+    line-height: 1.55;
+    margin: 0;
+  }
+  .code-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .copy-btn {
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .copy-btn:hover { border-color: var(--plum); color: var(--plum); }
+
+  footer {
+    padding: 36px 0 48px;
+    border-top: 1px solid var(--rule);
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* Speed Simulator ("Feel the Speed") */
+  .sim-card {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .sim-toolbar {
+    padding: 16px 20px;
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sim-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .sim-preset {
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 11px;
+    border-radius: 6px;
+    border: 1px solid var(--rule);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sim-preset:hover { border-color: var(--plum); color: var(--ink); }
+  .sim-preset.active {
+    background: var(--plum);
+    border-color: var(--plum);
+    color: #fff;
+  }
+  .sim-preset .sim-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(109, 43, 108, 0.10);
+    color: var(--plum);
+  }
+  .sim-preset.active .sim-chip {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+  }
+  .sim-controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .sim-ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .sim-mini-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    padding: 4px 9px;
+    border-radius: 5px;
+    border: 1px solid var(--rule);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .sim-mini-btn:hover { border-color: var(--plum); color: var(--ink); }
+  .sim-mini-btn.active {
+    background: var(--plum-wash);
+    border-color: var(--plum);
+    color: var(--plum);
+    font-weight: 600;
+  }
+  .sim-run-btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--plum);
+    background: var(--plum);
+    color: #fff;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  .sim-run-btn:hover { opacity: 0.9; }
+  .sim-lanes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  .sim-lane {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sim-lane:first-child { border-right: 1px solid var(--rule); }
+  .sim-lane-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sim-lane-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sim-lane.twindragon .sim-lane-title { color: var(--plum); }
+  .sim-lane.baseline .sim-lane-title { color: var(--steel); }
+  .sim-status-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--paper-2);
+    color: var(--muted);
+  }
+  .sim-status-pill.prefill { background: #fdf3dc; color: #8c5a08; }
+  .sim-status-pill.decode { background: var(--plum-wash); color: var(--plum); }
+  .sim-status-pill.done { background: #e6f4ea; color: #1b6b3a; }
+  .sim-status-pill.oom { background: #fce8e6; color: #a51d2d; }
+
+  .sim-meter-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sim-meter-lbl {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .sim-bar-track {
+    height: 7px;
+    background: var(--paper-2);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(0,0,0,0.05);
+  }
+  .sim-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: none;
+  }
+  .sim-lane.twindragon .sim-bar-fill.pf { background: var(--plum); }
+  .sim-lane.baseline .sim-bar-fill.pf { background: var(--steel); }
+  .sim-bar-fill.vram-ok { background: #2d7a4d; }
+  .sim-bar-fill.vram-warn { background: #b57310; }
+  .sim-bar-fill.vram-oom { background: #b82230; }
+
+  .sim-terminal {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    min-height: 158px;
+    max-height: 158px;
+    overflow-y: auto;
+    padding: 12px 14px;
+    border-radius: 7px;
+    background: #fbfaf7;
+    border: 1px solid var(--rule);
+    color: #20242a;
+    white-space: pre-wrap;
+  }
+  .sim-lane.twindragon .sim-terminal { border-color: rgba(109, 43, 108, 0.28); }
+  .sim-cursor {
+    display: inline-block;
+    width: 7px;
+    height: 13px;
+    vertical-align: -2px;
+    margin-left: 1px;
+    background: var(--plum);
+    animation: simBlink 0.7s steps(2, start) infinite;
+  }
+  .sim-lane.baseline .sim-cursor { background: var(--steel); }
+  @keyframes simBlink { to { visibility: hidden; } }
+  .sim-oom-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    height: 100%;
+    min-height: 132px;
+    color: #a51d2d;
+    gap: 6px;
+  }
+  .sim-oom-box strong { font-size: 13.5px; letter-spacing: 0.03em; }
+  .sim-oom-box span { font-size: 11.5px; color: #6e3b3f; max-width: 300px; }
+
+  .sim-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .sim-metric {
+    background: var(--paper-2);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-family: 'Inter', sans-serif;
+  }
+  .sim-metric .mk { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .sim-metric .mv { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+  .sim-footer {
+    padding: 12px 20px;
+    background: var(--plum-wash);
+    border-top: 1px solid rgba(109, 43, 108, 0.22);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .sim-footer strong { color: var(--plum); }
+
+  /* Interactive 2x4 Hero Pareto Figure */
+  .pareto-card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .pareto-bar {
+    padding: 14px 20px;
+    background: var(--surface-tint);
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .pareto-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .p-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    user-select: none;
+  }
+  .p-chip:hover { border-color: var(--plum); }
+  .p-chip.off { opacity: 0.38; text-decoration: line-through; }
+  .p-chip.static { cursor: default; border-color: var(--plum-border); background: var(--plum-soft); color: var(--plum); }
+  .pareto-views {
+    display: inline-flex;
+    gap: 4px;
+    background: rgba(26, 29, 33, 0.05);
+    padding: 3px;
+    border-radius: 8px;
+  }
+  .pareto-view-btn {
+    border: none;
+    background: transparent;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.13s ease;
+  }
+  .pareto-view-btn.active {
+    background: var(--surface);
+    color: var(--plum);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+  .pareto-body {
+    padding: 18px 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .pareto-row-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pareto-row-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pareto-row-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .pareto-row-sub {
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+  .pareto-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .pareto-panel {
+    background: #fdfcf9;
+    border: 1px solid var(--rule);
+    border-radius: 9px;
+    padding: 9px 9px 6px;
+    transition: border-color 0.14s ease;
+  }
+  .pareto-panel:hover { border-color: rgba(109, 43, 108, 0.35); }
+  .pareto-panel-title {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    padding-left: 2px;
+  }
+  .pareto-panel-title strong {
+    color: var(--ink);
+    font-size: 12.5px;
+  }
+  .pareto-panel svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .p-pt { cursor: pointer; transition: opacity 0.12s ease; }
+  .p-halo { pointer-events: none; }
+  .pareto-inspector {
+    padding: 12px 20px;
+    background: var(--plum-soft);
+    border-top: 1px solid rgba(109, 43, 108, 0.22);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    min-height: 48px;
+  }
+  .pi-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pi-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--plum);
+    color: #fff;
+  }
+  .pi-badge.comp { background: var(--slate); }
+  .pi-badge.unsloth { background: var(--teal); }
+  .pi-badge.mxfp4 { background: var(--amber); }
+  .pi-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-family: var(--mono);
+    font-size: 12.2px;
+    color: var(--ink);
+  }
+  .pi-stats span b { color: var(--plum); font-weight: 700; }
+  .pi-hint { color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 960px) {
+    .pareto-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 860px) {
+    .stats, .family-grid, .explorer, .t16-inputs, .sim-lanes { grid-template-columns: 1fr; }
+    .t16-grid { grid-template-columns: repeat(4, 1fr); }
+    .canvas-pane, .sim-lane:first-child { border-right: none; border-bottom: 1px solid var(--rule); }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 540px) {
+    .pareto-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <polygon points="12,1.5 22.5,12 12,22.5 1.5,12" fill="rgba(109,43,108,0.14)" stroke="#6d2b6c" stroke-width="1.6"/>
+        <rect x="6.2" y="6.2" width="11.6" height="11.6" fill="rgba(67,92,120,0.15)" stroke="#435c78" stroke-width="1.4"/>
+        <circle cx="12" cy="12" r="2.2" fill="#6d2b6c"/>
+      </svg>
+      Twindragon
+    </a>
+    <nav class="nav-links">
+      <a href="#family">4D Family</a>
+      <a href="#explorer">4D Explorer</a>
+      <a href="#t16">Select-Add T<sub>16</sub></a>
+      <a href="#speed-sim">Feel the Speed</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#spec">Spec &amp; Code</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="kicker">Open-Source 4D Quaternion Quantization · Apache-2.0</div>
+      <h1>Twindragon: 4D Quaternion Number Systems for Neural Networks</h1>
+      <div class="authors">David Cox<sup>1,2</sup> &nbsp;·&nbsp; Daniel Weidele<sup>1,2</sup></div>
+      <div class="affil"><sup>1</sup>IBM Research &nbsp;&nbsp; <sup>2</sup>MIT-IBM Computing Research Lab</div>
+      <p class="lead">
+        A unified family of 4D quaternion weight formats—spanning the <strong>24-cell</strong> (<code>1.25–1.50 bpw</code>),
+        the <strong>600-cell</strong> (<code>2.00 bpw</code>), and the <strong>Hurwitz D<sub>4</sub>* H-Twist</strong>
+        positional numeral system in prime radix <code>β = −(1 + i)</code> (<code>2.25–5.25 bpw</code>).
+        All tiers share Block-64 RHT incoherence, zero-repack quaternion conjugation, and a bit-exact
+        <code>int8×4 → int64</code> contract across AVX2, AVX-512, Arm NEON, CUDA, Metal, and select-add FPGAs.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="../SPEC.md">Read Formal Spec (v1.0)</a>
+        <a class="btn" href="#speed-sim">Feel the Speed</a>
+        <a class="btn" href="#explorer">Launch 4D Explorer</a>
+        <a class="btn" href="https://github.com/ibm-foundation/feldspar-multiplier-free">GitHub Repository</a>
+        <a class="btn" href="#cite">Cite BibTeX</a>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-val">0 ULP</div>
+          <div class="stat-lbl">Bit-identical <code>int64</code> matvec across scalar, AVX2, AVX-512, NEON, CUDA &amp; Metal</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">95.3 GiB</div>
+          <div class="stat-lbl">Qwen3-235B <code>Td-h3</code> (1×H200) beats 142 GB <code>Q4_K_M</code> (2×H200) on all 3 tasks &amp; matches BF16 MMLU-Pro</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">2.63k pp</div>
+          <div class="stat-lbl">H200 235B <code>Td-600</code> prefill (+56% vs <code>IQ2_XS</code>); <code>Td-24</code> hits 2.80× <code>IQ1_M</code></div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">0 DSPs</div>
+          <div class="stat-lbl">4-channel CXL 3.0 FPGA PoC at 2.04% LUTs/ch with 435× off-memory bus reduction</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- UNIFIED 4D FAMILY -->
+  <section id="family">
+    <div class="wrap">
+      <h2>The Unified Twindragon 4D Quaternion Family</h2>
+      <p class="sub">
+        Rather than forcing a single codebook outside its geometric sweet spot, Twindragon marches up the finite subgroups
+        of <code>SU(2) ≅ S³</code> into the Hurwitz lattice <code>D<sub>4</sub>*</code>, keeping identical 4-weight chunking,
+        RHT-64 incoherence, exact <code>int8</code> decoding, and zero-repack <code>4×4</code> isoclinic conjugation at every bit rate.
+      </p>
+
+      <div class="family-grid">
+        <div class="card featured">
+          <span class="badge norm">Normative v1.0 · Part 1</span>
+          <h3>Twindragon H-Twist</h3>
+          <div class="card-rate">2.25 – 5.25 base bpw · Td-h2 – Td-h5 (K ∈ {2..5})</div>
+          <p>
+            Positional numeral system <code>w = β<sup>t</sup> Σ 2<sup>k</sup> h<sub>k</sub></code> over <code>D<sub>4</sub>*</code>
+            with 16 half-integer nibble digits and 1 twist bit. Zero collisions, O(1) coordinate-rounding encoder,
+            and exact <code>[-62, +62] ⊂ int8</code> bounds up to 2.1M 4D vectors.
+          </p>
+          <div class="card-meta">
+            <div><strong>Gaussian SQNR:</strong> 10.79 / 16.19 / 21.67 dB (Td-h2/h3/h4)</div>
+            <div><strong>Select-add:</strong> Single T<sub>16</sub> (16 adds, 1 vpshufb)</div>
+            <div><strong>Closure:</strong> Exact conjugation + Q<sub>8</sub> (<code>HTWIST_CONJ_NIB</code>)</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="badge norm">Normative v1.0 · Part 2</span>
+          <h3>Twindragon-24 (Td-24)</h3>
+          <div class="card-rate">1.25 – 1.50 base bpw · 5–6 bits / 4w</div>
+          <p>
+            Uses the 24-cell (binary tetrahedral group <code>2T</code>) plus its β-dual (<code>2O</code>) and an inner half-octave shell
+            (<code>U<sub>24</sub> ∪ βU<sub>24</sub> ∪ ½βU<sub>half</sub></code>, 64 pts = 3 B/16w).
+            Beats <code>bartowski IQ1_M</code> on 235B (49.0 GiB, +17.1 pts HE, 2.80× pp512).
+          </p>
+          <div class="card-meta">
+            <div><strong>Gaussian SQNR:</strong> 5.89 dB (5b) / 7.16 dB (6b)</div>
+            <div><strong>Select-add:</strong> T<sub>24</sub> (0 extra adds, 1 RAM32X1D)</div>
+            <div><strong>Closure:</strong> Exact conjugation + Q<sub>8</sub></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="badge norm">Normative v1.0 · Part 2</span>
+          <h3>Twindragon-600 (Td-600)</h3>
+          <div class="card-rate">2.00 base bpw · 1 byte / 4w</div>
+          <p>
+            Two concentric shells of the 120-vertex 600-cell (binary icosahedral group <code>2I</code>) via integer
+            Fibonacci approximation <code>(8, 5, 3, 0)</code> + 16 inner vertices. Hits 62.3% MMLU-Pro on 235B
+            (matching BF16 62.7%) at 2,625 pp512 (+56% vs <code>IQ2_XS</code>).
+          </p>
+          <div class="card-meta">
+            <div><strong>Gaussian SQNR:</strong> 10.01 dB (+0.77 dB vs int2)</div>
+            <div><strong>Execution:</strong> 1 KB <code>int8×4</code> LUT → __dp4a / TC</div>
+            <div><strong>Closure:</strong> Exact conjugation + Q<sub>8</sub> (V<sub>4</sub> ⊂ A<sub>4</sub>)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Scheme (N = 10⁵ Isotropic Gaussian)</th>
+              <th class="num">bpw (idl / raw)</th>
+              <th class="num">Collisions</th>
+              <th class="num">SQNR</th>
+              <th class="num">dB / bpw</th>
+              <th>Select-Add Table &amp; Hardware Packing</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Binary {−1, +1}</td><td class="num">1.00 / 1.00</td><td class="num">0.0%</td><td class="num">4.39 dB</td><td class="num">4.39</td><td>4w / T<sub>8</sub>; power-of-2</td></tr>
+            <tr><td>E<sub>8</sub> minimal shell (240 + 0, 8D)</td><td class="num">0.99 / 1.00</td><td class="num">0.0%</td><td class="num">4.93 dB</td><td class="num">4.93</td><td>8w / T<sub>120</sub>; 1 B/8w (non-associative octonions)</td></tr>
+            <tr><td>Twindragon-24: 5-bit (U<sub>24</sub> ∪ ½Q<sub>8</sub>, 32 pts)</td><td class="num">1.25 / 1.25</td><td class="num">0.0%</td><td class="num">5.89 dB</td><td class="num">4.71</td><td>4w / T<sub>24</sub>; +0.32 dB over Td-h1</td></tr>
+            <tr class="hl"><td>Twindragon-24 (Td-24, Dual-24 ∪ ½βU<sub>half</sub>, 64 pts)</td><td class="num">1.50 / 1.50</td><td class="num">0.0%</td><td class="num">7.16 dB</td><td class="num">4.78</td><td>4w / T<sub>24</sub> + &gt;&gt;1; beats 64-pt D<sub>4</sub>* ball (7.07 dB)</td></tr>
+            <tr><td>Scalar ternary {−1, 0, +1} (BitNet / T-MAC)</td><td class="num">1.59 / 2.00</td><td class="num">0.0%</td><td class="num">7.20 dB</td><td class="num">4.54</td><td>3w / T<sub>16</sub>; requires base-3 unpack (5 trits/B)</td></tr>
+            <tr><td>2-bit odd-int2 {−3, −1, +1, +3}</td><td class="num">2.00 / 2.00</td><td class="num">0.0%</td><td class="num">9.24 dB</td><td class="num">4.62</td><td>4w / T<sub>16</sub>; scalar hypercube</td></tr>
+            <tr class="hl"><td>Twindragon-600 (Td-600, 2-shell 2I, 256 pts)</td><td class="num">2.00 / 2.00</td><td class="num">0.0%</td><td class="num">10.01 dB</td><td class="num">5.01</td><td>1 B / 4w; 1 KB <code>int8×4</code> LUT (beats 256-pt D<sub>4</sub>*)</td></tr>
+            <tr class="hl"><td>Twindragon-H-Twist-2 (Td-h2, K = 2, 512 pts)</td><td class="num">2.25 / 2.25</td><td class="num">0.0%</td><td class="num">10.79 dB</td><td class="num">4.79</td><td>4w / T<sub>16</sub>; zero-waste nibble planes</td></tr>
+            <tr><td>24-cell multi-digit K = 2 (u<sub>0</sub> + 2u<sub>1</sub>, t)</td><td class="num">2.54 / 2.75</td><td class="num">16.7%</td><td class="num">12.53 dB</td><td class="num">4.56</td><td>4w / T<sub>24</sub>; 25% bit waste/digit + collisions</td></tr>
+            <tr><td>2-trit balanced ternary {−4..+4}</td><td class="num">3.17 / 4.00</td><td class="num">0.0%</td><td class="num">15.12 dB</td><td class="num">4.77</td><td>Non-power-of-2; awkward base-3 unpack</td></tr>
+            <tr class="hl"><td>Twindragon-H-Twist-3 (Td-h3, K = 3, 8,192 pts)</td><td class="num">3.25 / 3.25</td><td class="num">0.0%</td><td class="num">16.19 dB</td><td class="num">4.98</td><td>4w / T<sub>16</sub>; zero-waste nibble planes</td></tr>
+            <tr class="hl"><td>Twindragon-H-Twist-4 (Td-h4, K = 4, 131,072 pts)</td><td class="num">4.25 / 4.25</td><td class="num">0.0%</td><td class="num">21.67 dB</td><td class="num">5.10</td><td>4w / T<sub>16</sub>; zero-waste nibble planes</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE 4D EXPLORER -->
+  <section id="explorer">
+    <div class="wrap">
+      <h2>Interactive 4D Polytope &amp; Coset Explorer</h2>
+      <p class="sub">
+        Drag the canvas or adjust the 4D rotation planes below to inspect the exact 4D geometry of each Twindragon tier
+        projected from <code>ℝ⁴ → ℝ²</code>.
+      </p>
+
+      <div class="explorer">
+        <div class="canvas-pane">
+          <canvas id="polyCanvas" width="440" height="400"></canvas>
+          <div class="canvas-hint">Drag to rotate in 4D (XW / YZ planes) · Plum = outer/twisted shell · Slate = base shell</div>
+        </div>
+        <div class="ctrl-pane">
+          <div class="seg" role="tablist">
+            <button class="active" data-mode="htwist">Td-h2 (H-Twist)</button>
+            <button data-mode="f24">Twindragon-24</button>
+            <button data-mode="f600">Twindragon-600</button>
+          </div>
+          <p id="modeDesc" style="margin:0;font-size:13.5px;color:#3a4048;"></p>
+          <div class="spec-kv" id="modeStats"></div>
+          <div class="slider-row">
+            <label><span>4D Plane Rotation (XW)</span><span id="lblXW">28°</span></label>
+            <input type="range" id="rotXW" min="0" max="360" value="28" />
+          </div>
+          <div class="slider-row">
+            <label><span>4D Plane Rotation (YZ)</span><span id="lblYZ">42°</span></label>
+            <input type="range" id="rotYZ" min="0" max="360" value="42" />
+          </div>
+          <div class="slider-row">
+            <label><span>Isoclinic Spin (XY + ZW)</span><span id="lblISO">15°</span></label>
+            <input type="range" id="rotISO" min="0" max="360" value="15" />
+          </div>
+          <label style="font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="autoSpin" checked style="accent-color:var(--plum);" />
+            Gentle 4D rotation
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE T16 CALCULATOR -->
+  <section id="t16">
+    <div class="wrap">
+      <h2>Live Multiplier-Free T<sub>16</sub> Select-Add Table</h2>
+      <p class="sub">
+        For any quantized 4-activation chunk <code>x = (a, b, c, d)</code>, both H-Twist cosets collapse into one
+        16-entry table built in <strong>16 additions, 8 shifts, and 0 multiplications</strong>. Notice exact coordinate
+        cancellation on all 8 twisted entries (<code>t = 1</code>, shaded plum), keeping every entry strictly inside
+        <code>|T<sub>16</sub>[i]| ≤ 4 max|x|</code>.
+      </p>
+
+      <div class="t16-box">
+        <div class="t16-inputs">
+          <div class="slider-row">
+            <label><span><strong>a</strong> (x<sub>0</sub>)</span><span id="va">21</span></label>
+            <input type="range" id="xa" min="-63" max="63" value="21" />
+          </div>
+          <div class="slider-row">
+            <label><span><strong>b</strong> (x<sub>1</sub>)</span><span id="vb">-14</span></label>
+            <input type="range" id="xb" min="-63" max="63" value="-14" />
+          </div>
+          <div class="slider-row">
+            <label><span><strong>c</strong> (x<sub>2</sub>)</span><span id="vc">35</span></label>
+            <input type="range" id="xc" min="-63" max="63" value="35" />
+          </div>
+          <div class="slider-row">
+            <label><span><strong>d</strong> (x<sub>3</sub>)</span><span id="vd">9</span></label>
+            <input type="range" id="xd" min="-63" max="63" value="9" />
+          </div>
+        </div>
+        <div class="t16-grid" id="t16Grid"></div>
+        <div class="t16-summary" id="t16Summary"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEEL THE SPEED SIMULATOR -->
+  <section id="speed-sim">
+    <div class="wrap">
+      <h2>Feel the Speed: Real-Time Hardware Prefill &amp; Decode Simulator</h2>
+      <p class="sub">
+        Driven by exact measured wall-clock throughput (<code>pp</code> prefill &amp; <code>tg</code> decode tok/s) from
+        the Twindragon native runtime and upstream <code>llama.cpp</code> across NVIDIA GPUs, AWS 96-vCPU servers, and Apple Silicon.
+        Pick a device and prompt length to watch the prefill TTFT bar and live token stream race in real time.
+      </p>
+
+      <div class="sim-card">
+        <div class="sim-toolbar">
+          <div class="sim-presets" id="simPresets"></div>
+          <div class="sim-controls-row">
+            <div class="sim-ctrl-group">
+              <span>Prompt length:</span>
+              <button class="sim-mini-btn" data-prompt="128">128 tok</button>
+              <button class="sim-mini-btn active" data-prompt="512">512 tok</button>
+              <button class="sim-mini-btn" data-prompt="2048">2,048 tok</button>
+              <button class="sim-mini-btn" data-prompt="4096">4,096 tok</button>
+            </div>
+            <div class="sim-ctrl-group">
+              <span>Playback:</span>
+              <button class="sim-mini-btn active" data-rate="1">1× Real-Time</button>
+              <button class="sim-mini-btn" data-rate="0.25">0.25× Slow-Mo</button>
+              <button class="sim-run-btn" id="simReplayBtn">↻ Replay Race</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-lanes">
+          <!-- Left: Twindragon -->
+          <div class="sim-lane twindragon">
+            <div class="sim-lane-head">
+              <div class="sim-lane-title" id="simLeftTitle">Twindragon</div>
+              <span class="sim-status-pill" id="simLeftStatus">READY</span>
+            </div>
+            <div class="sim-meter-row">
+              <div class="sim-meter-lbl"><span>Memory footprint</span><span id="simLeftVramLbl">—</span></div>
+              <div class="sim-bar-track"><div class="sim-bar-fill vram-ok" id="simLeftVramBar"></div></div>
+            </div>
+            <div class="sim-meter-row">
+              <div class="sim-meter-lbl"><span id="simLeftPfLbl">Prefill (TTFT)</span><span id="simLeftPfVal">0 ms</span></div>
+              <div class="sim-bar-track"><div class="sim-bar-fill pf" id="simLeftPfBar"></div></div>
+            </div>
+            <div class="sim-terminal" id="simLeftTerm"></div>
+            <div class="sim-metrics">
+              <div class="sim-metric"><div class="mk">Prefill</div><div class="mv" id="simLeftPP">—</div></div>
+              <div class="sim-metric"><div class="mk">Decode</div><div class="mv" id="simLeftTG">—</div></div>
+              <div class="sim-metric"><div class="mk">Elapsed</div><div class="mv" id="simLeftTime">0.00 s</div></div>
+            </div>
+          </div>
+
+          <!-- Right: Baseline -->
+          <div class="sim-lane baseline">
+            <div class="sim-lane-head">
+              <div class="sim-lane-title" id="simRightTitle">llama.cpp Q4_K_M</div>
+              <span class="sim-status-pill" id="simRightStatus">READY</span>
+            </div>
+            <div class="sim-meter-row">
+              <div class="sim-meter-lbl"><span>Memory footprint</span><span id="simRightVramLbl">—</span></div>
+              <div class="sim-bar-track"><div class="sim-bar-fill vram-ok" id="simRightVramBar"></div></div>
+            </div>
+            <div class="sim-meter-row">
+              <div class="sim-meter-lbl"><span id="simRightPfLbl">Prefill (TTFT)</span><span id="simRightPfVal">0 ms</span></div>
+              <div class="sim-bar-track"><div class="sim-bar-fill pf" id="simRightPfBar"></div></div>
+            </div>
+            <div class="sim-terminal" id="simRightTerm"></div>
+            <div class="sim-metrics">
+              <div class="sim-metric"><div class="mk">Prefill</div><div class="mv" id="simRightPP">—</div></div>
+              <div class="sim-metric"><div class="mk">Decode</div><div class="mv" id="simRightTG">—</div></div>
+              <div class="sim-metric"><div class="mk">Elapsed</div><div class="mv" id="simRightTime">0.00 s</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-footer" id="simFooter">
+          <span>Select any hardware preset above to feel real-time prefill &amp; decode timing.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENCHMARKS -->
+  <section id="benchmarks">
+    <div class="wrap">
+      <h2>Real-Engine Quality–Bitrate Frontier &amp; Hardware Benchmarks</h2>
+      <p class="sub">
+        Apples-to-apples real CUDA engine evaluation (<code>rt_v1</code>) comparing the unified Twindragon family
+        (<code>Td-24</code>, <code>Td-600</code>, <code>Td-h2</code>–<code>Td-h34</code>) against BF16, OCP MXFP4, upstream
+        <code>llama.cpp</code> / <code>bartowski</code>, and Unsloth Dynamic 2.0 across <strong>Qwen3-30B-A3B</strong> (H100) and
+        <strong>Qwen3-235B-A22B-Instruct-2507</strong> (H200). Hover or click any point to inspect across all four benchmarks.
+      </p>
+
+      <!-- Interactive 2x4 Hero Pareto Figure -->
+      <div class="pareto-card" id="paretoCard">
+        <div class="pareto-bar">
+          <div class="pareto-legend" id="paretoLegend">
+            <span class="p-chip static" title="Unified Twindragon 4D family (polytopes disconnected from H-Twist curve)">
+              <svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true">
+                <polygon points="4,2 8,6 4,10 0,6" fill="#6d2b6c"/>
+                <rect x="9.8" y="3.2" width="5.4" height="5.4" fill="#6d2b6c"/>
+                <line x1="17.5" y1="6" x2="25.5" y2="6" stroke="#6d2b6c" stroke-width="2.2"/>
+                <circle cx="21.5" cy="6" r="2.8" fill="#6d2b6c"/>
+              </svg>
+              Twindragon (Td-24 ◆ · Td-600 ■ · H-Twist ●)
+            </span>
+            <button class="p-chip" data-series="bf16" title="Toggle BF16 reference level">
+              <svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true">
+                <line x1="0" y1="5" x2="18" y2="5" stroke="#5a606a" stroke-width="1.6" stroke-dasharray="2.5 2.5"/>
+              </svg>
+              BF16 ref
+            </button>
+            <button class="p-chip" data-series="llamacpp" title="Toggle llama.cpp &amp; bartowski GGUFs">
+              <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">
+                <circle cx="5.5" cy="5.5" r="4" fill="#6e96bd" stroke="#1a1d21" stroke-width="1"/>
+              </svg>
+              llama.cpp
+            </button>
+            <button class="p-chip" data-series="unsloth" title="Toggle Unsloth Dynamic 2.0">
+              <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">
+                <polygon points="5.5,1.2 10,9.5 1,9.5" fill="#216e74" stroke="#1a1d21" stroke-width="1"/>
+              </svg>
+              Unsloth UD
+            </button>
+            <button class="p-chip" data-series="mxfp4" title="Toggle OCP MXFP4">
+              <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">
+                <rect x="1.5" y="1.5" width="8" height="8" fill="#d99026" stroke="#1a1d21" stroke-width="1"/>
+              </svg>
+              OCP MXFP4
+            </button>
+          </div>
+          <div class="pareto-views" role="tablist" aria-label="Model zoom">
+            <button class="pareto-view-btn active" data-view="both">Both (2×4)</button>
+            <button class="pareto-view-btn" data-view="0">30B Only</button>
+            <button class="pareto-view-btn" data-view="1">235B Only</button>
+          </div>
+        </div>
+
+        <div class="pareto-body" id="paretoBody"></div>
+
+        <div class="pareto-inspector" id="paretoInspector">
+          <span class="pi-hint">Hover or click any point on the 2×4 frontier to cross-highlight that profile across all 4 benchmarks.</span>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="rtv1">Real-Engine rt_v1 (30B &amp; 235B)</button>
+        <button class="tab-btn" data-tab="qual">30B Method Ablation</button>
+        <button class="tab-btn" data-tab="speed">Cross-Hardware Throughput</button>
+        <button class="tab-btn" data-tab="fpga">CXL 3.0 Near-Memory FPGA</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-rtv1">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Profile / Quant</th>
+                <th class="num">Size (GB)</th>
+                <th class="num">Total bpw</th>
+                <th class="num">4-Dom PPL ↓</th>
+                <th class="num">KL ↓</th>
+                <th class="num">HumanEval</th>
+                <th class="num">GSM8K</th>
+                <th class="num">MMLU-Pro</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Qwen3-30B</td><td>BF16 reference</td><td class="num">61.1</td><td class="num">16.00</td><td class="num">5.50</td><td class="num">0.000</td><td class="num">57.3%</td><td class="num">93.0%</td><td class="num">49.3%</td></tr>
+              <tr><td></td><td>llama.cpp Q4_K_M</td><td class="num">18.6</td><td class="num">4.86</td><td class="num">5.62</td><td class="num">0.025</td><td class="num">59.8%</td><td class="num">91.4%</td><td class="num">45.0%</td></tr>
+              <tr><td></td><td>OCP MXFP4 (MoE)</td><td class="num">17.1</td><td class="num">4.48</td><td class="num">5.72</td><td class="num">0.040</td><td class="num">53.1%</td><td class="num">95.3%</td><td class="num">47.0%</td></tr>
+              <tr class="hl"><td></td><td>Td-h34 (H-Twist v1)</td><td class="num">14.9</td><td class="num">3.91</td><td class="num">5.64</td><td class="num">0.037</td><td class="num">61.6%</td><td class="num">93.0%</td><td class="num">48.0%</td></tr>
+              <tr><td></td><td>llama.cpp Q3_K_M</td><td class="num">14.7</td><td class="num">3.85</td><td class="num">5.63</td><td class="num">0.053</td><td class="num">54.9%</td><td class="num">91.4%</td><td class="num">48.0%</td></tr>
+              <tr class="hl"><td></td><td>Td-h3 (v2 sat.)</td><td class="num">13.7</td><td class="num">3.60</td><td class="num">5.63</td><td class="num">0.043</td><td class="num">53.1%</td><td class="num">93.8%</td><td class="num">47.7%</td></tr>
+              <tr><td></td><td>Unsloth UD-Q2_K_XL</td><td class="num">11.8</td><td class="num">3.10</td><td class="num">6.11</td><td class="num">0.110</td><td class="num">53.7%</td><td class="num">90.6%</td><td class="num">48.0%</td></tr>
+              <tr class="hl"><td></td><td>Td-h23 (v2 sat.)</td><td class="num">11.4</td><td class="num">2.98</td><td class="num">5.63</td><td class="num">0.085</td><td class="num">60.4%</td><td class="num">92.2%</td><td class="num">45.3%</td></tr>
+              <tr><td></td><td>llama.cpp Q2_K</td><td class="num">11.3</td><td class="num">2.95</td><td class="num">6.11</td><td class="num">0.157</td><td class="num">52.4%</td><td class="num">87.5%</td><td class="num">44.3%</td></tr>
+              <tr class="hl"><td></td><td>Td-h2 (v2 sat.)</td><td class="num">10.1</td><td class="num">2.65</td><td class="num">5.75</td><td class="num">0.116</td><td class="num">51.8%</td><td class="num">90.6%</td><td class="num">42.3%</td></tr>
+              <tr class="hl"><td></td><td>Td-600 (v2 sat.)</td><td class="num">9.2</td><td class="num">2.42</td><td class="num">6.04</td><td class="num">0.147</td><td class="num">59.2%</td><td class="num">92.2%</td><td class="num">43.7%</td></tr>
+              <tr><td></td><td>Unsloth UD-IQ1_S</td><td class="num">9.0</td><td class="num">2.37</td><td class="num">6.48</td><td class="num">0.239</td><td class="num">43.3%</td><td class="num">89.1%</td><td class="num">35.3%</td></tr>
+              <tr><td></td><td>bartowski IQ2_XXS</td><td class="num">8.2</td><td class="num">2.14</td><td class="num">6.56</td><td class="num">0.265</td><td class="num">53.7%</td><td class="num">81.3%</td><td class="num">25.7%</td></tr>
+              <tr class="hl"><td></td><td>Td-24 (v2 sat.)</td><td class="num">7.4</td><td class="num">1.94</td><td class="num">6.82</td><td class="num">0.297</td><td class="num">54.9%</td><td class="num">80.5%</td><td class="num">35.7%</td></tr>
+              <tr style="border-top:2px solid var(--rule);"><td>Qwen3-235B</td><td>BF16 reference (4×H200)</td><td class="num">470.2</td><td class="num">16.00</td><td class="num">3.00</td><td class="num">0.000</td><td class="num">62.8%</td><td class="num">84.4%</td><td class="num">62.7%</td></tr>
+              <tr><td></td><td>llama.cpp Q4_K_M (2×H200)</td><td class="num">142.2</td><td class="num">4.84</td><td class="num">3.04</td><td class="num">0.033</td><td class="num">62.8%</td><td class="num">83.6%</td><td class="num">60.7%</td></tr>
+              <tr><td></td><td>llama.cpp Q3_K_M</td><td class="num">112.5</td><td class="num">3.83</td><td class="num">3.13</td><td class="num">0.081</td><td class="num">57.9%</td><td class="num">85.2%</td><td class="num">60.3%</td></tr>
+              <tr><td></td><td>Unsloth UD-Q3_K_XL</td><td class="num">104.2</td><td class="num">3.54</td><td class="num">3.14</td><td class="num">0.091</td><td class="num">55.5%</td><td class="num">85.9%</td><td class="num">61.3%</td></tr>
+              <tr class="hl"><td></td><td>Td-h3 (1×H200)</td><td class="num">95.3</td><td class="num">3.48</td><td class="num">3.11</td><td class="num">0.080</td><td class="num">64.6%</td><td class="num">85.9%</td><td class="num">62.7%</td></tr>
+              <tr><td></td><td>Unsloth UD-Q2_K_XL</td><td class="num">88.8</td><td class="num">3.02</td><td class="num">3.28</td><td class="num">0.162</td><td class="num">56.7%</td><td class="num">87.5%</td><td class="num">61.3%</td></tr>
+              <tr><td></td><td>llama.cpp Q2_K</td><td class="num">85.7</td><td class="num">2.92</td><td class="num">3.39</td><td class="num">0.209</td><td class="num">54.9%</td><td class="num">86.7%</td><td class="num">61.0%</td></tr>
+              <tr class="hl"><td></td><td>Td-h23 (v2 sat., 1×H100)</td><td class="num">77.6</td><td class="num">2.84</td><td class="num">3.25</td><td class="num">0.173</td><td class="num">56.7%</td><td class="num">87.5%</td><td class="num">61.7%</td></tr>
+              <tr><td></td><td>bartowski IQ2_M</td><td class="num">78.6</td><td class="num">2.67</td><td class="num">3.40</td><td class="num">0.200</td><td class="num">60.4%</td><td class="num">85.9%</td><td class="num">60.0%</td></tr>
+              <tr class="hl"><td></td><td>Td-h2 (v2 sat., 1×H100)</td><td class="num">68.8</td><td class="num">2.52</td><td class="num">3.43</td><td class="num">0.227</td><td class="num">50.0%</td><td class="num">86.7%</td><td class="num">61.0%</td></tr>
+              <tr class="hl"><td></td><td>Td-600 (v2 sat.)</td><td class="num">62.2</td><td class="num">2.27</td><td class="num">3.57</td><td class="num">0.275</td><td class="num">38.4%*</td><td class="num">85.2%</td><td class="num">62.3%</td></tr>
+              <tr><td></td><td>bartowski IQ2_XS</td><td class="num">61.1</td><td class="num">2.23</td><td class="num">3.80</td><td class="num">0.312</td><td class="num">64.0%</td><td class="num">89.8%</td><td class="num">59.3%</td></tr>
+              <tr><td></td><td>bartowski IQ1_M</td><td class="num">49.6</td><td class="num">1.81</td><td class="num">4.46</td><td class="num">0.512</td><td class="num">39.0%</td><td class="num">87.5%</td><td class="num">55.3%</td></tr>
+              <tr class="hl"><td></td><td>Td-24 (v2 sat., 64G Mac)</td><td class="num">49.0</td><td class="num">1.79</td><td class="num">4.25</td><td class="num">0.475</td><td class="num">56.1%</td><td class="num">79.7%</td><td class="num">58.0%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-qual">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Qwen3-30B-A3B Profile</th>
+                <th class="num">bpw</th>
+                <th class="num">WT2 PPL</th>
+                <th class="num">ARC-C</th>
+                <th class="num">HellaSwag</th>
+                <th class="num">PIQA</th>
+                <th class="num">WinoGrande</th>
+                <th class="num">4-Task Avg</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>BF16 Reference</td><td class="num">16.00</td><td class="num">7.649</td><td class="num">52.7</td><td class="num">66.0</td><td class="num">82.3</td><td class="num">71.7</td><td class="num">68.2%</td></tr>
+              <tr><td>OCP MXFP4 (baseline)</td><td class="num">4.25</td><td class="num">8.058</td><td class="num">52.0</td><td class="num">62.7</td><td class="num">80.7</td><td class="num">70.0</td><td class="num">66.3%</td></tr>
+              <tr class="hl"><td>Twindragon Td-h34 (zero-calib)</td><td class="num">3.76</td><td class="num">7.831</td><td class="num">51.7</td><td class="num">65.3</td><td class="num">81.0</td><td class="num">69.7</td><td class="num">66.9%</td></tr>
+              <tr class="hl"><td>Twindragon Td-h34 (gauge-ldlq)</td><td class="num">3.76</td><td class="num">7.798</td><td class="num">51.3</td><td class="num">65.3</td><td class="num">81.0</td><td class="num">71.3</td><td class="num">67.3%</td></tr>
+              <tr class="hl"><td>Twindragon Td-h3 (imatrix-ldlq, O(d))</td><td class="num">3.44</td><td class="num">7.923</td><td class="num">51.7</td><td class="num">64.0</td><td class="num">82.0</td><td class="num">73.3</td><td class="num">67.8%</td></tr>
+              <tr class="hl"><td>Twindragon Td-h23 (gauge-ldlq)</td><td class="num">2.79</td><td class="num">8.308</td><td class="num">55.7</td><td class="num">64.0</td><td class="num">82.3</td><td class="num">71.3</td><td class="num">68.3%</td></tr>
+              <tr class="hl"><td>Twindragon Td-h2 (gauge-ldlq)</td><td class="num">2.47</td><td class="num">8.650</td><td class="num">50.7</td><td class="num">63.7</td><td class="num">83.0</td><td class="num">68.0</td><td class="num">66.3%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-speed">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hardware</th>
+                <th>Model</th>
+                <th class="num">llama.cpp Q4_K_M (pp | tg)</th>
+                <th class="num">Twindragon Td-h34/h4 (pp | tg)</th>
+                <th class="num">Twindragon Td-h23/h3 (pp | tg)</th>
+                <th>Highlight</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="hl"><td>NVIDIA H200-141GB</td><td>Qwen3-235B-A22B</td><td class="num">1,660 | 103.5 (Q3)</td><td class="num">2,266 | 82.7 (Td-h3)</td><td class="num">2,625 | 93.2 (Td-600)</td><td>+56% pp512 vs IQ2_XS; 2.80× Td-24 vs IQ1_M</td></tr>
+              <tr class="hl"><td>NVIDIA A100-80GB</td><td>OLMoE-1B-7B</td><td class="num">6,213 | 541.4</td><td class="num">12,168 | 567.6</td><td class="num">12,392 | 573.8</td><td>2.0× INT8 TC prefill</td></tr>
+              <tr class="hl"><td>NVIDIA A100-80GB</td><td>Qwen3-30B-A3B</td><td class="num">2,459 | 201.1</td><td class="num">2,784 | 219.6</td><td class="num">2,866 | 219.2</td><td>+17% pp, +9% tg</td></tr>
+              <tr class="hl"><td>NVIDIA L40S (48G)</td><td>Qwen3-30B-A3B</td><td class="num">4,197 | 237.9</td><td class="num">3,424 | 251.4</td><td class="num">4,204 | 271.4</td><td>Beats Q4/Q3 pp &amp; tg</td></tr>
+              <tr class="hl"><td>NVIDIA L4 (24G)</td><td>Qwen3-30B-A3B</td><td class="num">1,413 | 103.5</td><td class="num">1,262 | 108.5</td><td class="num">1,503 | 119.3</td><td>−6.7 GiB VRAM</td></tr>
+              <tr><td>NVIDIA H100-80GB</td><td>OLMoE-1B-7B</td><td class="num">12,598 | 870.6</td><td class="num">19,622 | 826.0</td><td class="num">19,523 | 827.5</td><td>1.56× pp; 95% tg</td></tr>
+              <tr class="hl"><td>AWS r8a.24xl (96T Zen 5)</td><td>Qwen3-30B-A3B</td><td class="num">631 | 78.7</td><td class="num">478 | 155.7</td><td class="num">491 | 159.9 (Td-h3)</td><td>2.03× decode vs Q4_K_M</td></tr>
+              <tr class="hl"><td>AWS r8a.24xl (96T Zen 5)</td><td>Qwen3-235B-A22B</td><td class="num">125 | 21.0</td><td class="num">81 | 29.2</td><td class="num">81 | 30.4 (Td-h3)</td><td>+45% decode vs Q4_K_M (768G CPU)</td></tr>
+              <tr class="hl"><td>AWS c8i.4xl (16T AMX)</td><td>Qwen3-30B-A3B</td><td class="num">137 | 32.7</td><td class="num">314 | 38.0</td><td class="num">315 | 38.6</td><td>2.30× pp, +18% tg (pure-Rust AMX)</td></tr>
+              <tr class="hl"><td>AWS r8g.4xl (16T Grav4)</td><td>Qwen3-235B-A22B</td><td class="num">6.8 | 7.4 (Q3)</td><td class="num">31.9 | 9.0</td><td class="num">32.2 | 8.8</td><td>4.74× pp, +22% tg (128G CPU, Q4 OOM)</td></tr>
+              <tr class="hl"><td>Apple M3 Max Metal</td><td>Qwen3-30B-A3B</td><td class="num">—</td><td class="num">420 | 88.6</td><td class="num">— | 94.0</td><td>100.6 GPU tok/s (36 GiB)</td></tr>
+              <tr class="hl"><td>Apple M3 Max CPU</td><td>Qwen3-0.6B</td><td class="num">605 | 200.5</td><td class="num">943 | 209.2</td><td class="num">—</td><td>1.56× AMX prefill</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-fpga">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Synthesizable CXL 3.0 Type-3 PoC (Yosys 0.72 · Xilinx UltraScale+ XCVU47P)</th>
+                <th class="num">Measured Value</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="hl"><td>DSP48 Blocks Inferred</td><td class="num">0</td><td>Strictly multiplier-free T<sub>16</sub> select-add + RHT-64</td></tr>
+              <tr><td>LUTs per Channel (32 PEs, ACT_W = 8)</td><td class="num">26,562 (2.04%)</td><td>~8.2% of VU47P for 4 channels / 128 PEs</td></tr>
+              <tr><td>Verilator 5.054 + Rust Co-Sim Bit Errors</td><td class="num">0 / all lanes</td><td>Bit-identical <code>int64</code> across H2/H3/H4 + RHT</td></tr>
+              <tr class="hl"><td>Sustained Throughput @ 250 MHz</td><td class="num">37.82 GW/s</td><td>36.13 GW/s with online RHT-64 (+4.7% overhead)</td></tr>
+              <tr class="hl"><td>Off-Memory Link Traffic Reduction</td><td class="num">28× – 435×</td><td>512×512 (28×) scaling to 4096×4096 H4 (435×)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPEC & QUICK START -->
+  <section id="spec">
+    <div class="wrap">
+      <h2>Specification, Quick Start &amp; Citation</h2>
+      <p class="sub">
+        Zero-dependency Rust workspace with native CUDA, Metal, AVX-512/AMX, Arm NEON, and Python PTQ tooling
+        emitting native <code>.tdgn</code> checkpoints (backward-compatible with legacy <code>.fspr</code> v1–v4 files).
+      </p>
+
+      <div style="display:grid;gap:22px;">
+        <div>
+          <div class="code-head">
+            <strong style="font-size:13.5px;">Build &amp; Run Native Inference</strong>
+            <button class="copy-btn" data-copy="cmdCode">Copy</button>
+          </div>
+          <pre id="cmdCode"># Build the zero-dependency Rust runtime (auto-enables Metal on macOS / CUDA on Linux)
+cargo build --release -p twindragon-runtime
+
+# Stream-quantize any HuggingFace safetensors model directly to native .tdgn (TDGN0001 / legacy .fspr)
+./target/release/twindragon-runtime quantize \
+  --model /path/to/Qwen3-30B-A3B --out qwen30b_td_h3.tdgn --profile moe-h3
+
+# Run interactive GPU decode or bit-exact verification tests
+./target/release/twindragon-runtime generate --fspr qwen30b_td_h3.tdgn --gpu --prompt "Explain D4* lattices:"
+cargo test --release --workspace</pre>
+        </div>
+
+        <div id="cite">
+          <div class="code-head">
+            <strong style="font-size:13.5px;">BibTeX Citation</strong>
+            <button class="copy-btn" data-copy="bibCode">Copy</button>
+          </div>
+          <pre id="bibCode">@misc{cox2026twindragon,
+  title        = {Twindragon: A radix $-(1+i)$ Hurwitz number system for LLMs},
+  author       = {Cox, David and Weidele, Daniel},
+  year         = {2026},
+  howpublished = {Preprint, IBM Research / MIT-IBM Computing Research Lab},
+  url          = {https://github.com/ibm-foundation/feldspar-multiplier-free}
+}</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="wrap">
+  <footer>
+    <div><strong>Twindragon</strong> · 4D Quaternion Number Systems for Neural Networks · Apache-2.0</div>
+    <div><a href="../SPEC.md">SPEC.md</a> &nbsp;·&nbsp; <a href="https://github.com/ibm-foundation/feldspar-multiplier-free">GitHub</a></div>
+  </footer>
+</div>
+
+<script>
+// =========================================================================
+// 1. Interactive 4D Polytope & Coset Explorer
+// =========================================================================
+(function() {
+  const canvas = document.getElementById('polyCanvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = 440 * dpr;
+  canvas.height = 400 * dpr;
+  ctx.scale(dpr, dpr);
+
+  function mulBeta(v) {
+    return [-v[0] + v[1], -v[0] - v[1], -v[2] + v[3], -v[2] - v[3]];
+  }
+
+  // Generate 24-cell + Dual-24 + 0.5*BU16 (64 pts)
+  function buildF24() {
+    const u16 = [], q8 = [];
+    for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) for (const d of [-1, 1]) u16.push([a,b,c,d]);
+    for (let i = 0; i < 4; i++) for (const s of [-2, 2]) { const v = [0,0,0,0]; v[i] = s; q8.push(v); }
+    const u24 = [...u16, ...q8];
+    const pts = [];
+    u24.forEach(v => pts.push({ p: v.map(x => x * 0.5), grp: 0 })); // r=1
+    u24.forEach(v => pts.push({ p: mulBeta(v).map(x => x * 0.5), grp: 1 })); // r=sqrt(2)
+    u16.forEach(v => pts.push({ p: mulBeta(v).map(x => x * 0.25), grp: 2 })); // r=0.707
+    // Build edges within each 24-cell shell (dist^2 == 1.0 on r=1 shell, 2.0 on r=sqrt(2) shell)
+    const edges = [];
+    for (let i = 0; i < 24; i++) {
+      for (let j = i + 1; j < 24; j++) {
+        let d2 = 0;
+        for (let k = 0; k < 4; k++) d2 += (pts[i].p[k] - pts[j].p[k]) ** 2;
+        if (Math.abs(d2 - 1.0) < 1e-3) edges.push([i, j, 0]);
+        if (Math.abs(d2 - 1.0) < 1e-3) edges.push([i + 24, j + 24, 1]);
+      }
+    }
+    return { pts, edges, scale: 115 };
+  }
+
+  // Generate 600-cell (120 vertices, Fibonacci integer (8,5,3,0) normalized)
+  function buildF600() {
+    const pts = [];
+    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const v = [0,0,0,0]; v[i] = s; pts.push({ p: v, grp: 0 }); }
+    for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) for (const c of [-0.5, 0.5]) for (const d of [-0.5, 0.5]) pts.push({ p: [a,b,c,d], grp: 0 });
+    const evenIdx = [
+      [0,1,2,3],[0,2,3,1],[0,3,1,2],
+      [1,0,3,2],[1,2,0,3],[1,3,2,0],
+      [2,0,1,3],[2,1,3,0],[2,3,0,1],
+      [3,0,2,1],[3,1,0,2],[3,2,1,0]
+    ];
+    const nrm = Math.sqrt(64 + 25 + 9);
+    const base = [8/nrm, 5/nrm, 3/nrm, 0];
+    for (const idx of evenIdx) {
+      const p = idx.map(k => base[k]);
+      const nz = [];
+      for (let k = 0; k < 4; k++) if (p[k] !== 0) nz.push(k);
+      for (const s0 of [-1,1]) for (const s1 of [-1,1]) for (const s2 of [-1,1]) {
+        const v = [0,0,0,0];
+        v[nz[0]] = s0 * p[nz[0]]; v[nz[1]] = s1 * p[nz[1]]; v[nz[2]] = s2 * p[nz[2]];
+        pts.push({ p: v, grp: 1 });
+      }
+    }
+    // Nearest-neighbor edges of 600-cell (edge length = 1/phi ~ 0.618, d^2 ~ 0.382)
+    const edges = [];
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        let d2 = 0;
+        for (let k = 0; k < 4; k++) d2 += (pts[i].p[k] - pts[j].p[k]) ** 2;
+        if (d2 < 0.44) edges.push([i, j, pts[i].grp === 0 && pts[j].grp === 0 ? 0 : 1]);
+      }
+    }
+    return { pts, edges, scale: 155 };
+  }
+
+  // Generate H2-Twist (512 pts: Q2 odd box + beta*Q2 twisted even coset)
+  function buildHTwist() {
+    const pts = [];
+    const vals = [-3, -1, 1, 3];
+    for (const a of vals) for (const b of vals) for (const c of vals) for (const d of vals) {
+      pts.push({ p: [a/4.5, b/4.5, c/4.5, d/4.5], grp: 0 });
+      const bw = mulBeta([a, b, c, d]);
+      pts.push({ p: [bw[0]/4.5, bw[1]/4.5, bw[2]/4.5, bw[3]/4.5], grp: 1 });
+    }
+    return { pts, edges: [], scale: 112 };
+  }
+
+  const GEOMS = { f24: buildF24(), f600: buildF600(), htwist: buildHTwist() };
+  const META = {
+    f24: {
+      desc: 'Three consecutive √2 half-octave shells in [-2, +2]⁴: 24-cell (slate), β-twisted 24-cell (plum), and 16 inner half-twisted points (gold). Fits T24 with 0 extra adders.',
+      stats: [['Base Rate', '1.50 bpw (6b/4w)'], ['Unique 4D', '64 (0% coll.)'], ['Gauss SQNR', '7.16 dB (4.78/bpw)'], ['Select-Add', 'T24 + >>1']]
+    },
+    f600: {
+      desc: '120-vertex 600-cell (binary icosahedral group 2I) using exact integer Fibonacci (8,5,3,0) coordinates: 24-cell core (slate) + 96 golden vertices (plum). 2 shells + 16 inner = 1 byte / 4w.',
+      stats: [['Base Rate', '2.00 bpw (1B/4w)'], ['Unique 4D', '256 (0% coll.)'], ['Gauss SQNR', '10.01 dB (5.01/bpw)'], ['Hardware', '1 KB int8×4 LUT']]
+    },
+    htwist: {
+      desc: 'Zero-collision D4* coset union Q2 (256 odd points, slate) ∪ βQ2 (256 45°-rotated √2-scaled even points, plum). Scales seamlessly from H2 (512 pts) to H5 (2.1M pts) on one T16 table.',
+      stats: [['Base Rate', '2.25 bpw (9b/4w)'], ['Unique 4D', '512 (0% coll.)'], ['Gauss SQNR', '10.79 dB (4.79/bpw)'], ['Select-Add', 'Single T16 (16 adds)']]
+    }
+  };
+
+  let mode = 'htwist';
+  const slXW = document.getElementById('rotXW');
+  const slYZ = document.getElementById('rotYZ');
+  const slISO = document.getElementById('rotISO');
+  const chkSpin = document.getElementById('autoSpin');
+
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+    document.getElementById('modeDesc').textContent = META[m].desc;
+    document.getElementById('modeStats').innerHTML = META[m].stats
+      .map(([k,v]) => `<div class="kv"><div class="kv-k">${k}</div><div class="kv-v">${v}</div></div>`).join('');
+  }
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  setMode('htwist');
+
+  function rot4(p, aXW, aYZ, aISO) {
+    let [x, y, z, w] = p;
+    const c1 = Math.cos(aISO), s1 = Math.sin(aISO);
+    [x, y] = [x*c1 - y*s1, x*s1 + y*c1];
+    [z, w] = [z*c1 - w*s1, z*s1 + w*c1];
+    const c2 = Math.cos(aXW), s2 = Math.sin(aXW);
+    [x, w] = [x*c2 - w*s2, x*s2 + w*c2];
+    const c3 = Math.cos(aYZ), s3 = Math.sin(aYZ);
+    [y, z] = [y*c3 - z*s3, y*s3 + z*c3];
+    return [x, y, z, w];
+  }
+
+  function draw() {
+    const g = GEOMS[mode];
+    const aXW = parseFloat(slXW.value) * Math.PI / 180;
+    const aYZ = parseFloat(slYZ.value) * Math.PI / 180;
+    const aISO = parseFloat(slISO.value) * Math.PI / 180;
+    document.getElementById('lblXW').textContent = Math.round(slXW.value) + '°';
+    document.getElementById('lblYZ').textContent = Math.round(slYZ.value) + '°';
+    document.getElementById('lblISO').textContent = Math.round(slISO.value) + '°';
+
+    ctx.clearRect(0, 0, 440, 400);
+    const cx = 220, cy = 200;
+
+    // Subtle reference circles
+    ctx.strokeStyle = 'rgba(26,29,33,0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, g.scale, 0, Math.PI * 2); ctx.stroke();
+    if (mode === 'f24') {
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(cx, cy, g.scale * Math.SQRT2, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    const proj = g.pts.map(pt => {
+      const r = rot4(pt.p, aXW, aYZ, aISO);
+      const persp = 3.2 / (3.2 - r[3] * 0.35);
+      return { sx: cx + r[0] * g.scale * persp, sy: cy - r[1] * g.scale * persp, depth: r[2] + r[3], grp: pt.grp };
+    });
+
+    // Draw edges
+    for (const [i, j, grp] of g.edges) {
+      ctx.strokeStyle = grp === 0 ? 'rgba(67,92,120,0.22)' : 'rgba(109,43,108,0.16)';
+      ctx.lineWidth = mode === 'f600' ? 0.55 : 0.85;
+      ctx.beginPath();
+      ctx.moveTo(proj[i].sx, proj[i].sy);
+      ctx.lineTo(proj[j].sx, proj[j].sy);
+      ctx.stroke();
+    }
+
+    // Painter's sort vertices
+    const order = proj.map((p, idx) => ({ ...p, idx })).sort((a, b) => a.depth - b.depth);
+    for (const p of order) {
+      const alpha = Math.max(0.28, Math.min(1, 0.65 + p.depth * 0.2));
+      const rad = mode === 'htwist' ? 2.1 : (p.grp === 2 ? 3.2 : 3.4);
+      ctx.fillStyle = p.grp === 0
+        ? `rgba(67,92,120,${alpha})`
+        : p.grp === 1
+          ? `rgba(109,43,108,${alpha})`
+          : `rgba(196,130,40,${alpha})`;
+      ctx.beginPath();
+      if (p.grp === 0) {
+        ctx.fillRect(p.sx - rad, p.sy - rad, rad * 2, rad * 2);
+      } else {
+        ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; chkSpin.checked = false; });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    slXW.value = (parseFloat(slXW.value) + (e.clientX - lastX) * 0.6 + 360) % 360;
+    slYZ.value = (parseFloat(slYZ.value) + (e.clientY - lastY) * 0.6 + 360) % 360;
+    lastX = e.clientX; lastY = e.clientY;
+    draw();
+  });
+  [slXW, slYZ, slISO].forEach(el => el.addEventListener('input', () => { chkSpin.checked = false; draw(); }));
+
+  function tick() {
+    if (chkSpin.checked) {
+      slISO.value = (parseFloat(slISO.value) + 0.25) % 360;
+      slXW.value = (parseFloat(slXW.value) + 0.14) % 360;
+      draw();
+    }
+    requestAnimationFrame(tick);
+  }
+  draw();
+  tick();
+})();
+
+// =========================================================================
+// 2. Live T16 Select-Add Calculator
+// =========================================================================
+(function() {
+  const inputs = ['xa','xb','xc','xd'].map(id => document.getElementById(id));
+  const labels = ['va','vb','vc','vd'].map(id => document.getElementById(id));
+  const grid = document.getElementById('t16Grid');
+  const summary = document.getElementById('t16Summary');
+  const f0 = ['a+b+c+d','a+b+c−d','a+b−c+d','a+b−c−d','a−b+c+d','a−b+c−d','a−b−c+d','a−b−c−d'];
+  const f1 = ['−2(b+d)','−2(b+c)','2(c−b)','2(d−b)','−2(a+d)','−2(a+c)','2(c−a)','2(d−a)'];
+
+  function updateT16() {
+    const [a, b, c, d] = inputs.map((el, i) => {
+      const v = parseInt(el.value, 10);
+      labels[i].textContent = v;
+      return v;
+    });
+    const abp = a + b, abm = a - b, cdp = c + d, cdm = c - d;
+    const t = [
+      abp + cdp, abp + cdm, abp - cdm, abp - cdp,
+      abm + cdp, abm + cdm, abm - cdm, abm - cdp,
+      -((b + d) << 1), -((b + c) << 1), (c - b) << 1, (d - b) << 1,
+      -((a + d) << 1), -((a + c) << 1), (c - a) << 1, (d - a) << 1
+    ];
+    grid.innerHTML = t.map((val, i) => `
+      <div class="t16-cell ${i >= 8 ? 't1' : ''}">
+        <div class="t16-idx">T<sub>16</sub>[${i}] · t=${i >= 8 ? 1 : 0}</div>
+        <div class="t16-val">${val}</div>
+        <div class="t16-formula">${i < 8 ? f0[i] : f1[i - 8]}</div>
+      </div>`).join('');
+    const maxX = Math.max(Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d));
+    const maxT = Math.max(...t.map(Math.abs));
+    summary.innerHTML = `
+      <span>max|x| = <strong>${maxX}</strong></span>
+      <span>max|T<sub>16</sub>| = <strong>${maxT}</strong> ≤ 4·max|x| (<strong>${4 * maxX}</strong>)</span>
+      <span>Table cost: <strong>16 adds · 8 shifts · 0 muls</strong></span>
+      <span>Fits: <strong>${maxT <= 127 ? 'int8 (1 shuffle)' : 'int16 (overflow-free)'}</strong></span>`;
+  }
+  inputs.forEach(el => el.addEventListener('input', updateT16));
+  updateT16();
+})();
+
+// =========================================================================
+// 2b. "Feel the Speed" Real-Time Hardware Prefill & Decode Simulator
+// =========================================================================
+(function() {
+  const SAMPLE_TOKENS = (
+    "In four dimensions, the Hurwitz integers form the densest sphere packing lattice D4*. " +
+    "Because the prime radix beta = -(1 + i) has norm 2, each nibble digit cleanly splits every " +
+    "weight quaternion into two interleaved cosets with zero codeword collisions. " +
+    "During matrix multiplication, beta-adjoint duality collapses any 4-weight inner product into " +
+    "a single 16-entry add/shift table T16—requiring zero hardware multipliers on custom silicon " +
+    "and unpacking straight into INT8 Tensor Cores, CUDA __dp4a, NEON sdot, or Metal short4 " +
+    "on commodity GPUs and laptops. On sparse MoE models, protecting attention while packing " +
+    "routed experts into Twindragon-24, Twindragon-600, or Twindragon H-Twist shrinks a 235B parameter model " +
+    "from 470 GB down to 68.8–95.9 GB while keeping near-BF16 fidelity."
+  ).split(/(\s+)/).filter(s => s.length > 0);
+  // Group whitespace with preceding word so each entry ≈ 1.15 BPE tokens
+  const TOKENS = [];
+  for (let i = 0; i < SAMPLE_TOKENS.length; i++) {
+    if (/^\s+$/.test(SAMPLE_TOKENS[i]) && TOKENS.length > 0) {
+      TOKENS[TOKENS.length - 1] += SAMPLE_TOKENS[i];
+    } else {
+      TOKENS.push(SAMPLE_TOKENS[i]);
+    }
+  }
+  const OUTPUT_TOKENS = TOKENS.length; // ~118 realistic output tokens
+
+  const PRESETS = [
+    {
+      id: 'a100-olmoe',
+      label: 'A100-80GB · OLMoE-7B',
+      chip: '2.0× pp',
+      hwCapGb: 80,
+      hwName: 'NVIDIA A100-80GB',
+      modelName: 'OLMoE-1B-7B',
+      left:  { name: 'Twindragon Td-h23 (2.81 bpw)', pp: 12392, tg: 573.8, memGb: 2.5 },
+      right: { name: 'llama.cpp Q4_K_M (4.8 bpw)',  pp: 6213,  tg: 541.4, memGb: 4.2 },
+      note: 'Zero-weight-SMEM INT8 Tensor Cores deliver 2.0× faster prefill and +6% decode at 40% smaller footprint.'
+    },
+    {
+      id: 'a100-30b',
+      label: 'A100-80GB · Qwen3-30B',
+      chip: '+17% pp',
+      hwCapGb: 80,
+      hwName: 'NVIDIA A100-80GB',
+      modelName: 'Qwen3-30B-A3B',
+      left:  { name: 'Twindragon Td-h23 (2.80 bpw)', pp: 2866, tg: 219.2, memGb: 10.6 },
+      right: { name: 'llama.cpp Q4_K_M (4.86 bpw)', pp: 2459, tg: 201.1, memGb: 18.6 },
+      note: 'Beats upstream llama.cpp Q4_K_M on both prefill (+17%) and decode (+9%) while saving 8.0 GB VRAM.'
+    },
+    {
+      id: 'l40s-30b',
+      label: 'L40S 48GB · Qwen3-30B',
+      chip: '+14% tg',
+      hwCapGb: 48,
+      hwName: 'NVIDIA L40S (48 GB)',
+      modelName: 'Qwen3-30B-A3B',
+      left:  { name: 'Twindragon Td-h23 (2.80 bpw)', pp: 4204, tg: 271.4, memGb: 10.6 },
+      right: { name: 'llama.cpp Q4_K_M (4.86 bpw)', pp: 4197, tg: 237.9, memGb: 18.6 },
+      note: '271.4 tok/s decode on a single L40S (+14% faster than Q4_K_M) with 8 GB extra KV-cache headroom.'
+    },
+    {
+      id: 'l4-30b',
+      label: 'L4 24GB · Qwen3-30B',
+      chip: '−8 GB VRAM',
+      hwCapGb: 24,
+      hwName: 'NVIDIA L4 (24 GB)',
+      modelName: 'Qwen3-30B-A3B',
+      left:  { name: 'Twindragon Td-h23 (2.80 bpw)', pp: 1503, tg: 119.3, memGb: 10.6 },
+      right: { name: 'llama.cpp Q4_K_M (4.86 bpw)', pp: 1413, tg: 103.5, memGb: 18.6 },
+      note: 'On a 24 GB L4, Q4_K_M leaves barely 5 GB for KV cache; Twindragon leaves >13 GB and decodes 15% faster.'
+    },
+    {
+      id: 'h100-30b-poly',
+      label: 'H100-80GB · Qwen3-30B (Td-24)',
+      chip: '6.1 GiB',
+      hwCapGb: 80,
+      hwName: 'NVIDIA H100-80GB',
+      modelName: 'Qwen3-30B-A3B',
+      left:  { name: 'Td-24 (1.75 bpw, 6.1 GiB)', pp: 3176, tg: 189.8, memGb: 6.1 },
+      right: { name: 'Td-600 (2.24 bpw, 7.8 GiB)', pp: 2791, tg: 173.0, memGb: 7.8 },
+      note: 'Saturated v2 H100 CUDA speeds on Twindragon-24 (6.1 GiB, 54.9% HE, 35.7% MMLU-P) & byte-aligned Twindragon-600 (7.8 GiB, 59.2% HE, 92.2% GSM8K).'
+    },
+    {
+      id: 'm3max-30b',
+      label: 'M3 Max 36GB · Qwen3-30B',
+      chip: 'Laptop GPU',
+      hwCapGb: 36,
+      hwName: 'Apple M3 Max (36 GB Metal)',
+      modelName: 'Qwen3-30B-A3B',
+      left:  { name: 'Td-h23 Metal (10.6 GiB)', pp: 420, tg: 94.0, memGb: 10.6 },
+      right: { name: 'BF16 Reference (61.1 GB)', oom: true, memGb: 61.1, oomReason: '61.1 GB exceeds 36 GB unified memory (swap/OOM). Twindragon runs a 30.5B MoE at 94 tok/s in 10.6 GiB.' },
+      note: 'Fused Metal MoE routing + short4 bias hoisting streams Qwen3-30B-A3B at 94.0 tok/s wall (100.6 GPU) on a 36 GB laptop.'
+    },
+    {
+      id: 'r8a-235b',
+      label: '96-vCPU Zen 5 · Qwen3-235B',
+      chip: '+45% CPU tg',
+      hwCapGb: 768,
+      hwName: 'AWS r8a.24xlarge (96 vCPU, 768 GB)',
+      modelName: 'Qwen3-235B-A22B-Instruct',
+      left:  { name: 'Td-h3 AVX-512 (95.3 GiB)', pp: 81.4, tg: 30.4, memGb: 95.3 },
+      right: { name: 'llama.cpp Q4_K_M (132.4 GiB)', pp: 125.2, tg: 21.0, memGb: 132.4 },
+      note: 'Zero-GPU 96-vCPU AMD EPYC Turin (r8a.24xlarge): Twindragon decodes Qwen3-235B at 30.4 tok/s (+45% vs Q4_K_M) and 30B at 159.9 tok/s (2.03× Q4_K_M).'
+    },
+    {
+      id: 'h200-235b',
+      label: '1× H200-141GB · Qwen3-235B',
+      chip: '+56% pp512',
+      hwCapGb: 141,
+      hwName: 'Single NVIDIA H200-141GB',
+      modelName: 'Qwen3-235B-A22B-Instruct',
+      left:  { name: 'Td-600 (62.2 GiB, 62.3% MMLU-P)', pp: 2625, tg: 93.2, memGb: 62.2 },
+      right: { name: 'llama.cpp IQ2_XS (61.1 GiB)', pp: 1678, tg: 92.4, memGb: 61.1 },
+      note: 'Measured 1× H200 pp512/tg64: Td-600 hits 2,625 pp512 (+56% vs IQ2_XS) and 62.3% MMLU-Pro (matching BF16 62.7%); Td-24 (49.0 GiB) hits 2,483 pp512 (2.80× IQ1_M).'
+    }
+  ];
+
+  const presetsEl = document.getElementById('simPresets');
+  const footerEl = document.getElementById('simFooter');
+  let activePreset = PRESETS[1]; // A100 Qwen3-30B default
+  let promptToks = 512;
+  let playbackRate = 1;
+  let rafId = null;
+  let startWall = 0;
+
+  function renderPresetButtons() {
+    presetsEl.innerHTML = PRESETS.map(p => `
+      <button class="sim-preset ${p.id === activePreset.id ? 'active' : ''}" data-pid="${p.id}">
+        ${p.label} <span class="sim-chip">${p.chip}</span>
+      </button>`).join('');
+    presetsEl.querySelectorAll('.sim-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activePreset = PRESETS.find(x => x.id === btn.dataset.pid);
+        renderPresetButtons();
+        startRace();
+      });
+    });
+  }
+
+  function setupLane(side, cfg, capGb) {
+    const p = side === 'left' ? 'simLeft' : 'simRight';
+    document.getElementById(p + 'Title').textContent = cfg.name;
+    const pct = Math.min(100, (cfg.memGb / capGb) * 100);
+    const vbar = document.getElementById(p + 'VramBar');
+    vbar.style.width = pct.toFixed(1) + '%';
+    vbar.className = 'sim-bar-fill ' + (cfg.oom ? 'vram-oom' : pct > 80 ? 'vram-warn' : 'vram-ok');
+    document.getElementById(p + 'VramLbl').textContent =
+      `${cfg.memGb.toFixed(cfg.memGb < 1 ? 2 : 1)} / ${capGb} GB` + (cfg.oom ? ' (OOM)' : '');
+
+    if (cfg.oom) {
+      document.getElementById(p + 'Status').className = 'sim-status-pill oom';
+      document.getElementById(p + 'Status').textContent = 'OUT OF MEMORY';
+      document.getElementById(p + 'PfBar').style.width = '0%';
+      document.getElementById(p + 'PfVal').textContent = 'OOM';
+      document.getElementById(p + 'PP').textContent = '—';
+      document.getElementById(p + 'TG').textContent = '—';
+      document.getElementById(p + 'Time').textContent = 'OOM';
+      document.getElementById(p + 'Term').innerHTML =
+        `<div class="sim-oom-box"><strong>OUT OF MEMORY</strong><span>${cfg.oomReason}</span></div>`;
+    } else {
+      document.getElementById(p + 'PP').textContent = cfg.pp.toLocaleString() + ' t/s';
+      document.getElementById(p + 'TG').textContent = cfg.tg.toFixed(1) + ' t/s';
+      document.getElementById(p + 'PfLbl').textContent = `Prefill (${promptToks.toLocaleString()} tok)`;
+      document.getElementById(p + 'PfBar').style.width = '0%';
+      document.getElementById(p + 'PfVal').textContent = '0 ms';
+      document.getElementById(p + 'Time').textContent = '0.00 s';
+      document.getElementById(p + 'Term').textContent = '';
+    }
+  }
+
+  function updateLane(side, cfg, simSec) {
+    if (cfg.oom) return true;
+    const p = side === 'left' ? 'simLeft' : 'simRight';
+    const pfDur = promptToks / cfg.pp;
+    const decDur = OUTPUT_TOKENS / cfg.tg;
+    const totDur = pfDur + decDur;
+    const statusEl = document.getElementById(p + 'Status');
+    const pfBar = document.getElementById(p + 'PfBar');
+    const pfVal = document.getElementById(p + 'PfVal');
+    const term = document.getElementById(p + 'Term');
+    const timeEl = document.getElementById(p + 'Time');
+
+    if (simSec < pfDur) {
+      const frac = Math.min(1, simSec / Math.max(pfDur, 1e-6));
+      pfBar.style.width = (frac * 100).toFixed(1) + '%';
+      pfVal.textContent = Math.round(simSec * 1000) + ' ms …';
+      statusEl.className = 'sim-status-pill prefill';
+      statusEl.textContent = 'PREFILLING';
+      term.innerHTML = `<span style="color:#8a8e94;">Ingesting ${Math.round(frac * promptToks).toLocaleString()} / ${promptToks.toLocaleString()} prompt tokens…</span>`;
+      timeEl.textContent = simSec.toFixed(2) + ' s';
+      return false;
+    }
+
+    pfBar.style.width = '100%';
+    pfVal.textContent = 'TTFT ' + Math.round(pfDur * 1000) + ' ms';
+    const decElapsed = simSec - pfDur;
+    const nTok = Math.min(OUTPUT_TOKENS, Math.floor(decElapsed * cfg.tg));
+    const text = TOKENS.slice(0, nTok).join('');
+    if (nTok < OUTPUT_TOKENS) {
+      statusEl.className = 'sim-status-pill decode';
+      statusEl.textContent = `DECODING ${nTok}/${OUTPUT_TOKENS}`;
+      term.innerHTML = text + '<span class="sim-cursor"></span>';
+      term.scrollTop = term.scrollHeight;
+      timeEl.textContent = simSec.toFixed(2) + ' s';
+      return false;
+    }
+
+    statusEl.className = 'sim-status-pill done';
+    statusEl.textContent = `DONE · ${totDur.toFixed(2)}s`;
+    term.textContent = TOKENS.join('');
+    term.scrollTop = term.scrollHeight;
+    timeEl.textContent = totDur.toFixed(2) + ' s';
+    return true;
+  }
+
+  function startRace() {
+    if (rafId) cancelAnimationFrame(rafId);
+    const pr = activePreset;
+    setupLane('left', pr.left, pr.hwCapGb);
+    setupLane('right', pr.right, pr.hwCapGb);
+
+    const lPfMs = Math.round((promptToks / pr.left.pp) * 1000);
+    const lTot = (promptToks / pr.left.pp) + (OUTPUT_TOKENS / pr.left.tg);
+    let summaryHtml = `<span><strong>${pr.hwName} · ${pr.modelName}:</strong> ${pr.note}</span>`;
+    if (!pr.right.oom) {
+      const rPfMs = Math.round((promptToks / pr.right.pp) * 1000);
+      const rTot = (promptToks / pr.right.pp) + (OUTPUT_TOKENS / pr.right.tg);
+      const speedup = (rTot / lTot).toFixed(2);
+      summaryHtml += `<span><strong>TTFT:</strong> ${lPfMs} ms vs ${rPfMs} ms &nbsp;·&nbsp; <strong>Total:</strong> ${lTot.toFixed(2)}s vs ${rTot.toFixed(2)}s (${speedup}×)</span>`;
+    } else {
+      summaryHtml += `<span><strong>TTFT:</strong> ${lPfMs} ms &nbsp;·&nbsp; <strong>Total:</strong> ${lTot.toFixed(2)}s vs Baseline OOM</span>`;
+    }
+    footerEl.innerHTML = summaryHtml;
+
+    startWall = performance.now();
+    function tick(now) {
+      const simSec = ((now - startWall) / 1000) * playbackRate;
+      const doneL = updateLane('left', pr.left, simSec);
+      const doneR = updateLane('right', pr.right, simSec);
+      if (!doneL || !doneR) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+      }
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  document.querySelectorAll('#speed-sim [data-prompt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#speed-sim [data-prompt]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      promptToks = parseInt(btn.dataset.prompt, 10);
+      startRace();
+    });
+  });
+  document.querySelectorAll('#speed-sim [data-rate]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#speed-sim [data-rate]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      playbackRate = parseFloat(btn.dataset.rate);
+      startRace();
+    });
+  });
+  document.getElementById('simReplayBtn').addEventListener('click', startRace);
+
+  renderPresetButtons();
+  startRace();
+})();
+
+// =========================================================================
+// 3. Interactive 2x4 Hero Pareto Frontier (auto-loads ./hero_pareto_data.json)
+// =========================================================================
+(function() {
+  const FALLBACK_DATA = {
+    models: [
+      {
+        name: "Qwen3-30B-A3B",
+        bf16: { ppl: 5.4984, he: 57.32, gsm: 92.97, mp: 49.33 },
+        twindragon: [
+          { id: "Td-24", kind: "f24", bpw: 1.941, ppl: 6.8249, he: 54.88, gsm: 80.47, mp: 35.67 },
+          { id: "Td-600", kind: "f600", bpw: 2.417, ppl: 6.039, he: 59.15, gsm: 92.19, mp: 43.67 },
+          { id: "Td-h2", kind: "htwist", bpw: 2.645, ppl: 5.754, he: 51.83, gsm: 90.62, mp: 42.33 },
+          { id: "Td-h23", kind: "htwist", bpw: 2.982, ppl: 5.629, he: 60.37, gsm: 92.19, mp: 45.33 },
+          { id: "Td-h3", kind: "htwist", bpw: 3.601, ppl: 5.6349, he: 53.05, gsm: 93.75, mp: 47.67 },
+          { id: "Td-h34", kind: "htwist", bpw: 3.911, ppl: 5.6375, he: 61.59, gsm: 92.97, mp: 48.0 }
+        ],
+        competitors: [
+          { id: "MXFP4_MOE", short: "MXFP4", family: "mxfp4", bpw: 4.476, ppl: 5.7157, he: 53.05, gsm: 95.31, mp: 47.0 },
+          { id: "Q4_K_M", short: "Q4", family: "llamacpp", bpw: 4.862, ppl: 5.6156, he: 59.76, gsm: 91.41, mp: 45.0 },
+          { id: "Q3_K_M", short: "Q3", family: "llamacpp", bpw: 3.855, ppl: 5.6265, he: 54.88, gsm: 91.41, mp: 48.0 },
+          { id: "UD-IQ3_XXS", short: "UD-IQ3", family: "unsloth", bpw: 3.377, ppl: 5.6339, he: 56.71, gsm: 90.62, mp: 41.33 },
+          { id: "UD-Q2_K_XL", short: "UD-Q2", family: "unsloth", bpw: 3.096, ppl: 6.1051, he: 53.66, gsm: 90.62, mp: 48.0 },
+          { id: "Q2_K", short: "Q2", family: "llamacpp", bpw: 2.95, ppl: 6.1102, he: 52.44, gsm: 87.5, mp: 44.33 },
+          { id: "UD-IQ1_S", short: "UD-IQ1", family: "unsloth", bpw: 2.369, ppl: 6.4777, he: 43.29, gsm: 89.06, mp: 35.33 },
+          { id: "IQ2_XXS", short: "IQ2", family: "bartowski", bpw: 2.135, ppl: 6.5601, he: 53.66, gsm: 81.25, mp: 25.67 }
+        ]
+      },
+      {
+        name: "Qwen3-235B-A22B",
+        bf16: { ppl: 2.9974, he: 62.8, gsm: 84.38, mp: 62.67 },
+        twindragon: [
+          { id: "Td-24", kind: "f24", bpw: 1.79, ppl: 4.2452, he: 56.1, gsm: 79.69, mp: 58.0 },
+          { id: "Td-600", kind: "f600", bpw: 2.273, ppl: 3.5745, he: 38.41, gsm: 85.16, mp: 62.33 },
+          { id: "Td-h2", kind: "htwist", bpw: 2.515, ppl: 3.4253, he: 50.0, gsm: 86.72, mp: 61.0 },
+          { id: "Td-h23", kind: "htwist", bpw: 2.837, ppl: 3.2543, he: 56.71, gsm: 87.5, mp: 61.67 },
+          { id: "Td-h3", kind: "htwist", bpw: 3.481, ppl: 3.1112, he: 64.63, gsm: 85.94, mp: 62.67 }
+        ],
+        competitors: [
+          { id: "Q4_K_M", short: "Q4", family: "llamacpp", bpw: 4.837, ppl: 3.0425, he: 62.8, gsm: 83.59, mp: 60.67 },
+          { id: "Q3_K_M", short: "Q3", family: "llamacpp", bpw: 3.826, ppl: 3.1308, he: 57.93, gsm: 85.16, mp: 60.33 },
+          { id: "UD-Q3_K_XL", short: "UD-Q3", family: "unsloth", bpw: 3.544, ppl: 3.1405, he: 55.49, gsm: 85.94, mp: 61.33 },
+          { id: "UD-Q2_K_XL", short: "UD-Q2", family: "unsloth", bpw: 3.021, ppl: 3.2765, he: 56.71, gsm: 87.5, mp: 61.33 },
+          { id: "Q2_K", short: "Q2", family: "llamacpp", bpw: 2.916, ppl: 3.3925, he: 54.88, gsm: 86.72, mp: 61.0 },
+          { id: "IQ2_M", short: "IQ2_M", family: "bartowski", bpw: 2.673, ppl: 3.4038, he: 60.37, gsm: 85.94, mp: 60.0 },
+          { id: "IQ2_XS", short: "IQ2_XS", family: "bartowski", bpw: 2.233, ppl: 3.8044, he: 64.02, gsm: 89.84, mp: 59.33 },
+          { id: "IQ1_M", short: "IQ1_M", family: "bartowski", bpw: 1.811, ppl: 4.4587, he: 39.02, gsm: 87.5, mp: 55.33 }
+        ]
+      }
+    ]
+  };
+
+  const ROW_META = [
+    { title: "Qwen3-30B-A3B", sub: "30.5B total / 3.3B active · H100 CUDA", paramsB: 30.532 },
+    { title: "Qwen3-235B-A22B-Instruct-2507", sub: "235B total / 22B active · H200 CUDA", paramsB: 235.09 }
+  ];
+
+  const SPECS = [
+    [
+      { key: "ppl", let: "a", title: "4-Domain PPL ↓", ymin: 5.0, ymax: 7.4, yticks: [5.5, 6.0, 6.5, 7.0], isLog: true, fmt: v => v.toFixed(1), bfBelow: true },
+      { key: "he",  let: "b", title: "HumanEval pass@1 (%)", ymin: 38, ymax: 66, yticks: [40, 50, 60], isLog: false, fmt: v => v.toFixed(0), bfBelow: false },
+      { key: "gsm", let: "c", title: "GSM8K EM (%)", ymin: 78, ymax: 98, yticks: [80, 85, 90, 95], isLog: false, fmt: v => v.toFixed(0), bfBelow: false },
+      { key: "mp",  let: "d", title: "MMLU-Pro acc (%)", ymin: 22, ymax: 54, yticks: [25, 35, 45], isLog: false, fmt: v => v.toFixed(0), bfBelow: false }
+    ],
+    [
+      { key: "ppl", let: "e", title: "4-Domain PPL ↓", ymin: 2.75, ymax: 4.85, yticks: [3.0, 3.5, 4.0, 4.5], isLog: true, fmt: v => v.toFixed(1), bfBelow: true },
+      { key: "he",  let: "f", title: "HumanEval pass@1 (%)", ymin: 34, ymax: 68, yticks: [40, 50, 60], isLog: false, fmt: v => v.toFixed(0), bfBelow: false },
+      { key: "gsm", let: "g", title: "GSM8K EM (%)", ymin: 76, ymax: 93, yticks: [80, 85, 90], isLog: false, fmt: v => v.toFixed(0), bfBelow: false, bfRight: true },
+      { key: "mp",  let: "h", title: "MMLU-Pro acc (%)", ymin: 52, ymax: 66, yticks: [55, 60, 65], isLog: false, fmt: v => v.toFixed(0), bfBelow: false }
+    ]
+  ];
+
+  let paretoData = FALLBACK_DATA;
+  let activeView = "both";
+  let pinned = null; // { rIdx, key }
+  let hovered = null;
+  const visible = { bf16: true, llamacpp: true, unsloth: true, mxfp4: true };
+
+  const bodyEl = document.getElementById("paretoBody");
+  const inspEl = document.getElementById("paretoInspector");
+
+  function famGroup(fam) {
+    return fam === "bartowski" ? "llamacpp" : fam;
+  }
+
+  function renderInspector(sel) {
+    if (!sel) {
+      inspEl.innerHTML = '<span class="pi-hint">Hover or click any point on the 2×4 frontier to cross-highlight that profile across all 4 benchmarks.</span>';
+      return;
+    }
+    const model = paretoData.models[sel.rIdx];
+    const meta = ROW_META[sel.rIdx];
+    const bf = model.bf16;
+    const item = sel.item;
+    const estGb = (item.bpw * meta.paramsB / 8).toFixed(1);
+    const isFeld = sel.isFeld;
+    const badgeCls = isFeld ? "" : (item.family === "unsloth" ? "unsloth" : (item.family === "mxfp4" ? "mxfp4" : "comp"));
+    const tagTxt = isFeld
+      ? (item.kind === "f24" ? "Twindragon-24" : (item.kind === "f600" ? "Twindragon-600" : "Twindragon H-Twist"))
+      : (item.family === "unsloth" ? "Unsloth UD" : (item.family === "mxfp4" ? "OCP MXFP4" : (item.family === "bartowski" ? "bartowski GGUF" : "llama.cpp")));
+    const dPpl = (item.ppl - bf.ppl >= 0 ? "+" : "") + (item.ppl - bf.ppl).toFixed(2);
+    const dHe  = (item.he  - bf.he  >= 0 ? "+" : "") + (item.he  - bf.he ).toFixed(1);
+    const dGsm = (item.gsm - bf.gsm >= 0 ? "+" : "") + (item.gsm - bf.gsm).toFixed(1);
+    const dMp  = (item.mp  - bf.mp  >= 0 ? "+" : "") + (item.mp  - bf.mp ).toFixed(1);
+    const pinNote = pinned ? ' <span style="color:var(--muted);font-size:11.5px;">(pinned — click again to unpin)</span>' : "";
+    inspEl.innerHTML = `
+      <div class="pi-left">
+        <span class="pi-badge ${badgeCls}">${tagTxt}</span>
+        <strong>${meta.title} · <code>${item.id}</code></strong>${pinNote}
+      </div>
+      <div class="pi-stats">
+        <span><b>${item.bpw.toFixed(2)}</b> bpw (~${estGb} GB)</span>
+        <span>PPL <b>${item.ppl.toFixed(2)}</b> (${dPpl})</span>
+        <span>HE <b>${item.he.toFixed(1)}%</b> (${dHe})</span>
+        <span>GSM8K <b>${item.gsm.toFixed(1)}%</b> (${dGsm})</span>
+        <span>MMLU-P <b>${item.mp.toFixed(1)}%</b> (${dMp})</span>
+      </div>`;
+  }
+
+  function buildPanelSvg(rIdx, cIdx, model, spec, activeSel) {
+    const W = 236, H = 158;
+    const padL = 32, padR = 10, padT = 10, padB = 26;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    const xmin = 1.4, xmax = 5.0;
+    const mx = bpw => padL + ((bpw - xmin) / (xmax - xmin)) * pw;
+    const my = val => {
+      const v = Math.max(spec.ymin, Math.min(spec.ymax, val));
+      if (spec.isLog) {
+        return padT + ph - ((Math.log(v) - Math.log(spec.ymin)) / (Math.log(spec.ymax) - Math.log(spec.ymin))) * ph;
+      }
+      return padT + ph - ((v - spec.ymin) / (spec.ymax - spec.ymin)) * ph;
+    };
+
+    const parts = [];
+    // Grid + Y ticks
+    for (const yt of spec.yticks) {
+      const yy = my(yt);
+      parts.push(`<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${padL + pw}" y2="${yy.toFixed(1)}" stroke="#e6e0d6" stroke-width="0.8"/>`);
+      parts.push(`<text x="${padL - 5}" y="${(yy + 3.2).toFixed(1)}" text-anchor="end" font-size="9.5" font-family="ui-monospace,monospace" fill="#5a606a">${spec.fmt(yt)}</text>`);
+    }
+    // Axes
+    parts.push(`<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + ph}" stroke="#2a2e35" stroke-width="1"/>`);
+    parts.push(`<line x1="${padL}" y1="${padT + ph}" x2="${padL + pw}" y2="${padT + ph}" stroke="#2a2e35" stroke-width="1"/>`);
+    // X ticks
+    for (const xt of [1.5, 2.5, 3.5, 4.5]) {
+      const xx = mx(xt);
+      parts.push(`<line x1="${xx.toFixed(1)}" y1="${padT + ph}" x2="${xx.toFixed(1)}" y2="${padT + ph + 3.5}" stroke="#2a2e35" stroke-width="1"/>`);
+      parts.push(`<text x="${xx.toFixed(1)}" y="${padT + ph + 13}" text-anchor="middle" font-size="9.5" font-family="ui-monospace,monospace" fill="#5a606a">${xt.toFixed(1)}</text>`);
+    }
+    parts.push(`<text x="${(padL + pw / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="9.5" fill="#7c828d">effective bpw</text>`);
+
+    // BF16 dotted reference
+    if (visible.bf16) {
+      const bfv = model.bf16[spec.key];
+      const bfy = my(bfv);
+      parts.push(`<line x1="${padL}" y1="${bfy.toFixed(1)}" x2="${padL + pw}" y2="${bfy.toFixed(1)}" stroke="#5a606a" stroke-width="1.25" stroke-dasharray="2.5 3"/>`);
+      const bfTxt = spec.key === "ppl" ? `BF16 (${bfv.toFixed(2)})` : `BF16 (${bfv.toFixed(1)}%)`;
+      const tx = spec.bfRight ? (padL + pw - 2) : (padL + 4);
+      const ta = spec.bfRight ? "end" : "start";
+      const ty = spec.bfBelow ? (bfy + 10.5) : (spec.bfRight ? (bfy - 8) : (bfy - 4));
+      parts.push(`<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${ta}" font-size="8.8" font-family="ui-monospace,monospace" fill="#5a606a">${bfTxt}</text>`);
+    }
+
+    // Active vertical hairline across all 4 panels of the highlighted model
+    if (activeSel && activeSel.rIdx === rIdx) {
+      const hx = mx(activeSel.item.bpw);
+      parts.push(`<line x1="${hx.toFixed(1)}" y1="${padT}" x2="${hx.toFixed(1)}" y2="${padT + ph}" stroke="rgba(109,43,108,0.28)" stroke-width="1.2" stroke-dasharray="2 2"/>`);
+    }
+
+    // Competitors
+    for (const cp of model.competitors) {
+      if (!visible[famGroup(cp.family)]) continue;
+      const cx = mx(cp.bpw), cy = my(cp[spec.key]);
+      const isAct = activeSel && activeSel.rIdx === rIdx && !activeSel.isFeld && activeSel.item.id === cp.id;
+      const op = activeSel && activeSel.rIdx === rIdx && !isAct ? "0.42" : "1";
+      let shape = "";
+      if (cp.family === "mxfp4") {
+        shape = `<rect x="${(cx - 3.6).toFixed(1)}" y="${(cy - 3.6).toFixed(1)}" width="7.2" height="7.2" fill="#d99026" stroke="#1a1d21" stroke-width="0.9"/>`;
+      } else if (cp.family === "unsloth") {
+        shape = `<polygon points="${cx.toFixed(1)},${(cy - 4.4).toFixed(1)} ${(cx - 4.0).toFixed(1)},${(cy + 3.4).toFixed(1)} ${(cx + 4.0).toFixed(1)},${(cy + 3.4).toFixed(1)}" fill="#216e74" stroke="#1a1d21" stroke-width="0.9"/>`;
+      } else {
+        shape = `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.6" fill="#6e96bd" stroke="#1a1d21" stroke-width="0.9"/>`;
+      }
+      const halo = isAct ? `<circle class="p-halo" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7.5" fill="none" stroke="#1a1d21" stroke-width="1.6" stroke-dasharray="2.5 1.5"/>` : "";
+      const lbl = isAct ? `<text x="${cx.toFixed(1)}" y="${(cy - 9).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#1a1d21">${cp.short}</text>` : "";
+      parts.push(`<g class="p-pt" opacity="${op}" data-r="${rIdx}" data-f="0" data-id="${cp.id}">${halo}${shape}<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="9" fill="transparent"/>${lbl}</g>`);
+    }
+
+    // Unified Twindragon H-Twist curve (polytopes Td-24/Td-600 shown disconnected in same accent color)
+    const tdList = model.twindragon || model.twindragon;
+    const fPts = tdList.map(fp => ({ x: mx(fp.bpw), y: my(fp[spec.key]), fp }));
+    const hPts = fPts.filter(p => p.fp.kind === "htwist");
+    const polyStr = hPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    parts.push(`<polyline points="${polyStr}" fill="none" stroke="#6d2b6c" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`);
+
+    for (const p of fPts) {
+      const fp = p.fp;
+      const isAct = activeSel && activeSel.rIdx === rIdx && activeSel.isFeld && activeSel.item.id === fp.id;
+      const op = activeSel && activeSel.rIdx === rIdx && !isAct ? "0.52" : "1";
+      let shape = "";
+      if (fp.kind === "f24") {
+        shape = `<polygon points="${p.x.toFixed(1)},${(p.y - 4.8).toFixed(1)} ${(p.x + 4.8).toFixed(1)},${p.y.toFixed(1)} ${p.x.toFixed(1)},${(p.y + 4.8).toFixed(1)} ${(p.x - 4.8).toFixed(1)},${p.y.toFixed(1)}" fill="#6d2b6c" stroke="#ffffff" stroke-width="1"/>`;
+      } else if (fp.kind === "f600") {
+        shape = `<rect x="${(p.x - 3.9).toFixed(1)}" y="${(p.y - 3.9).toFixed(1)}" width="7.8" height="7.8" fill="#6d2b6c" stroke="#ffffff" stroke-width="1"/>`;
+      } else {
+        shape = `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.9" fill="#6d2b6c" stroke="#ffffff" stroke-width="1"/>`;
+      }
+      const halo = isAct ? `<circle class="p-halo" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="8" fill="rgba(109,43,108,0.14)" stroke="#6d2b6c" stroke-width="1.8"/>` : "";
+      const lbl = isAct ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 9.5).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#6d2b6c">${fp.id}</text>` : "";
+      parts.push(`<g class="p-pt" opacity="${op}" data-r="${rIdx}" data-f="1" data-id="${fp.id}">${halo}${shape}<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9.5" fill="transparent"/>${lbl}</g>`);
+    }
+
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${model.name} ${spec.title}">${parts.join("")}</svg>`;
+  }
+
+  function renderPareto() {
+    const activeSel = hovered || pinned;
+    const rows = activeView === "both" ? [0, 1] : [parseInt(activeView, 10)];
+    bodyEl.innerHTML = rows.map(rIdx => {
+      const model = paretoData.models[rIdx];
+      const meta = ROW_META[rIdx];
+      const panelsHtml = SPECS[rIdx].map((spec, cIdx) => `
+        <div class="pareto-panel">
+          <div class="pareto-panel-title"><strong>${spec.let}</strong><span>${spec.title}</span></div>
+          ${buildPanelSvg(rIdx, cIdx, model, spec, activeSel)}
+        </div>`).join("");
+      return `
+        <div class="pareto-row-block">
+          <div class="pareto-row-head">
+            <div class="pareto-row-title">${meta.title}<span class="pareto-row-sub">(${meta.sub})</span></div>
+          </div>
+          <div class="pareto-grid">${panelsHtml}</div>
+        </div>`;
+    }).join("");
+
+    // Bind hover + click sync across panels
+    bodyEl.querySelectorAll(".p-pt").forEach(el => {
+      const rIdx = parseInt(el.dataset.r, 10);
+      const isFeld = el.dataset.f === "1";
+      const id = el.dataset.id;
+      const model = paretoData.models[rIdx];
+      const item = (isFeld ? (model.twindragon || model.twindragon) : model.competitors).find(x => x.id === id);
+      el.addEventListener("mouseenter", () => {
+        hovered = { rIdx, isFeld, item };
+        renderPareto();
+      });
+      el.addEventListener("mouseleave", () => {
+        if (hovered && hovered.rIdx === rIdx && hovered.item.id === id) {
+          hovered = null;
+          renderPareto();
+        }
+      });
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (pinned && pinned.rIdx === rIdx && pinned.isFeld === isFeld && pinned.item.id === id) {
+          pinned = null;
+        } else {
+          pinned = { rIdx, isFeld, item };
+        }
+        renderPareto();
+      });
+    });
+
+    renderInspector(activeSel);
+  }
+
+  document.querySelectorAll("#paretoLegend .p-chip[data-series]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const s = btn.dataset.series;
+      visible[s] = !visible[s];
+      btn.classList.toggle("off", !visible[s]);
+      renderPareto();
+    });
+  });
+
+  document.querySelectorAll(".pareto-view-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".pareto-view-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeView = btn.dataset.view;
+      renderPareto();
+    });
+  });
+
+  // Dynamically load ./hero_pareto_data.json if served over HTTP so updates auto-reflect
+  fetch("./hero_pareto_data.json", { cache: "no-store" })
+    .then(r => (r.ok ? r.json() : null))
+    .then(j => { if (j && j.models && j.models.length >= 2) { paretoData = j; renderPareto(); } })
+    .catch(() => {});
+
+  renderPareto();
+})();
+
+// =========================================================================
+// 4. Benchmark Tabs & Copy Buttons
+// =========================================================================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const text = document.getElementById(btn.dataset.copy).textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = orig; }, 1400);
+    });
+  });
+});
+</script>
+</body>
+</html>

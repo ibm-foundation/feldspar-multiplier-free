@@ -1,0 +1,13 @@
+config	size:GiB	decode
+Td-h3	95.3	91.7
+Td-h23	77.6	95.5
+Td-h2	68.8	98.1
+Twindragon-600	62.2	103.4
+Twindragon-24	49.0	104.7
+llama.cpp Q3_K_M	104.7	103.5
+llama.cpp Q2_K	79.8	105.5
+llama.cpp IQ2_XS	61.1	92.4
+llama.cpp IQ1_M	49.6	99.6
+vLLM AWQ-W4A16	115.5	89.2
+vLLM W4A16 (CT)	114.7	94.2
+vLLM MXFP4	123.0	85.1

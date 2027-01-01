@@ -1,0 +1,81 @@
+{name="Twindragon" say="Four-part release · H-Twist, Polytopes, Zero-Float Transformers, and Hardware RTL" line="A radix -(1+i) Hurwitz number system for LLMs" front="crystal" nav="part1.dj; part2.dj; part3.dj; part4.dj; talk.dj; GitHub=https://github.com/ibm-foundation/feldspar-multiplier-free" author="David Cox; Daniel Weidele" forms="slides pages"}
+# Twindragon
+
+{.lede}
+A radix -(1+i) Hurwitz number system for bit-exact, multiplier-free large language models from 1.5 to 5.25 bits per weight.
+
+Twindragon replaces independent scalar weight grids with four-dimensional Hurwitz quaternion codewords evaluated through small zero-multiply lookup tables. Parts 1 and 2 cover fast H-Twist weights and regular 4-polytope extensions below 2 bits per weight; Part 3 keeps activations, attention, positional rotors, and non-linearities inside radix $`-(1+i)` $`D_4/E_8` codes for end-to-end zero-float transformers; and Part 4 maps the multiplier-free, floating-point-free select-add and code-to-code datapaths onto zero-DSP SystemVerilog RTL on AMD `XCVU47P` FPGAs.
+
+::: ways
+[Part 1: H-Twist](part1.dj) [Part 2: Polytopes](part2.dj) [Part 3: Zero-Float Transformers](part3.dj) [Part 4: Hardware RTL](part4.dj) [Live Talk](talk.dj)
+:::
+
+::: ideas
+### Part 1: Fast radix -(1+i) H-Twist weights
+
+``` shown
+page part1.dj 1 bare
+```
+
+Radix $`-(1+i)` switched coding (2.25 to 5.25 bpw), closed-form gauge refinement, and bit-exact CPU/GPU execution across five NVIDIA GPU tiers, AMD Zen 5, Graviton4, and Apple Silicon. [Read Part 1](part1.dj)
+
+### Part 2: Regular 4-polytopes below 2 bits
+
+``` shown
+page part2.dj 1 bare
+```
+
+Twindragon-24 (dual 24-cells, 1.50 base bpw) and Twindragon-600 (Fibonacci 600-cell shells, 2.00 base bpw) fit Qwen3-235B-A22B on one 80 GiB H100 at 105 tok/s. [Read Part 2](part2.dj)
+
+### Part 3: End-to-end zero-float transformers
+
+``` shown
+page part3.dj 1 bare
+```
+
+Zero-float, zero-multiply in-codebook execution across linear layers, attention, Hurwitz codebook rotors, and pinned dyadic non-linearities—unifying H-Twist and $`E_8`-glued `Oct1.5` across a controlled 2x2 codebook-by-substrate matrix. [Read Part 3](part3.dj)
+
+### Part 4: Multiplier-free, floating-point-free RTL
+
+``` shown
+page part4.dj 1 bare
+```
+
+Zero-DSP SystemVerilog RTL on AMD `XCVU47P` (Vivado 2025.2, AWS F2 AFI): bit-exact code-to-code `gemv_coded` + zero-FP `fld_emit_nearest` closes 275 MHz with 0 `DSP48E2` and 2.05x lower dynamic power than hardened `DSP48E2` INT4xINT8 MACs (0.397 W vs. 0.814 W). [Read Part 4](part4.dj)
+:::
+
+## Read across every surface
+
+Every paper in this series is authored once and laid out separately for paper PDF, interactive scrolling web pages, and conference slides.
+
+``` shown
+slide talk.dj 1 bare
+slide talk.dj 6 bare
+slide talk.dj 12 bare
+```
+
+## Key numbers at a glance
+
+{#home-rd .closed}
+``` figure
+line home-rd-data
+x order "digit order K"
+y "gap below Shannon bound, dB"
+subject htwist "H-Twist" "H-Twist"
+target d4box "D4* box code" "D4* box"
+comparand scalar "Scalar odd-int" "Scalar"
+wash htwist d4box
+```
+
+{#home-rd-data file="data/rd_gap_htwist.tsv"}
+``` tsv
+order	htwist	d4box	scalar
+2	2.74	2.86	2.78
+3	3.35	3.66	3.78
+4	3.88	4.53	4.70
+5	4.41	5.35	5.53
+```
+
+::: ways
+[Start with Part 1](part1.dj) [Open the Talk](talk.dj) [View on GitHub](https://github.com/ibm-foundation/feldspar-multiplier-free)
+:::

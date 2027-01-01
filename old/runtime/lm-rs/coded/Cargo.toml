@@ -1,0 +1,19 @@
+[package]
+name = "fcs-coded-attn"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Spec §8 coded attention arithmetic for the feldspar LM core: Hurwitz/unit-table algebra, per-class codebook, exact activation encoder, conjugated-form QK score, pow2 shift-add AV. Pure Rust, no C dependency, so its exactness tests build and run standalone (cargo test)."
+
+[dependencies]
+num-bigint = "0.4"
+num-traits = "0.2"
+num-integer = "0.1"
+
+[lib]
+name = "fcs_coded_attn"
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+overflow-checks = true # exact by contract; a wrap is a defect, not a rounding

@@ -1,0 +1,114 @@
+% Figure 3: Anatomy of an H4-Twist codeword and zero-copy 32-row blocked hardware layout
+% Inspired by Deck Slide 13 ("Anatomy of a codeword"), strictly in Scholium grammar.
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % =========================================================================
+  % BAND A (Top, y = 112..198): Anatomy of one H4-Twist codeword (17 bits / 4 weights)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.3}{11}\selectfont,text=scink,inner sep=0pt] at (0,194) {a};
+  \node[anchor=west,font=\sffamily\fontsize{9}{11}\selectfont,text=scmuted,inner sep=0pt] at (11,194) {H4-Twist codeword ($17$ bits per $4$ weights $= 4.25$ base bpw, plus $0.125$\,bpw FP16 scale)};
+
+  % Field 1: twist bit t (x = 0..54, y = 152..180) — PLUM WASH
+  \fill[scwashplum,fill opacity=0.17] (0,152) rectangle (54,180);
+  \draw[scaccent,line width=1.1pt] (0,152) rectangle (54,180);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{9.5}{11}\selectfont,text=scink] at (27,170) {$t$};
+  \node[anchor=center,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted] at (27,159) {1 bit};
+
+  % Fields 2..5: nibbles h_0, h_1, h_2, h_3 (each 64pt wide, gap 6pt) — SLATE WASH on h_0..h_3
+  \foreach \idx/\xstart/\lbl/\wt in {0/64/h_0/2^0, 1/134/h_1/2^1, 2/204/h_2/2^2, 3/274/h_3/2^3} {
+    \fill[scwashslate,fill opacity=0.14] (\xstart,152) rectangle (\xstart+64,180);
+    \draw[scink,line width=0.9pt] (\xstart,152) rectangle (\xstart+64,180);
+    \node[anchor=center,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink] at (\xstart+32,170) {$\lbl$};
+    \node[anchor=center,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted] at (\xstart+32,159) {4 bits ($\wt$)};
+  }
+
+  % Field 6: shared FP16 group scale s_g (x = 360..489, y = 152..180) — graphite dashed divider + rule-bounded
+  \draw[scgraphite,line width=0.6pt,dash pattern=on 2.5pt off 2.5pt] (349,146) -- (349,184);
+  \draw[scink,line width=0.9pt] (360,180) -- (489,180);
+  \draw[scrule,line width=0.6pt] (360,152) -- (489,152);
+  \draw[scgraphite,line width=0.5pt] (360,152) -- (360,180);
+  \draw[scgraphite,line width=0.5pt] (489,152) -- (489,180);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{9.0}{11}\selectfont,text=scink] at (424.5,170) {group scale $s_g$};
+  \node[anchor=center,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted] at (424.5,159) {FP16 per 128 weights};
+
+  % Geometric role annotations directly beneath each field group
+  \draw[scink,line width=0.6pt] (27,152) -- (27,138);
+  \node[anchor=north west,font=\sffamily\fontsize{8.0}{9.8}\selectfont,text=scink,inner sep=0pt] at (0,134) {selects coset};
+  \node[anchor=north west,font=\sffamily\fontsize{7.7}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (0,123.5) {$\beta^t$ ($0$ or $8$ in $T_{16}$)};
+
+  % Bracket under h_0..h_3
+  \draw[scgraphite,line width=0.65pt] (64,145) -- (64,141) -- (338,141) -- (338,145);
+  \draw[scink,line width=0.6pt] (201,141) -- (201,136);
+  \node[anchor=north,font=\sffamily\fontsize{8.0}{9.8}\selectfont,text=scink,inner sep=0pt] at (201,134) {each nibble: 1 sign bit $+$ 3-bit index $\mathrm{mag}\in\{0..7\}$};
+  \node[anchor=north,font=\sffamily\fontsize{7.7}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (201,123.5) {evaluates $2^k(-1)^{\mathrm{sign}} T_{16}[8t+\mathrm{mag}]$ ($K=2,3,4$ share format)};
+
+  \draw[scink,line width=0.6pt] (424.5,152) -- (424.5,138);
+  \node[anchor=north,font=\sffamily\fontsize{8.0}{9.8}\selectfont,text=scink,inner sep=0pt] at (424.5,134) {applied after \texttt{i64} sum};
+  \node[anchor=north,font=\sffamily\fontsize{7.7}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (424.5,123.5) {or power-of-two shift (0-mul)};
+
+  % Divider hairline between bands
+  \draw[scrule,line width=0.5pt] (0,104) -- (489,104);
+
+  % =========================================================================
+  % BAND B (Bottom, y = 0..96): Zero-copy 32-row blocked memory -> 4 backends
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.3}{11}\selectfont,text=scink,inner sep=0pt] at (0,92) {b};
+  \node[anchor=west,font=\sffamily\fontsize{9}{11}\selectfont,text=scmuted,inner sep=0pt] at (11,92) {Zero-copy 32-row blocked layout (\texttt{HTwistBlockedMatrix}) shared across all backends};
+
+  % Central memory store on left (x = 0..162, y = 8..76)
+  \fill[scwashplum,fill opacity=0.12] (0,8) rectangle (162,76);
+  \draw[scink,line width=0.9pt] (0,76) -- (162,76);
+  \draw[scink,line width=0.8pt] (0,8) -- (162,8);
+  \draw[scgraphite,line width=0.55pt] (0,8) -- (0,76);
+  \draw[scgraphite,line width=0.55pt] (162,8) -- (162,76);
+  \draw[scrule,line width=0.5pt] (0,53) -- (162,53);
+  \draw[scrule,line width=0.5pt] (0,30) -- (162,30);
+  \node[anchor=west,font=\ttfamily\fontsize{8.0}{9.5}\selectfont,text=scink,inner sep=0pt] at (6,65) {nibs};
+  \node[anchor=east,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (156,65) {32 lanes $\times$ 1 / 1.5 / 2\,B};
+  \node[anchor=west,font=\ttfamily\fontsize{8.0}{9.5}\selectfont,text=scink,inner sep=0pt] at (6,42) {twists};
+  \node[anchor=east,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (156,42) {1 $\times$ \texttt{uint32\_t} / chunk};
+  \node[anchor=west,font=\ttfamily\fontsize{8.0}{9.5}\selectfont,text=scink,inner sep=0pt] at (6,19) {group\_scales};
+  \node[anchor=east,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (156,19) {32 $\times$ FP16 / group};
+
+  % Bus spine splitting from memory store to 4 backend boxes (Rule B4 circuit routing)
+  \draw[scink,line width=1.4pt] (162,42) -- (186,42);
+  \fill[scink] (186,42) circle (2.0pt);
+  \draw[scink,line width=0.95pt] (186,69) -- (186,15);
+  % 4 horizontal taps to 4 backend boxes (x = 204..489, arranged 2x2? No, 4 crisp stacked or 4 side-by-side?
+  % Wait: 4 crisp horizontal rows or 2x2 grid? 4 stacked rows in y=4..80 is super tight (19pt each);
+  % a 2x2 grid on x = 202..340 and x = 351..489 gives each backend 138pt x 33pt — spacious and legible!)
+  % Top branch (y = 60): splits to Top-Left (204..341) and Top-Right (352..489) via top rail?
+  % Even cleaner: 4 clean vertical columns below the memory block? No, 2x2 on the right with clean orthogonal rails!
+  \draw[scink,line width=0.95pt] (186,61) -- (204,61);
+  \draw[scink,line width=0.95pt] (200,64) -- (204,61) -- (200,58);
+  \draw[scink,line width=0.95pt] (186,23) -- (204,23);
+  \draw[scink,line width=0.95pt] (200,26) -- (204,23) -- (200,20);
+
+  % Column 1 (x = 204..340): AVX2 (top) and Arm NEON (bottom)
+  \draw[scink,line width=0.9pt] (204,45) rectangle (340,77);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.4}{10}\selectfont,text=scink,inner sep=0pt] at (210,67) {x86\_64 AVX2};
+  \node[anchor=west,font=\sffamily\fontsize{7.7}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (210,55) {1 $\times$ \texttt{ymm} (32 rows), \texttt{vpshufb}};
+
+  \draw[scink,line width=0.9pt] (204,7) rectangle (340,39);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.4}{10}\selectfont,text=scink,inner sep=0pt] at (210,29) {Arm NEON};
+  \node[anchor=west,font=\sffamily\fontsize{7.7}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (210,17) {2 $\times$ 128b, 1-cycle \texttt{tbl}, \texttt{saddw}};
+
+  % Clean connectors from Column 1 bus (or mid-rail at y=42) to Column 2 (x = 353..489)
+  \draw[scink,line width=0.95pt] (186,42) -- (346,42);
+  \fill[scink] (346,42) circle (1.8pt);
+  \draw[scink,line width=0.95pt] (346,61) -- (346,23);
+  \draw[scink,line width=0.95pt] (346,61) -- (353,61);
+  \draw[scink,line width=0.95pt] (349.5,63.5) -- (353,61) -- (349.5,58.5);
+  \draw[scink,line width=0.95pt] (346,23) -- (353,23);
+  \draw[scink,line width=0.95pt] (349.5,25.5) -- (353,23) -- (349.5,20.5);
+
+  % Column 2 (x = 353..489): AVX-512BW (top) and CUDA / Metal (bottom)
+  \draw[scink,line width=0.9pt] (353,45) rectangle (489,77);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.4}{10}\selectfont,text=scink,inner sep=0pt] at (359,67) {x86\_64 AVX-512BW};
+  \node[anchor=west,font=\sffamily\fontsize{7.7}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (359,55) {1 $\times$ \texttt{zmm} (64 rows), opmask};
+
+  \draw[scink,line width=0.9pt] (353,7) rectangle (489,39);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.4}{10}\selectfont,text=scink,inner sep=0pt] at (359,29) {CUDA \& Apple Metal};
+  \node[anchor=west,font=\sffamily\fontsize{7.7}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (359,17) {32-lane warp, 4.35\,KiB $T_{16}$};
+
+  \path (0,0) rectangle (489,202);
+\end{tikzpicture}

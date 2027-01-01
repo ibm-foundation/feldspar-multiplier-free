@@ -1,0 +1,61 @@
+{
+  "results": [
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-f24",
+      "src_fspr": "/cache/fspr/qwen3-30b-a3b-moe-f24-mixed-blockwise-a7.fspr",
+      "out_fspr": "/cache/fspr/qwen3-30b-a3b-moe-f24-mixed-bw-e2e-a7.fspr",
+      "val_kl_before": 0.30376,
+      "val_kl_after": 0.24454,
+      "val_kl_reduction_pct": 19.5,
+      "steps": 80,
+      "elapsed_s": 6299.7,
+      "history": [
+        {
+          "step": 0,
+          "val_kl": 0.30376
+        },
+        {
+          "step": 10,
+          "train_kl": 0.15205,
+          "val_kl": 0.28587
+        },
+        {
+          "step": 20,
+          "train_kl": 0.11686,
+          "val_kl": 0.26701
+        },
+        {
+          "step": 30,
+          "train_kl": 0.1146,
+          "val_kl": 0.25582
+        },
+        {
+          "step": 40,
+          "train_kl": 0.09248,
+          "val_kl": 0.25002
+        },
+        {
+          "step": 50,
+          "train_kl": 0.11581,
+          "val_kl": 0.24758
+        },
+        {
+          "step": 60,
+          "train_kl": 0.10899,
+          "val_kl": 0.24514
+        },
+        {
+          "step": 70,
+          "train_kl": 0.06845,
+          "val_kl": 0.24454
+        },
+        {
+          "step": 80,
+          "train_kl": 0.11326,
+          "val_kl": 0.24538
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,5 @@
 # MAINTAINERS
 
-Mo McElaney - mmcelaney@us.ibm.com
+David Cox - [@davidcox](https://github.com/davidcox)
 
-JJ Asghar - jja@ibm.com
-
-Brad Topol - btopol@us.ibm.com
+Daniel Weidele

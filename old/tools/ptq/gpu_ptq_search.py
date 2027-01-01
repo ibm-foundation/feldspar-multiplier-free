@@ -1,0 +1,1602 @@
+#!/usr/bin/env python3
+"""002 cluster script: natural-threshold prune -> GPU-scale permutation
+search -> stratum quantize -> on-GPU eval. Self-contained given
+token_ids.npz; writes an fsc 2 container (no fp32) + results.json to --out-dir.
+
+Env knobs: P2_RECIPE=hard|flex, P2_RC=C0, P2_PROPOSALS=2000000,
+P2_GAMMA=1.0, P2_TARGET_BITS=7.6.
+"""
+import json
+import math
+import os
+import sys
+import time
+
+import numpy as np
+import torch
+
+REPO = os.environ.get("P2_REPO",
+                      "/path/to/checkpoints/feldspar-multiplier-free")
+sys.path.insert(0, os.path.join(REPO, "reference", "v3"))
+
+from fspec3.container import write_container            # noqa: E402
+from fspec3.conformance import AttnTreatment            # noqa: E402
+from fspec3.encode import RowEncoding                   # noqa: E402
+
+# --- challenger quantizer hook (D-great-2 follow-on; agreed w/ keeper
+# 2026-09-05, r22 record in 001-qbank NOTE) ------------------------------
+# A challenger per-tensor encoder mounts here so it inherits the recipe's
+# settle / perm / Hessian-propagation state and the eval+serialization
+# machinery unchanged — matched bytes AND matched recipe (D13's
+# substitution-protocol retraction: settling is load-bearing). Selected by
+# P2_QUANTIZER (default "fcs" = the codebook-argmin path below, byte-
+# identical). A registered encoder implements:
+#
+#   encode_rows(name, W_settled, asq, ctx) -> (rows_enc, accounting)
+#     name       : tensor name (per-tensor-class schedules — keeper's ask)
+#     W_settled  : (R, C) propagated weights in coded column order (the
+#                  same array the fcs argmin sees at this point)
+#     asq        : (C,) activation E[x^2] for this tensor's input columns
+#     ctx        : dict — {"RC": RC, "MENU": MENU, "e_rows": e_np,
+#                  "perm": perm_np, "rate_budget": <coded bpw target>}
+#     returns    : rows_enc in SPEC v4.10 DECLARED-VARIANT terms (the
+#                  container writer refuses undeclared variants), plus a
+#                  per-component accounting dict (directions/tree/scales
+#                  separately, D13 reporting rule).
+# A challenger that does not fit the v4.10 vocabulary triggers a
+# draft-normative spec amendment BEFORE it gets a container — not an
+# opaque payload (v4.10 reader-refusal rule).
+QUANTIZERS = {}                       # name -> encode_rows callable
+QUANTIZER = os.environ.get("P2_QUANTIZER", "fcs")
+if QUANTIZER == "magtree":            # lazy: challengers register only when selected
+    from quantizer_magtree import register as _mt_register
+    _mt_register(QUANTIZERS)
+from fspec3.fastenc import _codebook, decode_tensor     # noqa: E402
+
+DEV = os.environ.get("P2_DEV", "cuda")
+MODEL = os.environ.get("P2_MODEL", "gpt2")   # any GPT2LMHeadModel size
+RC = os.environ.get("P2_RC", "C0")
+MENU = int(os.environ.get("P2_MENU", "0"))   # spec §7 support menu for the MATMUL books
+assert MENU == 0 or os.environ.get("P2_RD", "0") != "1", \
+    "P2_MENU with RDMODE: RD_BITS prices the 24-unit books; re-derive before combining"
+# (2 = cross8+zero: error-propagated re-code onto the axis+ZERO stratum —
+#  the Track-P-analog support start for deep-qat 003 arm B; embeds/head
+#  stay menu 0, same weights-only scope as the QAT arm). Perm-search
+#  scoring stays on the BASE C0/menu-0 book (record-line behavior).
+RECIPE = os.environ.get("P2_RECIPE", "hard")
+SEARCH = os.environ.get("P2_SEARCH", "descent")
+# P2_EMBED: code the INPUT embeddings on the codebook — the token table at
+# class P2_EMBED_RC (default C2), the position table (where the arch has
+# one) at P2_POS_RC (default C4) — and code the OUTPUT HEAD as its own
+# tensor at P2_HEAD_RC. Container format fsc 2 (2026-08-17) carries NO
+# fp32, so the head is coded, never left as an fp32 sidecar (the tie is a
+# training choice, not a serving one: a tied model is untied and its head
+# coded separately, at the head's own class).
+#   Rate classes (talk-session-001 RESULTS, gpt2, 2048-token smoke, all
+#   MEASURED): position table C2 +0.0211 vs C4 -0.0059 nats for +0.006 bpw
+#   whole-artifact -> C4 default; token table C2 +0.0897 vs C4 +0.0217 for
+#   +0.311 bpw whole-artifact -> a rate-distortion choice, C2 default and
+#   exposed to the quality-first search. HEAD: the 2026-08-10 measurement
+#   coded the head at the LOW-rate token class (+19.7 nats: the head is a
+#   separate quantization problem, not an embedding); its rate class is
+#   re-opened quality-first on the cluster (this branch's experiment) —
+#   until that lands the default is the top of the ladder, C4, so the
+#   artifact errs on quality. Default ON.
+# P2_PROFILE=1 (2026-08-18): produce a spec v4.5 EXACT-PROFILE checkpoint —
+# the export folds are applied to the weights BEFORE coding (1/ln2 into
+# q_proj and gate_proj, ln2 into up_proj, the residual multiplier into
+# o_proj/down_proj, sqrt(D) into every RMSNorm gain), eps_d written as exact
+# ints, the §12 path (c) rope table (f_r=12, generated by fspec3.profile
+# from rigorous enclosures) stored as the dyad tensor rope_cs, and arch.json
+# written with the "profile" block. The in-job torch eval UNFOLDS the decoded
+# weights in fp32 (an approximation, labelled); the artifact's exact number
+# is the profile engine's (LM_IMPL=rust FC_EXACT=profile). Dense archs only.
+PROFILE = os.environ.get("P2_PROFILE", "0") == "1"
+PROFILE_CTX = int(os.environ.get("P2_PROFILE_CTX", "512"))
+HEAD_FOLD = 1.0                                     # set by the preflight: 1/logits_scaling when it is not a power of two
+EMBED = os.environ.get("P2_EMBED", "1") == "1"
+EMBED_RC = os.environ.get("P2_EMBED_RC", "C2")     # token table
+POS_RC = os.environ.get("P2_POS_RC", "C4")         # position table (gpt2 wpe)
+HEAD_RC = os.environ.get("P2_HEAD_RC", "C4")       # output head, own tensor
+
+# P2_ALGO: "record" = the low-rate recipe (perm search + Hessian
+# propagation + centering); "actw" = plain activation-weighted exact
+# argmin per column, identity permutation, NO propagation — the
+# leaderboard-1 algorithm, which BEATS the record recipe at C2 and
+# above (propagation loses 0.07 nats there, leaderboard 1b). The
+# quality-first solver uses actw for high-rate probes.
+ALGO = os.environ.get("P2_ALGO", "record")
+SCOREW = os.environ.get("P2_SCOREW", "act")
+CENTER = os.environ.get("P2_CENTER", "0") == "1"
+DYAD = os.environ.get("P2_DYAD", "0") == "1"
+GAUGE = os.environ.get("P2_GAUGE", "0") == "1"
+DIAG = os.environ.get("P2_DIAG", "0") == "1"
+# outlier-survey-001 (2026-08-15): migration strength. 1.0 = the original
+# arm (weight column x activation-RMS ratio, i.e. SmoothQuant alpha=1: the
+# whole outlier moves into the weights); 0.5 = SmoothQuant's default split.
+# MuP 3B/8B streams carry 5-15x outlier channels: alpha=1 puts 5-15x
+# into weight columns (past the 8x per-chunk octave), alpha=0.5 puts 2-4x.
+DIAG_ALPHA = float(os.environ.get("P2_DIAG_ALPHA", "1.0"))
+RDMODE = os.environ.get("P2_RD", "0") == "1"
+RD_TARGET = float(os.environ.get("P2_RD_TARGET", "0"))  # 0 = global lam
+RD_LAMBDA = float(os.environ.get("P2_RD_LAMBDA", "0"))
+# D-great-2 (2026-09-05): per-projection-ROLE lambda multipliers for the
+# global-lambda mode, e.g. "down_proj:4,o_proj:4" — rows of a tensor
+# whose name ends with the key are priced at lam*mult (higher mult =
+# fewer bits for that role). Tests Hay's residual-writer finding
+# (larql ingest 2026-09-05) against our one-price allocation. Global
+# mode only; default empty = today's behavior exactly.
+RD_ROLE_LAM = {k: float(v) for k, v in
+               (kv.split(":") for kv in
+                os.environ.get("P2_RD_ROLE_LAM", "")
+                .replace(";", ",").split(",") if kv)}
+# D-great-2b: per-role FIXED-class override, e.g. "down_proj:C3" — forces
+# every row of a matching tensor to that rate class (near-top single-class
+# demotion, Hay's regime). Default empty = no override.
+RC_ROLE = {k: v for k, v in
+           (kv.split(":") for kv in
+            os.environ.get("P2_RC_ROLE", "").replace(";", ",").split(",") if kv)}
+# (";" accepted as separator — LSF bsub -env splits its list on ",",
+#  which silently truncated a comma-separated value; job 1436215/16
+#  incident, 2026-09-05.)
+RD_CLASSES = ["C0-", "C0", "C1", "C2", "C3", "C4"]   # v4.1 ladder
+# enumerative bits per CHUNK (log2 of the per-chunk code count); the
+# reported rate is bytes on disk, never these estimates
+RD_BITS = {"C0-": 6.60, "C0": 7.59, "C1": 9.59, "C2": 11.59, "C3": 13.59, "C4": 15.59,
+           # ternary tensor-class profile (fspec3/ternary.py): 4*log2(3), 4*log2(5)
+           "T1": 6.34, "T2": 9.29}
+# P2_RD_CLASSES="T1,T2" restricts the per-row allocator to a subset — for
+# the ternary profile this IS the proposal's rate matching (per-row depth
+# class = the rate class, allocator verbatim). One family per tensor: a
+# stream cannot mix Hurwitz and ternary rows (fspec3.stream), so a mixed
+# list is refused here rather than at serialization.
+if os.environ.get("P2_RD_CLASSES"):
+    RD_CLASSES = [c.strip() for c in os.environ["P2_RD_CLASSES"].split(",") if c.strip()]
+    _fam = {c.startswith("T") for c in RD_CLASSES}
+    assert len(_fam) == 1, f"P2_RD_CLASSES mixes weight-code families: {RD_CLASSES}"
+    assert all(c in RD_BITS for c in RD_CLASSES), RD_CLASSES
+    assert RC.startswith("T") == RD_CLASSES[0].startswith("T"), \
+        f"P2_RC={RC} is not of the P2_RD_CLASSES family {RD_CLASSES}"
+# EARLY refusal (sleepy-clarke review, 2026-08-23): a ternary P2_RC with
+# the default Hurwitz RD ladder (or vice versa) would allocate rows the
+# stream writer must then reject at serialization — fail at startup with
+# the fix named, never hours in.
+if RDMODE:
+    assert RC.startswith("T") == RD_CLASSES[0].startswith("T"), \
+        (f"P2_RD=1 with P2_RC={RC} but RD ladder {RD_CLASSES}: one weight-"
+         f"code family per tensor. Set P2_RD_CLASSES=T1,T2 for the ternary "
+         f"profile (or a Hurwitz P2_RC for the default ladder).")
+
+
+def unit_left_mats():
+    """(24,4,4) left-multiplication matrices of the canonical units
+    (Appendix A order): x -> u*x. Signed permutations / half-integer
+    butterflies — adds and shifts on a datapath."""
+    from fspec3.units import UNITS_D
+    U = np.zeros((24, 4, 4))
+    for k, ud in enumerate(UNITS_D):
+        a, b, c, d = (v / 2.0 for v in ud)
+        U[k] = [[a, -b, -c, -d],
+                [b, a, -d, c],
+                [c, d, a, -b],
+                [d, -c, b, a]]
+    return U
+
+
+def dyadize(a, bits=16):
+    """P2_DYAD=1 (opt-in, default OFF): SNAP a side tensor onto the coarse
+    dyadic grid k*2^s, |k|<2^15, per-tensor scale. This is a LOSSY snap of
+    norms/biases and is labelled as such wherever quoted (its nll is
+    printed separately). It is NOT the container's `dyad` kind: format
+    fsc 2 stores every side tensor as the exact dyadic each f32 already
+    is (lossless) regardless of this knob; this knob only coarsens the
+    values first. Kept for the record; not the direction."""
+    a = np.asarray(a, dtype=np.float64)
+    m = float(np.abs(a).max())
+    if m == 0.0:
+        return a.astype(np.float32)
+    step = 2.0 ** np.ceil(np.log2(m / (2 ** (bits - 1) - 1)))
+    return (np.round(a / step) * step).astype(np.float32)
+PROPOSALS = int(os.environ.get("P2_PROPOSALS", "2000000"))
+# D-great-4 (2026-09-14): perm-search RNG seed, exposed so a seeded
+# replication can separate search run-to-run variance from a real
+# proposal-budget / objective-coupling effect. Default 13 = the prior
+# pinned seed (search_perm's own default), so unseeded runs are unchanged.
+PERM_SEED = int(os.environ.get("P2_SEED", "13"))
+GAMMA = float(os.environ.get("P2_GAMMA", "1.0"))
+TARGET_BITS = float(os.environ.get("P2_TARGET_BITS", "7.6"))
+OUT = os.environ.get("P2_OUT",
+                     "/path/to/checkpoints/spec-v3-002/out")
+IDS = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "..", "fixtures", os.environ.get("P2_IDS", "token_ids.npz")))
+
+
+def get_arch(model):
+    """Architecture adapter: coded matmuls + fp sidecar params.
+
+    Returns (mats, sidecars, conv1d) where mats is [(name, module)]
+    for every weight matmul to code, sidecars maps fp-dict keys to
+    tensors (embeddings, norms — everything declared fp), and conv1d
+    says whether weights are stored (in, out) (GPT-2 Conv1D) vs the
+    nn.Linear (out, in). Names are relative to the arch root
+    (transformer / model) so param_of can resolve them back.
+    """
+    mats, sc = [], {}
+    if hasattr(model, "transformer"):          # GPT-2 family
+        tr = model.transformer
+        sc["wte"] = tr.wte.weight
+        sc["wpe"] = tr.wpe.weight
+        sc["ln_f.weight"] = tr.ln_f.weight
+        sc["ln_f.bias"] = tr.ln_f.bias
+        for i, blk in enumerate(tr.h):
+            for tag, mod in (("attn.c_attn", blk.attn.c_attn),
+                             ("attn.c_proj", blk.attn.c_proj),
+                             ("mlp.c_fc", blk.mlp.c_fc),
+                             ("mlp.c_proj", blk.mlp.c_proj)):
+                mats.append((f"h.{i}.{tag}", mod))
+            for tag in ("ln_1.weight", "ln_1.bias",
+                        "ln_2.weight", "ln_2.bias"):
+                ln, attr = tag.split(".")
+                sc[f"h.{i}.{tag}"] = getattr(getattr(blk, ln), attr)
+        return mats, sc, True
+    tr = model.model                           # llama/mup family
+    # Audit note (fix 7): the (tied) lm_head is fp32 under the
+    # weights-only class and is NOT in `mats`, so no bias correction
+    # applies to it — correct for this class (there is no head bias to
+    # correct); if the head is ever coded it joins `mats` and the
+    # centering chain reaches it automatically.
+    sc["embed_tokens"] = tr.embed_tokens.weight
+    sc["norm.weight"] = tr.norm.weight
+    for i, blk in enumerate(tr.layers):
+        for tag, mod in (("self_attn.q_proj", blk.self_attn.q_proj),
+                         ("self_attn.k_proj", blk.self_attn.k_proj),
+                         ("self_attn.v_proj", blk.self_attn.v_proj),
+                         ("self_attn.o_proj", blk.self_attn.o_proj),
+                         ("mlp.gate_proj", blk.mlp.gate_proj),
+                         ("mlp.up_proj", blk.mlp.up_proj),
+                         ("mlp.down_proj", blk.mlp.down_proj)):
+            mats.append((f"layers.{i}.{tag}", mod))
+        sc[f"layers.{i}.input_layernorm.weight"] = \
+            blk.input_layernorm.weight
+        sc[f"layers.{i}.post_attention_layernorm.weight"] = \
+            blk.post_attention_layernorm.weight
+    return mats, sc, False
+
+
+def search_e_rows(Wsel, asq_p, vals_cb, R, n, e_menu=range(-3, 2)):
+    """Per-row octave search against a given codebook: for each row, the
+    e in e0+menu minimizing the activation-weighted independent-column
+    argmin cost. Returns (e_rows long, best_cost)."""
+    live_rms = (Wsel.pow(2).sum(1) / (Wsel != 0).sum(1).clamp_min(1)).sqrt() \
+        .clamp_min(1e-30)
+    e0 = torch.round(torch.log2(live_rms))
+    zw_all = Wsel.reshape(R, n, 4) * asq_p.reshape(n, 4)[None]
+    n2w_all = torch.einsum("nc,kc->nk", asq_p.reshape(n, 4).double(), vals_cb * vals_cb)
+    best_cost = torch.full((R,), float("inf"), device=DEV, dtype=torch.float64)
+    e_rows = torch.zeros(R, dtype=torch.long, device=DEV)
+    blk = max(1, (1 << 27) // (n * len(vals_cb)))
+    for de in e_menu:
+        ec = e0 + de
+        s_ = torch.pow(2.0, ec.double())
+        cost = torch.empty(R, device=DEV, dtype=torch.float64)
+        for r0 in range(0, R, blk):
+            sb = s_[r0:r0 + blk][:, None, None]
+            dots = torch.einsum("rnc,kc->rnk", zw_all[r0:r0 + blk], vals_cb)
+            cost[r0:r0 + blk] = ((sb * sb) * n2w_all[None] - 2.0 * sb * dots).min(2).values.sum(1)
+        better = cost < best_cost
+        best_cost = torch.where(better, cost, best_cost)
+        e_rows = torch.where(better, ec.long(), e_rows)
+    return e_rows, best_cost
+
+
+JOINT_E = os.environ.get("P2_JOINT_E", "1") == "1"   # audit item 29 (2026-08-16): a row assigned class Ck by RD keeps its exponent searched on the C0 book unless this is on; measured at high rate: gpt2 RD3.5 +0.107->+0.068, RD3.75 +0.075->+0.049, SmolLM2 RD3.75 +0.392->+0.283 (round 2 saw no gain only because at 2.25 bpw almost no rows are C3/C4)
+# audit fix 28: RD row costs in a COMMON unit — multiply the codebook-unit
+# cost by 2^(2e) (undo the per-row scale normalization) and by the row's
+# OUTPUT importance (downstream E[x^2] of this row's output, when known),
+# so lambda prices model-level distortion, not a per-row proxy that
+# differs by 2^(2e) per row and by output energy per tensor.
+RD_COMMON = os.environ.get("P2_RD_COMMON", "1") == "1"
+
+
+def block_of(name):
+    """Transformer-block index of a coded tensor name (h.<i>.* or
+    layers.<i>.*); used to schedule sequential calibration per block."""
+    parts = name.split(".")
+    return int(parts[1])
+
+
+def param_of(model, key):
+    """Resolve an fp-dict key back to the model parameter."""
+    if key.split(".")[0] == "lm_head":
+        mod = model        # the (untied) head hangs off the top-level model
+    else:
+        mod = model.transformer if hasattr(model, "transformer") \
+            else model.model
+    for part in key.split("."):
+        mod = mod[int(part)] if part.isdigit() else getattr(mod, part)
+    return mod if torch.is_tensor(mod) else mod.weight
+
+def _attn_decl():
+    """The X1 declaration must state what is ACTUALLY coded in this run
+    (audit item 27: a fixed string went stale when embeddings became
+    coded). Built at write time from the knobs."""
+    # NOTE: the .fs3 stream header holds the note in < 256 bytes
+    # (fspec3.stream.write_fs3); keep this terse — a too-long note killed
+    # six cluster runs at WRITE time on 2026-08-18 (jobs 976826 etc.).
+    embeds = f"emb {EMBED_RC}/pos {POS_RC}/head {HEAD_RC} coded"
+    side = "sides SNAPPED int16x2^s (P2_DYAD=1, lossy) as dyad" if DYAD else "sides exact dyad"
+    note = (f"PTQ {ALGO} seq={int(SEQ_CALIB)} damp={DAMP_MODE}: attn fp32 torch; "
+            f"weights coded; {embeds}; {side}; fsc 2 no fp32{'; EXACT-PROFILE v4.5 folds' if PROFILE else ''}")
+    assert len(note) < 256, len(note)
+    return AttnTreatment("fp32", "fp32", "fp32", False, note)
+
+ATTN = None   # built by _attn_decl() at write time
+
+
+NLL_LAST = {}   # audit fix 14: per-window stats of the last nll() call
+
+
+def nll(model, ids, ctx=512):
+    """Mean nll per predicted token over non-overlapping ctx windows.
+    Also records per-window means and the standard error of the mean
+    (NLL_LAST) so +-0.02 differences are read against noise, not as
+    results (32 windows at 16k tokens -> s.e.m. ~0.02-0.03 nats)."""
+    tot, n = 0.0, 0
+    per = []
+    with torch.no_grad():
+        for i in range(0, len(ids) - ctx, ctx):
+            w = torch.tensor(ids[i:i + ctx], device=DEV)[None]
+            out = model(w, labels=w)
+            tot += float(out.loss) * (ctx - 1)
+            n += ctx - 1
+            per.append(float(out.loss))
+    m = tot / n
+    if len(per) > 1:
+        sd = float(np.std(per, ddof=1))
+        NLL_LAST.update({"mean": m, "windows": len(per), "sd": sd,
+                         "sem": sd / len(per) ** 0.5, "per_window": list(per)})
+    return m
+
+
+CALIB_SEQS = int(os.environ.get("P2_CALIB_SEQS", "0"))   # 0 = all of the fixture (audit fix 2: fixtures now carry 128 seqs)
+SEQ_CALIB = os.environ.get("P2_SEQ_CALIB", "1") == "1"    # sequential (per-block) calibration
+
+
+def calibrate(model, ids, only=None):
+    """Collect E[x^2], E[x x^T], E[x] at the inputs of the coded matmuls.
+    `only`: restrict to these tensor names (sequential calibration —
+    called per block, on the model as quantized so far, so layer L's
+    statistics reflect the quantized layers < L, not the fp32 model).
+    P2_CALIB_SEQS caps the number of 512-token sequences (0 = all)."""
+    stats = {}
+
+    def hook(name):
+        def fn(mod, inp, out):
+            x = inp[0].detach().reshape(-1, inp[0].shape[-1]).double()
+            if name not in stats:
+                C = x.shape[1]
+                stats[name] = [torch.zeros(C, device=DEV,
+                                           dtype=torch.float64),
+                               torch.zeros(C, C, device=DEV,
+                                           dtype=torch.float64), 0,
+                               torch.zeros(C, device=DEV,
+                                           dtype=torch.float64)]
+            s = stats[name]
+            s[0] += (x * x).sum(0)
+            s[1] += x.T @ x
+            s[2] += x.shape[0]
+            s[3] += x.sum(0)
+        return fn
+
+    hs = []
+    mats, _, _ = get_arch(model)
+    for name, mod in mats:
+        if only is not None and name not in only:
+            continue
+        hs.append(mod.register_forward_hook(hook(name)))
+    nseq = 0
+    with torch.no_grad():
+        for i in range(0, len(ids) - 512, 512):
+            model(torch.tensor(ids[i:i + 512], device=DEV)[None])
+            nseq += 1
+            if CALIB_SEQS and nseq >= CALIB_SEQS:
+                break
+    for h in hs:
+        h.remove()
+    return {k: (v[0] / v[2], v[1] / v[2], v[3] / v[2])
+            for k, v in stats.items()}
+
+
+DAMP_MODE = os.environ.get("P2_DAMP", "mean")   # mean (GPTQ-conventional, DEFAULT: measured better on gpt2 in both audit rounds; diag's round-1 SmolLM2 win was the 128-seq calib data, not damping) | diag (per-column, audit fix 6)
+
+
+def hinv_of(H, damp=0.01):
+    H = H.double().clone()
+    if DAMP_MODE == "diag":
+        # audit fix 6 (option): per-column damping so wide-dynamic-range
+        # inputs (attention outputs vs MLP hidden) are not over/under-
+        # regularized by one scalar
+        H[torch.arange(len(H)), torch.arange(len(H))] += \
+            damp * H.diagonal() + 1e-8
+    else:
+        H[torch.arange(len(H)), torch.arange(len(H))] += \
+            damp * H.diagonal().mean() + 1e-8
+    L = torch.linalg.cholesky(H)
+    return torch.cholesky_inverse(L)
+
+
+# 2026-08-15 (David: "something is still wrong with the PTQ algorithm"):
+# two defects in the Hessian-propagation path, both fixed here, both
+# switchable back for A/B.
+#
+# P2_PROP = chol (DEFAULT) | fullinv (the old code)
+#   OBS/GPTQ's update after quantizing block B must use the inverse
+#   Hessian of the CURRENTLY FREE columns F, (H_FF)^-1 — not the
+#   sub-blocks of the full inverse H^-1 (they differ by the Schur term
+#   for every block after the first). The old code used the full-inverse
+#   sub-blocks. With U = upper Cholesky of H^-1 one has, for a suffix set
+#   F, (H_FF)^-1 = U_FF^T U_FF, hence for block B at the head of F:
+#     metric      M_B      = U_BB^T U_BB
+#     propagation W[:,rest] -= (err_B @ U_BB^-1) @ U[B, rest]
+#   (this IS the GPTQ Cholesky formulation, in block form).
+#
+# P2_BLOCK_METRIC = hinv (DEFAULT) | diag
+#   the 4-wide codeword argmin must minimize err^T M_B err with the SAME
+#   M_B the propagation assumes; the old code minimized under diag(E[x^2])
+#   (fine for scalar GPTQ, where a per-column decision has no metric; not
+#   for vector codes). actw (no propagation) always uses diag — that IS
+#   its objective.
+PROP_MODE = os.environ.get("P2_PROP", "chol")
+BLOCK_METRIC = os.environ.get("P2_BLOCK_METRIC", "diag")   # synthetic test 2026-08-15: hinv metric LOSES to diag at every class/conditioning (greedy under a quantized future); default diag
+
+
+def prop_factor(Hinv_p):
+    """The matrix the block loop propagates with: upper Cholesky of H^-1
+    (chol) or H^-1 itself (fullinv, legacy)."""
+    if PROP_MODE == "chol":
+        return torch.linalg.cholesky(Hinv_p, upper=True)
+    return Hinv_p
+
+
+def block_M(F, cols):
+    """The block metric / update matrix M_B for block `cols` given the
+    propagation factor F (see above)."""
+    if PROP_MODE == "chol":
+        Ub = F[cols, cols]
+        return Ub.T @ Ub
+    return torch.linalg.inv(F[cols, cols])
+
+
+def block_update(F, cols, err, rest):
+    """Return the correction to subtract from W[:, rest] for block error
+    err (rows x 4)."""
+    if PROP_MODE == "chol":
+        Ub = F[cols, cols]
+        return (err @ torch.linalg.inv(Ub)) @ F[cols, rest]
+    return (err @ torch.linalg.inv(F[cols, cols])) @ F[cols, rest]
+
+
+def block_metric(vals, wgt, F, cols, propagate):
+    """(vM, n2) so a block's argmin cost is n2 - 2 z @ vM.T.
+    propagate=False or BLOCK_METRIC=diag: M = diag(wgt); else M = M_B."""
+    if propagate and BLOCK_METRIC == "hinv":
+        M = block_M(F, cols)
+        M = 0.5 * (M + M.T)
+        vM = vals @ M
+    else:
+        vM = vals * wgt[None, :]
+    n2 = (vals * vM).sum(1)
+    return vM, n2
+
+
+def natural_prune(W, Hinv, asq, vals, n2c, gamma):
+    """Stage 1, calibrated (David): OBD saliency w^2/[H^-1]_ii (what
+    other columns can compensate), noise floor from an e-SEARCHED trial
+    encode; keep iff saliency > gamma x floor. SparseGPT column sweep
+    with propagation. Returns Wp, keep."""
+    R, C = W.shape
+    hd = Hinv.diagonal().clamp_min(1e-12)
+    sal = (W * W) / hd[None, :]
+    # e-searched trial encode for the floor (weighted residual energy)
+    rms = W.pow(2).mean(1).sqrt().clamp_min(1e-30)
+    e0 = torch.round(torch.log2(rms))
+    best_res = None
+    for de in range(-3, 2):
+        sc = torch.pow(2.0, (e0 + de).double())[:, None]
+        Z = (W / sc).reshape(-1, 4)
+        idx = (n2c[None, :] - 2.0 * (Z @ vals.T)).argmin(1)
+        resid = (((Z - vals[idx]).reshape(R, C) * sc) ** 2
+                 * asq.clamp_min(1e-12)[None, :])
+        rsum = resid.sum(1, keepdim=True)
+        if best_res is None:
+            best_res, best_sum = resid, rsum
+        else:
+            better = rsum < best_sum
+            best_res = torch.where(better, resid, best_res)
+            best_sum = torch.where(better, rsum, best_sum)
+    # floor in SALIENCY units: convert weighted residual energy to the
+    # OBD scale via the same 1/hd weighting basis
+    floor = (best_res / asq.clamp_min(1e-12)[None, :] / hd[None, :]) \
+        .mean()
+    keep = sal > gamma * floor
+    Wk = W.clone()
+    for c in range(C):
+        pr = ~keep[:, c]
+        if not pr.any():
+            continue
+        z = torch.zeros_like(Wk[:, c])
+        err = torch.where(pr, Wk[:, c], z) / Hinv[c, c].clamp_min(1e-12)
+        if c + 1 < C:
+            Wk[:, c + 1:] -= err[:, None] * Hinv[c, c + 1:][None, :]
+        Wk[:, c] = torch.where(pr, z, Wk[:, c])
+    return Wk, keep
+
+
+PERM_ROWS = int(os.environ.get("P2_PERM_ROWS", "512"))   # audit fix 8 proposed 2048: no measured gain (round 2, with joint-e); default stays 512
+
+
+# ---- textbook integer CONTROLS (2026-08-15): the codec cells need a
+# known algorithm beside them in the SAME harness / calibration / eval.
+#   P2_ALGO=int_rtn   round-to-nearest, asymmetric min-max per group
+#   P2_ALGO=int_gptq  scalar GPTQ (Frantar et al.): Cholesky of H^-1,
+#                     column-sequential, block size 128, per-group params
+#                     computed when the group is reached (GPTQ's default,
+#                     no act-order); asymmetric min-max per group
+#   P2_INT_BITS (default 4), P2_INT_GROUP (default 128).
+# Rate: bits + (16+16)/group bpw with fp16 scale+zero (4.25 bpw at 4/128).
+# No container is written for a control; the eval lines are the result.
+INT_BITS = int(os.environ.get("P2_INT_BITS", "4"))
+INT_GROUP = int(os.environ.get("P2_INT_GROUP", "128"))
+#   P2_ALGO=ref_gptq  the VENDORED reference implementation (IST-DASLab/gptq,
+#                     tools/ptq/ref_gptq), fed the same H; P2_ACTORDER=1 for
+#                     act-order (columns by descending H diagonal), groups
+#                     formed in that order as the reference does.
+ACTORDER = os.environ.get("P2_ACTORDER", "0") == "1"
+#   P2_TRITS=1 (ref_gptq only): the vendored quantizer's own ternary mode
+#   (Quantizer.configure(trits=True): three levels {zero, 0, scale} per
+#   group from min/max, quant.py `maxq < 0` branch) — the reference-GPTQ
+#   ternary CONTROL for gate G-T3, textbook, NOT the codec's ternary
+#   profile (that one is P2_RC=T1|T2 / P2_RD_CLASSES=T1,T2 and writes a
+#   container). Rate: log2(3) + 32/group bpw with fp16 scale+zero.
+TRITS = os.environ.get("P2_TRITS", "0") == "1"
+INT_ALGOS = ("int_rtn", "int_gptq", "ref_gptq")
+
+
+def ref_gptq_layer(mod, H, bits=INT_BITS, group=INT_GROUP, actorder=ACTORDER,
+                   trits=TRITS):
+    """Run the reference GPTQ on `mod` in place with our calibration H."""
+    from ref_gptq import GPTQ, Quantizer
+    g = GPTQ(mod)
+    g.quantizer = Quantizer()
+    g.quantizer.configure(bits, perchannel=True, sym=False, mse=False,
+                          trits=trits)
+    g.H = H.float().to(mod.weight.device)
+    g.nsamples = 1
+    g.fasterquant(blocksize=128, percdamp=.01, groupsize=group,
+                  actorder=actorder, static_groups=False)
+    g.free()
+
+
+def _int_params(Wg, bits):
+    """Asymmetric min-max scale/zero per row for a (R x g) group."""
+    maxq = 2 ** bits - 1
+    wmin = Wg.min(1).values.clamp_max(0.0)
+    wmax = Wg.max(1).values.clamp_min(0.0)
+    both0 = (wmin == 0) & (wmax == 0)
+    wmin = torch.where(both0, -torch.ones_like(wmin), wmin)
+    wmax = torch.where(both0, torch.ones_like(wmax), wmax)
+    scale = (wmax - wmin) / maxq
+    zero = torch.round(-wmin / scale)
+    return scale, zero, maxq
+
+
+def _int_q(w, scale, zero, maxq):
+    q = torch.clamp(torch.round(w / scale) + zero, 0, maxq)
+    return scale * (q - zero)
+
+
+def int_rtn(W, bits=INT_BITS, group=INT_GROUP):
+    R, C = W.shape
+    Q = torch.empty_like(W)
+    for g0 in range(0, C, group):
+        Wg = W[:, g0:g0 + group]
+        sc, z, mq = _int_params(Wg, bits)
+        Q[:, g0:g0 + group] = _int_q(Wg, sc[:, None], z[:, None], mq)
+    return Q
+
+
+def int_gptq(W, H, bits=INT_BITS, group=INT_GROUP, blocksize=128):
+    """Reference scalar GPTQ, block-sequential with Cholesky of H^-1."""
+    W = W.clone()
+    R, C = W.shape
+    Hd = H.double().clone()
+    dead = Hd.diagonal() == 0
+    Hd[dead, dead] = 1.0
+    W[:, dead] = 0.0
+    Hd[torch.arange(C), torch.arange(C)] += 0.01 * Hd.diagonal().mean()
+    L = torch.linalg.cholesky(Hd)
+    Hinv = torch.cholesky_inverse(L)
+    U = torch.linalg.cholesky(Hinv, upper=True)
+    Q = torch.zeros_like(W)
+    sc = z = mq = None
+    for i1 in range(0, C, blocksize):
+        i2 = min(i1 + blocksize, C)
+        W1 = W[:, i1:i2].clone()
+        Q1 = torch.zeros_like(W1)
+        Err1 = torch.zeros_like(W1)
+        U1 = U[i1:i2, i1:i2]
+        for i in range(i2 - i1):
+            col = i1 + i
+            if col % group == 0:
+                sc, z, mq = _int_params(W[:, col:col + group], bits)
+                sc, z = sc[:, None], z[:, None]
+            w = W1[:, i:i + 1]
+            d = U1[i, i]
+            q = _int_q(w, sc, z, mq)
+            Q1[:, i:i + 1] = q
+            err = (w - q) / d
+            W1[:, i:] -= err @ U1[i:i + 1, i:]
+            Err1[:, i:i + 1] = err
+        Q[:, i1:i2] = Q1
+        W[:, i2:] -= Err1 @ U[i1:i2, i2:]
+        W[:, i1:i2] = Q1
+    return Q
+
+
+PERM_MODE = os.environ.get("P2_PERM", "search")   # search | identity (A/B: record recipe without the permutation search)
+
+
+def search_perm(Wp, keep, asq, vals, allowed16, budget, uniform_w=0.15,
+                row_sample=None, seed=13, masked=True, score_w=None):
+    """Stage 2: seeded + batched steepest-descent 2-opt, GPU-scale.
+    fp32 scoring, FIXED batch shapes (invalid proposals masked, never
+    dropped) so the allocator reuses buffers instead of fragmenting."""
+    g = torch.Generator(device=DEV).manual_seed(seed)
+    vals = vals.float()
+    R, C = Wp.shape
+    n = C // 4
+    row_sample = row_sample or PERM_ROWS
+    rows = torch.randperm(R, generator=g, device=DEV)[:min(row_sample, R)]
+    Ws = Wp[rows].float()
+    sq = (score_w if score_w is not None else asq) \
+        .float().clamp_min(1e-12)
+    # AUDIT FIX 8: score the permutation at the octave the ENCODER will
+    # pick (per-row searched e against the same weighted objective), not
+    # at a fixed rms-2 guess. Identity-order stand-in for the search:
+    # e is a per-row scalar and permuting columns does not change a
+    # row's rms or its best e materially, so search once here.
+    e_rows, _ = search_e_rows(Ws.double(), sq.double(), vals.double(),
+                              len(Ws), n)
+    scale = torch.pow(2.0, e_rows.float())[:, None]
+    live = keep[rows].double()
+
+    def chunk_cost(perm):
+        Zw = (Ws[:, perm] / scale) * sq[perm][None, :]
+        Z = Zw.reshape(-1, n, 4)
+        sal = (Ws[:, perm] ** 2 * sq[perm][None, :]).reshape(-1, n, 4)
+        top2 = sal.argsort(dim=2, descending=True)[:, :, :2]
+        pb = (1 << top2[..., 0]) | (1 << top2[..., 1])
+        n2w = torch.einsum("nc,kc->nk", sq[perm].reshape(n, 4),
+                           vals * vals)
+        full = n2w[None] - 2.0 * torch.einsum("snc,kc->snk", Z, vals)
+        if masked:
+            full = torch.where(allowed16[pb], full,
+                               torch.full_like(full, float("inf")))
+        return full.min(2).values, sal.sum(2)
+
+    def total(cc, mass):
+        cv2 = (mass.var(1) / (mass.mean(1) ** 2 + 1e-30)).mean()
+        return (float(cc.sum()) * (1.0 + uniform_w * float(cv2)))
+
+    # seeds: liveness-sorted template + banded randoms (audit note 10:
+    # with no pruning `live` is all-ones and this order is arbitrary — the
+    # seeds are then plain random templates; harmless, documented)
+    order = live.mean(0).argsort(descending=True)
+    half = C // 2
+    seeds = [order.clone()]
+    for _ in range(63):
+        kp = order[:half][torch.randperm(half, generator=g, device=DEV)]
+        pr = order[half:][torch.randperm(C - half, generator=g,
+                                        device=DEV)]
+        p = torch.empty(C, dtype=torch.long, device=DEV)
+        p[0::4] = kp[0::2]
+        p[1::4] = kp[1::2]
+        p[2::4] = pr[0::2]
+        p[3::4] = pr[1::2]
+        seeds.append(p)
+    scores = []
+    for p in seeds:
+        cc, m = chunk_cost(p)
+        scores.append(total(cc, m))
+    best = seeds[int(np.argmin(scores))].clone()
+
+    if SEARCH == "random":
+        # pure random control (David): mass-score fresh template
+        # permutations, keep the single best — no locality assumptions
+        bs = min(scores)
+        n_draws = max(1, budget // 100)
+        for it in range(n_draws):
+            if it % max(1, n_draws // 8) == 0:
+                print(f"    random: {it}/{n_draws} best={bs:.6g}",
+                      flush=True)
+            kp = order[:half][torch.randperm(half, generator=g,
+                                             device=DEV)]
+            pr = order[half:][torch.randperm(C - half, generator=g,
+                                             device=DEV)]
+            p = torch.empty(C, dtype=torch.long, device=DEV)
+            p[0::4] = kp[0::2]
+            p[1::4] = kp[1::2]
+            p[2::4] = pr[0::2]
+            p[3::4] = pr[1::2]
+            cc0, m0 = chunk_cost(p)
+            s0 = total(cc0, m0)
+            if s0 < bs:
+                bs = s0
+                best = p.clone()
+        return best.cpu().numpy()
+
+    cc, mass = chunk_cost(best)
+    cur = total(cc, mass)
+    seed_score = cur
+    n_acc = 0
+
+    P = 4096
+    rounds = max(1, budget // P)
+    T = None
+    stall = 0
+    for rnd in range(rounds):
+        if rnd % max(1, rounds // 8) == 0:
+            print(f"    {SEARCH}: round {rnd}/{rounds} "
+                  f"best={cur:.6g} accepts={n_acc}", flush=True)
+        a = torch.randint(0, C, (P,), generator=g, device=DEV)
+        b = torch.randint(0, C, (P,), generator=g, device=DEV)
+        bad = ((a % 4 < 2) != (b % 4 < 2)) | (a // 4 == b // 4)
+        ca, cb = a // 4, b // 4
+        colsA = best[ca[:, None] * 4 + torch.arange(4, device=DEV)]
+        colsB = best[cb[:, None] * 4 + torch.arange(4, device=DEV)]
+        colsA[torch.arange(len(a), device=DEV), a % 4] = best[b]
+        colsB[torch.arange(len(b), device=DEV), b % 4] = best[a]
+        cols = torch.cat([colsA, colsB], 1)          # (P', 8)
+        Wsub = Ws[:, cols]                           # (S, P', 8)
+        sq8 = sq[cols]                               # (P', 8)
+        Z = ((Wsub / scale[:, :, None]) * sq8[None]).reshape(
+            len(Ws), -1, 2, 4)
+        sal = (Wsub ** 2 * sq8[None]).reshape(len(Ws), -1, 2, 4)
+        top2 = sal.argsort(3, descending=True)[..., :2]
+        pb = (1 << top2[..., 0]) | (1 << top2[..., 1])
+        n2w = torch.einsum("pnc,kc->pnk", sq8.reshape(-1, 2, 4),
+                           vals * vals)
+        full = n2w[None] - 2.0 * torch.einsum("spnc,kc->spnk", Z, vals)
+        if masked:
+            full = torch.where(allowed16[pb], full,
+                               torch.full_like(full, float("inf")))
+        nc = full.min(3).values                      # (S, P', 2)
+        nm = sal.sum(3)
+        old = cc[:, torch.stack([ca, cb], 1)]        # (S, P, 2)
+        d = (nc - old).sum(0).sum(1)                 # (P,)
+        d = torch.where(bad, torch.full_like(d, float("inf")), d)
+        # batch-accept (David): take EVERY improving swap whose chunks
+        # don't collide, best-gain first — ~100x more accepted moves
+        # per round than single-accept steepest descent
+        order_d = torch.argsort(d)
+        dj = d[order_d]
+        accept = dj < -1e-9
+        if SEARCH == "anneal":
+            # batched SA: metropolis-accept worsening swaps too
+            finite = torch.isfinite(dj)
+            if T is None:
+                T = float(dj[finite].abs().median()) + 1e-12
+            Tr = T * (0.001 ** (rnd / max(rounds - 1, 1)))
+            u = torch.rand(len(dj), generator=g, device=DEV)
+            accept = accept | (finite & (u < torch.exp(-dj.clamp_min(0)
+                                                      / Tr)))
+        improving = order_d[accept]
+        if not len(improving):
+            stall += 1
+            if stall >= (50 if SEARCH == "anneal" else 5):
+                break
+            continue
+        stall = 0
+        used = torch.zeros(n, dtype=torch.bool, device=DEV)
+        for j in improving.tolist():
+            caj, cbj = int(ca[j]), int(cb[j])
+            if used[caj] or used[cbj]:
+                continue
+            used[caj] = used[cbj] = True
+            n_acc += 1
+            aj, bj = int(a[j]), int(b[j])
+            best[aj], best[bj] = best[bj].clone(), best[aj].clone()
+            cc[:, [caj, cbj]] = nc[:, j]
+            mass[:, [caj, cbj]] = nm[:, j]
+        cur = total(cc, mass)
+    print(f"    {SEARCH}: done best={cur:.6g} seed={seed_score:.6g} "
+          f"improve={(seed_score-cur)/max(abs(seed_score),1e-12):.2%} "
+          f"accepts={n_acc}", flush=True)
+    return best.cpu().numpy()
+
+
+def main():
+    t0 = time.time()
+    _attn_decl()                       # fail at START if the note would not serialize
+    if PROFILE:
+        # preflight the profile's pinned scalars BEFORE the search (job 982206 died
+        # after 2.5 h on logits_scaling=10): attention_multiplier must be a power
+        # of two (a shift); embedding_multiplier an integer; logits_scaling is
+        # folded into the coded head when it is not a power of two.
+        import math as _m
+        from transformers import AutoConfig
+        _cfg = AutoConfig.from_pretrained(MODEL)
+        _am = float(getattr(_cfg, "attention_multiplier", 1.0 / _m.sqrt(int(getattr(_cfg, "head_dim", _cfg.hidden_size // _cfg.num_attention_heads)))))
+        assert abs(_m.log2(_am) - round(_m.log2(_am))) < 1e-9, f"P2_PROFILE: attention_multiplier {_am} is not a power of two"
+        _em = float(getattr(_cfg, "embedding_multiplier", 1.0))
+        assert abs(_em - round(_em)) < 1e-9, f"P2_PROFILE: embedding_multiplier {_em} is not an integer"
+        _ls = float(getattr(_cfg, "logits_scaling", 1.0))
+        globals()["HEAD_FOLD"] = 1.0 if abs(_m.log2(_ls) - round(_m.log2(_ls))) < 1e-9 else 1.0 / _ls
+        print(f"P2_PROFILE preflight OK: attention_multiplier 2^{int(round(_m.log2(_am)))}, embedding_multiplier {int(round(_em))}, "
+              f"logits_scaling {_ls} -> {'shift' if HEAD_FOLD == 1.0 else 'FOLDED into the coded head (1/%g)' % _ls}", flush=True)
+    if not EMBED and ALGO not in INT_ALGOS:
+        # fail BEFORE the search, not after hours of it: container format
+        # fsc 2 carries no fp32, so an fp32 embedding/head cannot be written
+        raise SystemExit("P2_EMBED=0 would leave embeddings/head as fp32 — "
+                         "container format fsc 2 carries no fp32; refusing "
+                         "(set P2_EMBED=1; classes P2_EMBED_RC/P2_POS_RC/P2_HEAD_RC)")
+    os.makedirs(OUT, exist_ok=True)
+    from transformers import AutoModelForCausalLM
+    model = AutoModelForCausalLM.from_pretrained(
+        MODEL, torch_dtype=torch.float32).to(DEV)
+    model.eval()
+    eids = IDS["eval"].tolist()
+    base = nll(model, eids)
+    per_window = {"fp32": list(NLL_LAST.get("per_window", []))}   # for PAIRED comparisons across arms
+    print(f"fp32 reference nll/tok = {base:.4f}", flush=True)
+    calib = calibrate(model, IDS["calib"].tolist())
+    # stash calibration off-GPU; at 3B the H matrices alone are ~30 GB
+    calib = {k: tuple(t.cpu() for t in v) for k, v in calib.items()}
+    # audit fix 28: keep the fp32-model E[x^2] of every tensor for OUTPUT
+    # importance lookups (a consumer's stats are re-collected only after
+    # this tensor is quantized under sequential calibration, so the
+    # up-front snapshot is the one available at pricing time)
+    calib0_asq = {k: v[0].clone() for k, v in calib.items()}
+    # D-great-2 variant D (2026-09-05): P2_RD_IMP_NORM=global keeps
+    # ABSOLUTE cross-tensor importance ratios (loss-referenced one-price)
+    # by normalizing out_imp with ONE global mean instead of per-tensor
+    # mean-1 (which erases cross-tensor sensitivity — Sleepy's review
+    # finding; the naive un-normalization would price imp-carrying and
+    # imp-less tensors in different units, so global-mean is the
+    # commensurable form). Default "tensor" = existing behavior.
+    RD_IMP_NORM = os.environ.get("P2_RD_IMP_NORM", "tensor")
+    _g = torch.cat([v.flatten() for v in calib0_asq.values()])
+    GLOBAL_ASQ_MEAN = float(_g.mean().clamp_min(1e-12)); del _g
+    if RD_IMP_NORM == "global":
+        print(f"RD importance normalization: GLOBAL (mean {GLOBAL_ASQ_MEAN:.4g})",
+              flush=True)
+
+    vals_np, syms, n2_np, _ = _codebook(RC, MENU)
+    vals = torch.tensor(vals_np, device=DEV, dtype=torch.float64)
+    # the permutation search scores groupings against the BASE (C0, 193
+    # codewords) book whatever the class being encoded — that is what the
+    # RD record line has always done (RC=C0 there); scoring against C4's
+    # 49k-codeword book is a 768 GiB tensor (OOM, 2026-08-15).
+    vals_perm = torch.tensor(_codebook("C0", 0)[0], device=DEV, dtype=torch.float64)
+    n2c = torch.tensor(n2_np, device=DEV, dtype=torch.float64)
+    supp = (np.abs(vals_np) > 1e-12)
+    allowed = np.zeros((16, len(vals_np)), dtype=bool)
+    for p in range(16):
+        pat = np.array([(p >> i) & 1 for i in range(4)], dtype=bool)
+        allowed[p] = ~(supp & ~pat[None, :]).any(axis=1)
+    allowed16 = torch.tensor(allowed, device=DEV)
+
+    coded, fp, results = {}, {}, {}
+    variant_accounting = {}   # challenger-quantizer per-component byte accounting (P2_QUANTIZER != fcs)
+    mats, sidecars, CONV1D = get_arch(model)
+    for key, t in sidecars.items():
+        fp[key] = t.detach().cpu().numpy()
+
+    import math as _math
+    RES_MULT = float(getattr(model.config, "residual_multiplier", 1.0)) if PROFILE else 1.0
+    fold_by_mod = {}
+    if PROFILE:
+        assert not CONV1D and not hasattr(model, "transformer"), "P2_PROFILE: llama/mup family only"
+        for name, mod in mats:
+            f = 1.0
+            if name.endswith("q_proj") or name.endswith("gate_proj"):
+                f = 1.0 / _math.log(2.0)
+            elif name.endswith("up_proj"):
+                f = _math.log(2.0)
+            elif name.endswith("o_proj") or name.endswith("down_proj"):
+                f = RES_MULT
+            fold_by_mod[id(mod)] = f
+        print(f"P2_PROFILE=1: export folds applied before coding (q/gate x1/ln2, up xln2, o/down x{RES_MULT}); "
+              f"gains xsqrt(D); rope table f_r=12 for {PROFILE_CTX} positions; torch eval unfolds in fp32 (labelled)", flush=True)
+
+    def fold_of(mod):
+        return fold_by_mod.get(id(mod), 1.0)
+
+    def w_of(mod):
+        w = mod.weight.detach().double()
+        w = (w.T if CONV1D else w).contiguous().to(DEV)
+        return w * fold_of(mod) if PROFILE else w        # the CODED target carries the fold
+
+    def set_w(mod, Wnew):
+        w = Wnew.T if CONV1D else Wnew
+        if not torch.is_tensor(w):
+            w = torch.tensor(w, dtype=torch.float64, device=DEV)
+        if PROFILE:
+            w = w.double() / fold_of(mod)                # torch model stays UNFOLDED (fp32 eval approximation)
+        mod.weight.data = w.float().contiguous()
+
+    # pass 1 — calibrated prune only, for the damage decomposition
+    pruned = {}
+    orig_w = {}
+    diag_e = {}
+    gauge_idx = {}
+    UM = torch.tensor(unit_left_mats(), device=DEV,
+                      dtype=torch.float64) if GAUGE else None
+    for k, (name, mod) in enumerate(mats):
+        W = w_of(mod)
+        if mod.bias is None and CENTER:   # no-bias arch: materialize a
+            mod.bias = torch.nn.Parameter(   # home for the centering
+                torch.zeros(W.shape[0], device=DEV))     # correction
+        if mod.bias is not None:
+            fp[f"{name}.bias"] = mod.bias.detach().cpu().numpy()
+        asq, H, mu = (t.to(DEV) for t in calib[name])
+        if CENTER:
+            asq = (asq - mu * mu).clamp_min(1e-12)
+            H = H - torch.outer(mu, mu)
+        if RECIPE == "free":
+            Wp = W
+            keep = torch.ones_like(W, dtype=torch.bool)
+        else:
+            Hinv = hinv_of(H)
+            Wp, keep = natural_prune(W, Hinv, asq, vals, n2c, GAMMA)
+        set_w(mod, Wp)
+        # pow2 diagonal smoothing (original frame): W' = W D, x' = D^-1 x
+        if DIAG:
+            de = torch.round(DIAG_ALPHA * 0.5 * torch.log2(
+                asq.clamp_min(1e-12) / asq.clamp_min(1e-12).median())) \
+                .clamp(-8, 8)
+            dvec = torch.pow(2.0, de.double())
+            diag_e[name] = de
+            Wp = Wp * dvec[None, :]
+        pruned[name] = (Wp.cpu(), keep.cpu())   # per-tensor state lives
+        orig_w[name] = W.cpu()                  # on CPU between passes
+        del W, Wp, keep, asq, H, mu
+    p_nll = nll(model, eids)
+    print(f"prune-only nll/tok = {p_nll:.4f}  delta = "
+          f"{p_nll-base:+.4f}  [measured, pre-quantize diagnostic]",
+          flush=True)
+
+    # SEQUENTIAL CALIBRATION (audit fix 1). Statistics for a tensor are
+    # collected immediately before it is quantized, from the model with
+    # every earlier tensor already quantized — the inputs it will
+    # actually see — instead of once up front from the fp32 model.
+    # Granularity: tensors that share an input (q/k/v; gate/up) are
+    # calibrated together; o_proj and down_proj get their own pass since
+    # their inputs depend on the tensors just quantized. For GPT-2 the
+    # groups are per-tensor (c_attn, c_proj, c_fc, c_proj).
+    def calib_group(nm):
+        tail = nm.split(".", 2)[-1]
+        if tail in ("self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj"):
+            return (block_of(nm), "qkv")
+        if tail in ("mlp.gate_proj", "mlp.up_proj"):
+            return (block_of(nm), "gu")
+        return (block_of(nm), tail)
+    out_imp = {}   # audit fix 28: row output-importance where a consumer's calib exists
+    def consumer_of(nm):
+        if nm.endswith("mlp.gate_proj") or nm.endswith("mlp.up_proj"):
+            return nm.rsplit(".", 1)[0] + ".down_proj"
+        if nm.endswith("mlp.c_fc"):
+            return nm.rsplit(".", 1)[0] + ".c_proj"
+        if nm.endswith("self_attn.v_proj"):
+            return nm.rsplit(".", 1)[0] + ".o_proj"      # V rows -> o_proj input (through attention mixing; head-dim aligned)
+        return None
+    cur_group = None
+    for k, (name, mod) in enumerate(mats):
+        if SEQ_CALIB and calib_group(name) != cur_group:
+            cur_group = calib_group(name)
+            grp = [nm for nm, _ in mats if calib_group(nm) == cur_group]
+            fresh = calibrate(model, IDS["calib"].tolist(), only=set(grp))
+            for nm in grp:
+                calib[nm] = tuple(t.cpu() for t in fresh[nm])
+            del fresh
+        cons = consumer_of(name)
+        if RD_COMMON and cons is not None and cons in calib0_asq:
+            # consumer's fp32-snapshot E[x^2] over its INPUT columns == this
+            # tensor's output rows (v_proj -> o_proj head-dim aligned; gate/up
+            # -> down: FF; c_fc -> c_proj: FF)
+            asq_c = calib0_asq[cons]
+            nrows = mod.weight.shape[1] if CONV1D else mod.weight.shape[0]
+            if asq_c.numel() == nrows:
+                # normalize to mean 1 so lambda's scale is comparable to
+                # tensors without an output-importance term ("tensor"),
+                # or by the global mean to keep absolute cross-tensor
+                # ratios ("global", variant D)
+                div = (asq_c.mean() if RD_IMP_NORM == "tensor"
+                       else torch.tensor(GLOBAL_ASQ_MEAN))
+                out_imp[name] = (asq_c / div.clamp_min(1e-12)).clone()
+        asq, H, mu = (t.to(DEV) for t in calib[name])
+        mu_orig = mu.clone()
+        if CENTER:
+            asq = (asq - mu * mu).clamp_min(1e-12)
+            H = H - torch.outer(mu, mu)
+        if DIAG and name in diag_e:
+            dvec = torch.pow(2.0, diag_e[name].double())
+            asq = asq / (dvec * dvec)
+            H = H / dvec[:, None] / dvec[None, :]
+            mu = mu / dvec
+        Hinv = hinv_of(H)
+        Wp, keep = (t.to(DEV) for t in pruned[name])
+        W0 = w_of(mod)
+        if ALGO in INT_ALGOS:
+            # textbook integer control: quantize, install, move on (no
+            # perm / codebook / container). Centering + bias correction
+            # still apply if P2_CENTER=1 (they are algorithm-agnostic).
+            Wc = W0                          # w_of() is (out, in) for both archs; H is (in, in)
+            if ALGO == "ref_gptq":
+                ref_gptq_layer(mod, H)       # in place, reference code
+                Qc = w_of(mod)
+            else:
+                Qc = int_rtn(Wc) if ALGO == "int_rtn" else int_gptq(Wc, H)
+                set_w(mod, Qc)
+            if CENTER:
+                db = (orig_w[name].to(DEV) - Qc) @ mu_orig
+                mod.bias.data = mod.bias.data + db.float()
+            results[name] = {"prune_ratio": 0.0, "e_med": 0}
+            orig_w.pop(name); pruned.pop(name); calib.pop(name)
+            print(f"[{k+1}/{len(mats)}] {name} {ALGO} int{INT_BITS} g{INT_GROUP}{' act-order' if (ALGO == 'ref_gptq' and ACTORDER) else ''} "
+                  f"({time.time()-t0:.0f}s)", flush=True)
+            continue
+        if SCOREW == "obd":
+            sw = 1.0 / hinv_of(H).diagonal().clamp_min(1e-12)
+        elif SCOREW == "imp":
+            sw = asq * W0.pow(2).sum(0)
+        elif SCOREW == "plain":
+            # calibration-FREE control (2026-09-05, qbank method-isolation):
+            # unweighted argmin — with ALGO=actw (identity order, no
+            # propagation) this is the RTN-class conversion, the method
+            # match for direct-cast formats like NVFP4.
+            sw = torch.ones_like(asq)
+        else:
+            sw = asq
+        if ALGO == "actw" or PERM_MODE == "identity":
+            perm_np = np.arange(Wp.shape[1])          # identity: no search
+        else:
+            perm_np = search_perm(Wp, keep, asq, vals_perm, allowed16, PROPOSALS,
+                                  masked=(RECIPE != "free"), score_w=sw,
+                                  seed=PERM_SEED)
+        perm = torch.tensor(perm_np, device=DEV)
+        Wq = Wp[:, perm]
+        asq_p = asq[perm]
+        R, C = Wq.shape
+        n = C // 4
+        Hp = H[perm][:, perm]
+        # AUDIT FIX 4/5: octave (e) and per-row class are chosen from the
+        # weights the argmin will actually see. Under Hessian propagation
+        # those weights drift column by column, so we run the tensor
+        # TWICE: a preview pass (selection from Wq) yields the propagated
+        # residual matrix Wk_prev; the real pass selects e/class from
+        # Wk_prev. actw has no propagation -> single pass. Both passes are
+        # bit-identical in every other respect.
+        n_passes = 2 if (ALGO != "actw" and os.environ.get("P2_TWO_PASS", "0") == "1") else 1
+        # 2026-08-15 A/B at fixed C4 on gpt2 (Cholesky propagation): two-pass +0.025 vs one-pass +0.016 -> default OFF (e from the original weights)
+        Wsel = Wq
+        for qpass in range(n_passes):
+            # per-row e SEARCH against the base codebook (seeds RD costs;
+            # re-searched per assigned class below when JOINT_E)
+            e_rows, best_cost = search_e_rows(Wsel, asq_p, vals, R, n)
+            scale = torch.pow(2.0, e_rows.double())[:, None]
+            if GAUGE:
+                # exhaustive per-chunk gauge: chunk-local, so the 24-way
+                # argmin over units is OPTIMAL for the weighted free score
+                Rg, Cg = Wq.shape
+                ng = Cg // 4
+                Hb = Hp.reshape(ng, 4, ng, 4)
+                Sig = torch.stack([Hb[i, :, i, :] for i in range(ng)])
+                # candidate stats per (chunk, unit): sq' = diag(M Sig M^T)
+                sqg = torch.einsum("uab,nbc,udc->nuad", UM, Sig, UM) \
+                    .diagonal(dim1=2, dim2=3)              # (n,24,4)
+                sqg = sqg.clamp_min(1e-12)
+                Wc = (Wq / scale).reshape(Rg, ng, 4)   # code units
+                n2g = torch.einsum("nuc,kc->nuk", sqg, vals * vals)
+                costg = torch.zeros(ng, 24, device=DEV, dtype=torch.float64)
+                for r0 in range(0, Rg, 256):   # row-blocked: memory-safe
+                    Wb = Wc[r0:r0 + 256]
+                    Wg = torch.einsum("rnc,udc->rnud", Wb, UM)
+                    dotg = torch.einsum("rnuc,kc->rnuk", Wg * sqg[None],
+                                        vals)
+                    costg += (n2g[None] - 2.0 * dotg).min(3).values.sum(0)
+                    del Wg, dotg
+                gsel = costg.argmin(1)                      # (n,)
+                gauge_idx[name] = gsel
+                Mg = UM[gsel]                               # (n,4,4)
+                Wq = torch.einsum("rnc,ndc->rnd",
+                                  Wq.reshape(Rg, ng, 4), Mg) \
+                    .reshape(Rg, Cg)
+                asq_p = torch.einsum("nab,nbc,ndc->nad", Mg,
+                                     torch.stack([Hb[i, :, i, :]
+                                                  for i in range(ng)]),
+                                     Mg).diagonal(dim1=1, dim2=2) \
+                    .reshape(-1).clamp_min(1e-12)
+                Bg = torch.zeros(Cg, Cg, device=DEV, dtype=torch.float64)
+                for i in range(ng):
+                    Bg[4*i:4*i+4, 4*i:4*i+4] = Mg[i]
+                Hp = Bg @ Hp @ Bg.T
+            Hinv_p = hinv_of(Hp)
+            Fp = prop_factor(Hinv_p)     # Cholesky factor (chol) or H^-1 (fullinv)
+            R, C = Wq.shape
+            n = C // 4
+            if RECIPE == "flex":
+                idxs = (n2c[None, :] - 2.0
+                        * ((Wq[:256] / scale[:256]).reshape(-1, 4) @ vals.T)
+                        ).argmin(1)
+                sbits = np.zeros(len(vals_np))
+                sup = supp.sum(1)
+                for s in np.unique(sup):
+                    m = sup == s
+                    pmass = max(float((sup[idxs.cpu().numpy()] == s).mean()),
+                                1e-4)
+                    sbits[m] = -np.log2(pmass / m.sum())
+                cbits = torch.tensor(sbits, device=DEV)
+                lam = 0.0
+                med = float(asq_p.median())
+                for cand in [0.0] + [med * 10.0 ** g for g in range(-7, -1)]:
+                    trial = (n2c[None, :] - 2.0
+                             * ((Wq[:256] / scale[:256]).reshape(-1, 4)
+                                @ vals.T) + cand * cbits[None, :]).argmin(1)
+                    if float(cbits[trial].mean()) <= TARGET_BITS:
+                        lam = cand
+                        break
+            row_class = None
+            cbs = {}
+            if RDMODE:
+                # price each row at each class: free imp-weighted argmin
+                # cost at the row's searched e, plus lambda x bits
+                costs = torch.zeros(R, len(RD_CLASSES), device=DEV,
+                                    dtype=torch.float64)
+                cbs = {}
+                zw2 = (Wq / scale).reshape(R, n, 4) \
+                    * asq_p.reshape(n, 4)[None]
+                for ci, cn in enumerate(RD_CLASSES):
+                    v_np, sy, n2_np, _ = _codebook(cn, MENU)
+                    vv = torch.tensor(v_np, device=DEV, dtype=torch.float64)
+                    cbs[cn] = (vv, sy, torch.tensor(n2_np, device=DEV,
+                                                    dtype=torch.float64))
+                    n2w2 = torch.einsum("nc,kc->nk",
+                                        asq_p.reshape(n, 4).double(),
+                                        vv * vv)
+                    # row-blocked: the full (R, n, K) cost tensor OOMs
+                    # beyond 124M; cap the block at ~2^28 elements
+                    blk = max(1, (1 << 28) // (n * len(v_np)))
+                    for r0 in range(0, R, blk):
+                        d2 = torch.einsum("rnc,kc->rnk",
+                                          zw2[r0:r0 + blk], vv)
+                        costs[r0:r0 + blk, ci] = \
+                            (n2w2[None] - 2.0 * d2).min(2).values.sum(1)
+                        del d2
+                if RD_COMMON:
+                    # 2^(2e) per row: costs were computed on Wq/scale
+                    costs = costs * (scale.reshape(-1) ** 2)[:, None]
+                    # output importance: downstream E[x^2] over this row's
+                    # output index, if a consumer of this tensor was
+                    # calibrated (out_imp[name] set by the caller); else 1
+                    oi = out_imp.get(name)
+                    if oi is not None:
+                        costs = costs * oi.to(DEV)[:, None]
+                bits_t = torch.tensor([RD_BITS[c] for c in RD_CLASSES],
+                                      device=DEV, dtype=torch.float64)
+                if RD_TARGET > 0:
+                    lo, hi = 0.0, float(costs.abs().max())
+                    for _ in range(30):
+                        lam = 0.5 * (lo + hi)
+                        sel = (costs + lam * n * bits_t[None]).argmin(1)
+                        bpwm = float(bits_t[sel].mean()) / 4.0
+                        if bpwm > RD_TARGET:
+                            lo = lam
+                        else:
+                            hi = lam
+                    lam = 0.5 * (lo + hi)
+                else:
+                    gain = (costs[:, 0] - costs[:, -1]).clamp_min(0)
+                    dbits = n * (RD_BITS[RD_CLASSES[-1]] - RD_BITS[RD_CLASSES[0]])
+                    lam = RD_LAMBDA if RD_LAMBDA > 0 else \
+                        0.5 * float(gain.median()) / dbits
+                    for role, mult in RD_ROLE_LAM.items():
+                        if name.endswith(role):
+                            lam = lam * mult
+                            print(f"    RD role-lam: {name} x{mult:g}", flush=True)
+                            break
+                sel = (costs + lam * n * bits_t[None]).argmin(1)
+                row_class = [RD_CLASSES[int(i)] for i in sel.tolist()]
+                # D-great-2b (2026-09-06): per-role FIXED-class override —
+                # P2_RC_ROLE="down_proj:C3" forces every row of a matching
+                # tensor to that class (near-top single-class demotion,
+                # Hay's actual regime), overriding the allocator. Rides the
+                # proven per-row serialization (cbs/offsets/RowEncoding.rc).
+                # Use with a high P2_RD_TARGET so non-matching tensors stay
+                # at the ceiling: this isolates ONE role's demotion cost.
+                for role, cls in RC_ROLE.items():
+                    if name.endswith(role):
+                        row_class = [cls] * R
+                        sel = torch.full((R,), RD_CLASSES.index(cls),
+                                         device=DEV, dtype=torch.long)
+                        print(f"    RC-role override: {name} -> {cls} "
+                              f"(all {R} rows)", flush=True)
+                        break
+                bpw_t = float(bits_t[sel].mean()) / 4.0
+                if JOINT_E:
+                    # AUDIT FIX 11: the octave was chosen against the BASE
+                    # codebook; a row headed for a finer class prefers a
+                    # different octave. Re-search e per row on the row's
+                    # own class codebook, from the same Wsel.
+                    for cn in set(row_class):
+                        rmask = torch.tensor([rc_ == cn for rc_ in row_class], device=DEV)
+                        vv = cbs[cn][0] if cn in cbs else vals
+                        e_c, _ = search_e_rows(Wsel[rmask], asq_p, vv, int(rmask.sum()), n)
+                        e_rows[rmask] = e_c
+                    scale = torch.pow(2.0, e_rows.double())[:, None]
+                print(f"    RD: lam={lam:.3g} mean-bpw={bpw_t:.3f} "
+                      f"classes=" + ",".join(
+                          f"{cn}:{row_class.count(cn)}"
+                          for cn in RD_CLASSES), flush=True)
+            idx_all = torch.empty((R, n), dtype=torch.long, device=DEV)
+            Wk = Wq.clone()
+            Wseen = Wq.clone()   # the propagated weights AS SEEN by the argmin, per column
+            for c in range(n):
+                cols = slice(4 * c, 4 * c + 4)
+                wgt = asq_p[cols].clamp_min(1e-12)
+                Wseen[:, cols] = Wk[:, cols]
+                z = Wk[:, cols] / scale
+                vw, n2b = block_metric(vals, wgt, Fp, cols, ALGO != "actw")
+                cost = n2b[None, :] - 2.0 * (z @ vw.T)
+                if RECIPE == "free":
+                    pass
+                elif RECIPE == "hard":
+                    sal = (Wk[:, cols] ** 2) * wgt[None, :]
+                    t2 = sal.argsort(1, descending=True)[:, :2]
+                    pb = (1 << t2[:, 0]) | (1 << t2[:, 1])
+                    cost = torch.where(allowed16[pb], cost,
+                                       torch.full_like(cost, float("inf")))
+                else:
+                    cost = cost + lam * cbits[None, :]
+                idx = cost.argmin(1)
+                idx_all[:, c] = idx
+                Q = vals[idx] * scale
+                if RDMODE and row_class is not None:
+                    # rows whose class differs from RC: re-argmin on their
+                    # own codebook (grouped, small overhead)
+                    for cn in set(row_class):
+                        if cn == RC:
+                            continue
+                        mask_r = torch.tensor(
+                            [rc_ == cn for rc_ in row_class], device=DEV)
+                        if not mask_r.any():
+                            continue
+                        vv, sy, nn2 = cbs[cn]
+                        wgt2 = asq_p[cols].clamp_min(1e-12)
+                        vw2, n2b2 = block_metric(vv, wgt2, Fp, cols, ALGO != "actw")
+                        z2 = Wk[mask_r][:, cols] / scale[mask_r]
+                        c2 = n2b2[None, :] - 2.0 * (z2 @ vw2.T)
+                        i2 = c2.argmin(1)
+                        Qm = Q.clone()
+                        Qm[mask_r] = vv[i2] * scale[mask_r]
+                        Q = Qm
+                        ia = idx_all[:, c].clone()
+                        ia[mask_r] = i2 + 1000000 * (
+                            1 + RD_CLASSES.index(cn))
+                        idx_all[:, c] = ia
+                if ALGO != "actw":                        # Hessian propagation
+                    err = Wk[:, cols] - Q
+                    if 4 * c + 4 < C:
+                        rest = slice(4 * c + 4, C)
+                        Wk[:, rest] -= block_update(Fp, cols, err, rest)
+                Wk[:, cols] = Q
+            if qpass + 1 < n_passes:
+                Wsel = Wseen               # preview done: reselect e/class from the propagated weights the argmin saw
+        e_np = e_rows.cpu().numpy()
+        idx_np = idx_all.cpu().numpy()
+        if QUANTIZER != "fcs":
+            # challenger encoder: rides the settled Wk + recipe state
+            if QUANTIZER not in QUANTIZERS:
+                raise SystemExit(
+                    f"P2_QUANTIZER={QUANTIZER} not registered — a challenger "
+                    f"encoder registers into QUANTIZERS with the encode_rows "
+                    f"contract documented at its definition (keeper builds "
+                    f"the tree encoder against this seam).")
+            ctx = {"RC": RC, "MENU": MENU, "e_rows": e_np, "perm": perm_np,
+                   "rate_budget": RD_TARGET or None,
+                   # matched-bytes machinery for challengers: the RD per-row
+                   # class assignment + each class's codebook, so a challenger
+                   # spends its direction bits exactly where the incumbent
+                   # allocator put them (None on non-RD runs)
+                   "row_class": row_class,
+                   "class_books": {cn: (vv.cpu().numpy(), sy)
+                                   for cn, (vv, sy, _n2) in cbs.items()}
+                                  if row_class is not None else None}
+            rows_enc, accounting = QUANTIZERS[QUANTIZER](
+                name=name, W_settled=Wk, asq=asq.cpu().numpy(), ctx=ctx)
+            coded[name] = (rows_enc, RC, MENU)
+            variant_accounting[name] = accounting
+            fp[f"{name}.perm"] = perm_np.astype(np.int32)
+            print(f"[{k+1}/{len(mats)}] {name} {QUANTIZER} "
+                  f"({time.time()-t0:.0f}s)", flush=True)
+            continue
+        if RDMODE and row_class is not None:
+            rows_enc = []
+            for r in range(R):
+                cn = row_class[r]
+                sy = cbs[cn][1] if cn != RC else syms
+                offs = 1000000 * (1 + RD_CLASSES.index(cn)) \
+                    if cn != RC else 0
+                rows_enc.append(RowEncoding(
+                    e=int(e_np[r]),
+                    syms=[sy[i - offs] if i >= 1000000 else syms[i]
+                          for i in idx_np[r]],
+                    rc=cn if cn != RC else None))
+            coded[name] = (rows_enc, RC, MENU)   # R4: per-row classes
+            # serialize via the minor-1 stream layout
+        else:
+            rows_enc = [RowEncoding(e=int(e_np[r]),
+                                    syms=[syms[i] for i in idx_np[r]])
+                        for r in range(R)]
+            coded[name] = (rows_enc, RC, MENU)
+        fp[f"{name}.perm"] = perm_np.astype(np.int32)      # kind i32
+        # patch model for eval: decode, unfold gauge -> perm -> diag
+        if RDMODE and row_class is not None:
+            from fspec3.fastenc import decode_tensor_mixed
+            D = decode_tensor_mixed(rows_enc, RC, MENU)
+        else:
+            D = decode_tensor(rows_enc, RC, MENU)
+        if GAUGE and name in gauge_idx:
+            Mg = UM[gauge_idx[name]].cpu().numpy()      # (n,4,4)
+            Dc = D.reshape(D.shape[0], -1, 4)
+            # invert gauge: w = M^T w' (M orthogonal)
+            D = np.einsum("rnc,ncd->rnd", Dc, Mg).reshape(D.shape)
+            fp[f"{name}.gauge"] = gauge_idx[name].cpu().numpy() \
+                .astype(np.int32)                             # kind i32
+        Du = np.empty_like(D)
+        Du[:, perm_np] = D
+        if DIAG and name in diag_e:
+            dinv = np.power(
+                2.0, -diag_e[name].cpu().numpy().astype(np.float64))
+            Du = Du * dinv[None, :]
+            fp[f"{name}.diag_e"] = diag_e[name].cpu().numpy() \
+                .astype(np.int32)                             # kind i32
+        set_w(mod, torch.tensor(Du, device=DEV))
+        if CENTER:
+            # y = W x + b = W(x-mu) + (b + W mu); quantize W against
+            # CENTERED stats -> What; serve What x + [b + (W - What) mu].
+            # (Audit 2026-08-15: frame verified correct — mu_orig is the
+            # model-frame mean, Du is model-frame; What applies to raw x.)
+            Duc = torch.tensor(Du, device=DEV, dtype=torch.float64)
+            db = (orig_w[name].to(DEV) - Duc) @ mu_orig      # folded-output frame when PROFILE
+            mod.bias.data = mod.bias.data + (db / fold_of(mod)).float()
+            fp[f"{name}.bias"] = (mod.bias.detach().double() * fold_of(mod)).cpu().numpy().astype(np.float32)
+        results[name] = {
+            "prune_ratio": float(1.0 - keep.double().mean()),
+            "e_med": int(np.median(e_np)),
+        }
+        orig_w.pop(name)          # free the CPU stash as we go
+        pruned.pop(name)
+        calib.pop(name)
+        print(f"[{k+1}/{len(mats)}] {name} pruned "
+              f"{results[name]['prune_ratio']:.1%} "
+              f"({time.time()-t0:.0f}s)", flush=True)
+
+    if EMBED:
+        # code the input embedding rows (plain argmin, e searched; embedding
+        # rows have no input activations to weight by), untie the head and
+        # code it as its own tensor at HEAD_RC. Nothing stays fp32.
+        # GPU encoder for the tables (fspec3.fastenc_torch.encode_tensor_torch:
+        # the same per-row exact argmin as fastenc.encode_tensor, row-blocked;
+        # closes RECIPE-OF-RECORD item 30 — the CPU path could not finish a
+        # 50k-row table at C4 in a job's wall). Falls back to numpy on CPU.
+        from fspec3.fastenc import encode_tensor as _enc_np
+        try:
+            from fspec3.fastenc_torch import encode_tensor_torch as _enc_t
+
+            def encode_tensor(Wt, rc, dtype=np.float32):
+                t0e = time.time()
+                rows = _enc_t(Wt, rc, device=DEV)
+                print(f"    table encode {tuple(np.shape(Wt))} at {rc} on {DEV}: "
+                      f"{time.time()-t0e:.0f}s", flush=True)
+                return rows
+        except ImportError:
+            encode_tensor = _enc_np
+        emb_keys = [k for k in ("wte", "wpe", "embed_tokens") if k in fp]
+        head_mod = model.lm_head if hasattr(model, "lm_head") else None
+        tied = head_mod is not None and \
+            head_mod.weight.data_ptr() == param_of(model, emb_keys[0]).data_ptr()
+        if tied:
+            # the tie is a training choice, not a serving one: untie, and
+            # code the head at its own class from the ORIGINAL weights
+            head_mod.weight = torch.nn.Parameter(head_mod.weight.detach().clone())
+        for key in emb_keys:
+            rc_key = POS_RC if key == "wpe" else EMBED_RC
+            Wemb = fp[key].astype(np.float64)
+            rows = encode_tensor(Wemb, rc_key, dtype=np.float32)
+            coded[key] = (rows, rc_key, 0)
+            dec = decode_tensor(rows, rc_key)
+            param_of(model, key).data = torch.tensor(dec, dtype=torch.float32, device=DEV)
+            del fp[key]
+        if head_mod is not None:
+            Wh = head_mod.weight.detach().double().cpu().numpy() * HEAD_FOLD   # profile: 1/logits_scaling folded into the coded head
+            rows = encode_tensor(Wh, HEAD_RC, dtype=np.float32)
+            coded["lm_head"] = (rows, HEAD_RC, 0)
+            head_mod.weight.data = torch.tensor(decode_tensor(rows, HEAD_RC) / HEAD_FOLD,
+                                                dtype=torch.float32, device=DEV)   # torch keeps its own logits_scaling
+        print(f"embeddings coded: {[(k, POS_RC if k == 'wpe' else EMBED_RC) for k in emb_keys]}; "
+              f"head {'UNTIED and ' if tied else ''}coded {HEAD_RC} as lm_head "
+              f"({'own tensor' if head_mod is not None else 'no lm_head module'})", flush=True)
+    # (P2_EMBED=0 with a container-writing ALGO was refused at the top of main)
+    if QUANTIZER != "fcs":
+        # challenger rows were not decoded into the model (the fcs
+        # decode-for-eval is skipped for them); the banked claim comes
+        # from scoring the WRITTEN container from disk (keeper's seam
+        # decision, settled-artifact precedent). In-loop eval = not-run.
+        q, base = float("nan"), base
+        per_window["quantized"] = []
+        print(f"quantized nll/tok = NOT-RUN in job [challenger {QUANTIZER}: "
+              f"eval is from-disk on the written container, not this "
+              f"partially-patched model]", flush=True)
+    else:
+        q = nll(model, eids)
+        per_window["quantized"] = list(NLL_LAST.get("per_window", []))
+        print(f"quantized nll/tok = {q:.4f}  delta = {q-base:+.4f}  "
+              f"(s.e.m. {NLL_LAST.get('sem', float('nan')):.4f} over {NLL_LAST.get('windows', 0)} windows)  "
+              f"[measured, {RECIPE}/{SEARCH} {RC}; embeds coded {EMBED_RC}, head coded {HEAD_RC}]", flush=True)
+    tag = f"{MODEL.replace('/', '-')}-{RC.lower()}-002-{ALGO}-{RECIPE}-{SEARCH}"
+    if RDMODE:
+        tag += f"-rd{RD_TARGET:g}" if RD_TARGET > 0 else "-rdfree"
+    helper_suffixes = (".perm", ".had4", ".gauge", ".diag_e")   # kind i32
+    if DYAD:
+        fp = {k: (v if k.endswith(helper_suffixes) else dyadize(v))
+              for k, v in fp.items()}
+        # re-eval with the SNAPPED sidecars patched in, so the printed nll
+        # is the artifact's true number
+        for key, val in fp.items():
+            if key.endswith(helper_suffixes):
+                continue
+            param_of(model, key).data = torch.tensor(
+                val, dtype=torch.float32, device=DEV)
+        q2 = nll(model, eids)
+        per_window["dyadic"] = list(NLL_LAST.get("per_window", []))
+        print(f"SNAPPED-sidecar nll/tok = {q2:.4f}  delta = "
+              f"{q2-base:+.4f}  [measured; LOSSY: biases+norms snapped to int16x2^s "
+              f"(P2_DYAD=1) before the exact dyad store; embeds coded {EMBED_RC}, head coded {HEAD_RC}]",
+              flush=True)
+    if ALGO in INT_ALGOS:
+        # textbook control: no codec container; state the rate explicitly
+        nint = sum(mod.weight.numel() for _, mod in mats)
+        cbits = math.log2(3.0) if (TRITS and ALGO == "ref_gptq") else INT_BITS
+        clabel = "ternary(trits)" if (TRITS and ALGO == "ref_gptq") else f"int{INT_BITS}"
+        print(f"serialized rate = {cbits + 32.0 / INT_GROUP:.3f} bpw over {nint/1e6:.1f}M weights "
+              f"[CONTROL: {ALGO} {clabel} group {INT_GROUP}{' act-order' if ACTORDER else ''}, fp16 scale+zero per group; "
+              f"NOT a codec artifact, no container written]", flush=True)
+    else:
+        cpath = os.path.join(OUT, f"{tag}.fsc")
+        # provenance (audit item 33): every EFFECTIVE knob = the module's
+        # resolved P2_* globals (defaults included), not just the env
+        from fspec3 import provenance as _pv
+        knobs = {k: v for k, v in globals().items()
+                 if k.isupper() and isinstance(v, (str, int, float, bool)) and k not in ("REPO", "OUT", "DEV")}
+        knobs["P2_ENV"] = " ".join(f"{k}={v}" for k, v in sorted(os.environ.items()) if k.startswith("P2_"))
+        prov = _pv.collect(REPO, "tools/ptq/gpu_ptq_search.py (RECIPE-OF-RECORD.md v1.0)", knobs,
+                           model=MODEL, fixture=os.path.join(REPO, "tools", "fixtures", os.environ.get("P2_IDS", "token_ids.npz")),
+                           fp32_reference_nll=base, extra={"quantized_nll": f"{q:.6f}", "container_tag": tag})
+        if PROFILE:
+            from fspec3 import profile as _prof
+            from fractions import Fraction as _F
+            cfg = model.config
+            D_ = int(cfg.hidden_size); H_ = int(cfg.num_attention_heads)
+            DH_ = int(getattr(cfg, "head_dim", D_ // H_))
+            sq = np.float32(_math.sqrt(D_))
+            for key in list(fp):
+                if key.endswith("norm.weight") or key.endswith("layernorm.weight"):
+                    fp[key] = (np.asarray(fp[key], np.float64) * float(sq)).astype(np.float32)   # sqrt(D) folded (export constant = this f32)
+            theta = getattr(cfg, "rope_theta", 10000.0)
+            th = _F(str(theta))                                    # exact rational of the config's decimal
+            tab = _prof.rope_table(th.numerator, th.denominator, DH_, PROFILE_CTX, 12)
+            cs = np.zeros((PROFILE_CTX * (DH_ // 2) * 2,), np.float32)
+            for pp in range(PROFILE_CTX):
+                for i in range(DH_ // 2):
+                    c_, s_ = tab[pp][i]
+                    # c_, s_ are REDUCED Fractions (k·2^-f_r); float() honors the reduced
+                    # denominator and is exact in float32 for any 12-bit dyadic. The old
+                    # numerator/4096 assumed den==4096 and wrote 1/4096 for cos=1 (pos 0),
+                    # zeroing the identity rotation — nll 9.71 vs 3.43. (spec v4.5 §12 path c)
+                    cs[(pp * (DH_ // 2) + i) * 2] = np.float32(float(c_))
+                    cs[(pp * (DH_ // 2) + i) * 2 + 1] = np.float32(float(s_))
+            fp["rope_cs"] = cs
+            eps = float(cfg.rms_norm_eps)
+            am = float(getattr(cfg, "attention_multiplier", 1.0 / _math.sqrt(DH_)))
+            ls = float(getattr(cfg, "logits_scaling", 1.0))
+            em = float(getattr(cfg, "embedding_multiplier", 1.0))
+            def _log2_exact(x):
+                l = _math.log2(x); assert abs(l - round(l)) < 1e-9, f"P2_PROFILE: {x} is not a power of two"; return int(round(l))
+            logits_log2 = 0 if HEAD_FOLD != 1.0 else _log2_exact(ls)
+            os.makedirs(cpath, exist_ok=True)
+            arch = {"arch": "mup-dense" if hasattr(cfg, "residual_multiplier") else "llama",
+                    "hidden_size": D_, "num_hidden_layers": int(cfg.num_hidden_layers),
+                    "num_attention_heads": H_, "num_key_value_heads": int(cfg.num_key_value_heads),
+                    "head_dim": DH_, "intermediate_size": int(cfg.intermediate_size), "vocab_size": int(cfg.vocab_size),
+                    "rms_norm_eps": eps, "rope_theta": theta, "tie_word_embeddings": False,
+                    "attention_multiplier": am, "embedding_multiplier": em, "residual_multiplier": 1.0,
+                    "logits_scaling": (1.0 if HEAD_FOLD != 1.0 else ls),        # folded into the coded head when not a power of two
+                    "profile": {"spec": "4.5",
+                                "folds": {"q_proj": "1/ln2", "gate_proj": "1/ln2", "up_proj": "ln2", "norm_gain": "sqrt(D)",
+                                          "o_proj": f"residual_multiplier={RES_MULT}", "down_proj": f"residual_multiplier={RES_MULT}",
+                                          "lm_head": (f"1/logits_scaling={ls}" if HEAD_FOLD != 1.0 else "none (logits_scaling is a shift)")},
+                                "eps_d_m": int(round(D_ * eps * (1 << 20))), "eps_d_e": -20,
+                                "attention_scale_log2": _log2_exact(am), "logits_scale_log2": logits_log2,
+                                "embedding_multiplier": int(round(em)),
+                                "position": "rope", "rope_positions": PROFILE_CTX, "rope_f_r": 12, "rotor_generators": None,
+                                "acc_width": 48, "seed_width": 16, "exp2_width": 40, "exp2_k": 64},
+                    "_note": "EXACT-PROFILE checkpoint (spec v4.5) written by gpu_ptq_search P2_PROFILE=1: folds applied before coding; rope path (c) table in rope_cs"}
+            assert abs(em - round(em)) < 1e-9, "P2_PROFILE: embedding_multiplier must be an integer"
+            with open(os.path.join(cpath, "arch.json"), "w") as f_:
+                json.dump(arch, f_, indent=1)
+            print(f"P2_PROFILE: arch.json written (eps_d={arch['profile']['eps_d_m']}·2^-20, attn 2^{arch['profile']['attention_scale_log2']}, "
+                  f"logits 2^-{arch['profile']['logits_scale_log2']}, rope table {PROFILE_CTX}x{DH_//2}); torch eval above = folds unfolded in fp32 (approximation)", flush=True)
+        # fsc 2: floats in `fp` are stored as the exact dyadic each f32 is
+        # (kind dyad, lossless); int arrays as kind i32; NO fp32 written.
+        # Challenger variant payloads ride the accounting dict under "_"
+        # keys: route tree levels to the container v3 magtree variant and
+        # root scales to an exact-dyadic side tensor, then strip them so
+        # accounting.json stays JSON-serializable.
+        magtree_kw = {}
+        for nm, acc in variant_accounting.items():
+            lv = acc.pop("_magtree_levels", None)
+            if lv is not None:
+                magtree_kw[nm] = lv
+            ts = acc.pop("_tree_scale", None)
+            if ts is not None:
+                fp[f"{nm}.tree_scale"] = np.asarray(ts, dtype=np.float64)
+        write_container(cpath, coded, fp, attn=_attn_decl(), provenance=prov,
+                        magtree=magtree_kw or None)
+        print(_pv.summary(prov), flush=True)
+        # AUDIT FIX 12: the primary rate is the SERIALIZED stream size over
+        # coded params, not the RD_BITS estimate (which omits ZERO flags, row
+        # headers, and the R4 class byte — ~+0.36 bpw); both are printed.
+        import glob as _glob
+        sbytes = sum(os.path.getsize(f) for f in _glob.glob(os.path.join(cpath, "streams", "*.fs3")))
+        ncoded = sum(len(rows) * 4 * len(rows[0].syms) for rows, _, _ in coded.values())
+        print(f"serialized rate = {8*sbytes/ncoded:.3f} bpw over {ncoded/1e6:.1f}M coded params "
+              f"[primary; RD estimate is coded-rate only]", flush=True)
+        # challenger per-component accounting (D13 reporting rule): a
+        # greppable per-tensor RESULT line + accounting.json beside the
+        # container so the scorer banks the rate breakdown with quality.
+        if variant_accounting:
+            for nm, acc in variant_accounting.items():
+                parts = " ".join(
+                    f"{comp}={bpw:.3f}bpw" if isinstance(bpw, float)
+                    else f"{comp}={bpw}"
+                    for comp, bpw in sorted(acc.items()))
+                print(f"RESULT variant-accounting {QUANTIZER} {nm} {parts}",
+                      flush=True)
+            _tb = [a.get("tree_bpw", 0.0) for a in variant_accounting.values()
+                   if isinstance(a.get("tree_bpw"), float)]
+            _sb = [a.get("scales_bpw", 0.0) for a in variant_accounting.values()
+                   if isinstance(a.get("scales_bpw"), float)]
+            if _tb:
+                _tot = 8 * sbytes / ncoded + sum(_tb) / len(_tb) + sum(_sb) / len(_sb)
+                print(f"RESULT challenger-total = {_tot:.3f} bpw "
+                      f"(stream {8*sbytes/ncoded:.3f} + tree {sum(_tb)/len(_tb):.3f} "
+                      f"+ scales {sum(_sb)/len(_sb):.3f}, tensor-mean) — matched-bytes "
+                      f"check against the incumbent's serialized rate", flush=True)
+            with open(os.path.join(cpath, "accounting.json"), "w") as f_:
+                json.dump({"quantizer": QUANTIZER,
+                           "per_tensor": variant_accounting}, f_, indent=1)
+            print(f"wrote {cpath}/accounting.json ({len(variant_accounting)} "
+                  f"tensors, per-component bpw)", flush=True)
+    results["_summary"] = {"fp_nll": base, "q_nll": q, "recipe": RECIPE,
+                           "rc": RC, "proposals": PROPOSALS,
+                           "gamma": GAMMA, "wall_s": time.time() - t0,
+                           "algo": ALGO, "per_window_nll": per_window}
+    print("PER-WINDOW " + json.dumps({k: [round(x, 5) for x in v] for k, v in per_window.items()}), flush=True)
+    with open(os.path.join(OUT, f"{tag}.json"), "w") as f:
+        json.dump(results, f, indent=1)
+    print("done", flush=True)
+
+
+if __name__ == "__main__":
+    main()

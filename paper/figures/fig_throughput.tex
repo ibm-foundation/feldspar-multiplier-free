@@ -1,0 +1,227 @@
+% Figure (Section 4.3): Multi-hardware decode & prefill throughput vs. llama.cpp (Table 5)
+% Twin true-zero horizontal bar panels across 8 silicon targets (4 NVIDIA GPUs, Apple M3 Max, 3 AWS Server CPUs):
+%   (a) Qwen3-30B-A3B decode (tok/s, tg64) across H100, L40S, A100, L4, M3 Max Metal, AWS c8g/c8a/c8i
+%   (b) OLMoE-1B-7B prefill (k tok/s, pp128) across the exact same 8 silicon targets
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % =========================================================================
+  % PANEL A (Left, x = 0..236): Qwen3-30B-A3B decode throughput (tok/s, true zero)
+  % X: 0 to 360 tok/s -> x = 70..224 (span 154pt, scale = 0.4278 pt/(tok/s))
+  % 8 rows, spacing 26pt: y_top = 210, 184, 158, 132, 106, (divider y=90), 76, 50, 24
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.0}{10.5}\selectfont,text=scink,inner sep=0pt] at (0,231) {a};
+  \node[anchor=west,font=\sffamily\fontsize{8.4}{10.2}\selectfont,text=scmuted,inner sep=0pt] at (10,231) {Qwen3-30B-A3B decode (tok/s, \texttt{tg64})};
+
+  % Vertical reference ticks (100, 200, 300 -> 112.8, 155.6, 198.3)
+  \foreach \x in {112.8, 155.6, 198.3} {
+    \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2.5pt] (\x,20) -- (\x,220);
+  }
+
+  % Category separators
+  \foreach \y in {48, 74, 124, 150, 176, 202} {
+    \draw[scrule,line width=0.45pt] (0,\y) -- (228,\y);
+  }
+  % GPU / CPU section divider
+  \draw[scink,line width=0.65pt,dash pattern=on 3pt off 2pt] (0,98) -- (228,98);
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{6.4}{7.6}\selectfont,text=scaccent,fill=scpaper,inner sep=1.2pt] at (228,98) {AWS 16-vCPU CPUs};
+
+  % Row 8 (top): H100-80GB (309.3 -> 202.3; 341.1 -> 215.9)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (65,214.5) {H100 (CUDA)};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (65,205.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (70,211.0) rectangle (202.3,218.0);
+  \draw[scaccent,line width=1.05pt] (70,211.0) rectangle (202.3,218.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (205,214.5) {309.3};
+  \fill[sccomparand,fill opacity=0.55] (70,202.0) rectangle (215.9,209.0);
+  \draw[scink,line width=0.7pt] (70,202.0) rectangle (215.9,209.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (218.5,205.5) {341.1};
+
+  % Row 7: L40S (271.4 -> 186.1; 237.9 -> 171.8)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (65,188.5) {L40S (CUDA)};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (65,179.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (70,185.0) rectangle (186.1,192.0);
+  \draw[scaccent,line width=1.05pt] (70,185.0) rectangle (186.1,192.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,fill=scpaper,inner sep=1pt] at (188.5,188.5) {271.4};
+  \fill[sccomparand,fill opacity=0.55] (70,176.0) rectangle (171.8,183.0);
+  \draw[scink,line width=0.7pt] (70,176.0) rectangle (171.8,183.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (174.5,179.5) {237.9};
+
+  % Row 6: A100-80GB (219.6 -> 163.9; 201.1 -> 156.0)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (65,162.5) {A100 (CUDA)};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (65,153.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (70,159.0) rectangle (163.9,166.0);
+  \draw[scaccent,line width=1.05pt] (70,159.0) rectangle (163.9,166.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (167,162.5) {219.6};
+  \fill[sccomparand,fill opacity=0.55] (70,150.0) rectangle (156.0,157.0);
+  \draw[scink,line width=0.7pt] (70,150.0) rectangle (156.0,157.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (159,153.5) {201.1};
+
+  % Row 5: L4 (119.3 -> 121.0; 103.5 -> 114.3)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (65,136.5) {L4 (CUDA)};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (65,127.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (70,133.0) rectangle (121.0,140.0);
+  \draw[scaccent,line width=1.05pt] (70,133.0) rectangle (121.0,140.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (124,136.5) {119.3};
+  \fill[sccomparand,fill opacity=0.55] (70,124.0) rectangle (114.3,131.0);
+  \draw[scink,line width=0.7pt] (70,124.0) rectangle (114.3,131.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (117,127.5) {103.5};
+
+  % Row 4: Apple M3 Max Metal (94.0 -> 110.2; 88.6 -> 107.9)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (65,112.5) {M3 Max (h23)};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (65,103.5) {M3 Max (h34)};
+  \fill[scwashplum,fill opacity=0.28] (70,109.0) rectangle (110.2,116.0);
+  \draw[scaccent,line width=1.05pt] (70,109.0) rectangle (110.2,116.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,fill=scpaper,inner sep=1pt] at (112.5,112.5) {94.0 (100.6 GPU)};
+  \fill[scwashplum,fill opacity=0.16] (70,100.0) rectangle (107.9,107.0);
+  \draw[scaccent,line width=0.8pt] (70,100.0) rectangle (107.9,107.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,fill=scpaper,inner sep=1pt] at (110.5,103.5) {88.6 (94.4 GPU)};
+
+  % Row 3 (AWS CPU): c8g Graviton4 (67.7 -> 99.0; 64.6 -> 97.6)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scaccent,inner sep=0pt] at (65,86.5) {\texttt{c8g} Grav4};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (65,77.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (70,83.0) rectangle (99.0,90.0);
+  \draw[scaccent,line width=1.05pt] (70,83.0) rectangle (99.0,90.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,fill=scpaper,inner sep=1pt] at (101.5,86.5) {67.7 \textcolor{scaccent}{($+$5\%)}};
+  \fill[sccomparand,fill opacity=0.55] (70,74.0) rectangle (97.6,81.0);
+  \draw[scink,line width=0.7pt] (70,74.0) rectangle (97.6,81.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,fill=scpaper,inner sep=1pt] at (100.5,77.5) {64.6};
+
+  % Row 2 (AWS CPU): c8a AMD Zen 5 (47.1 -> 90.1; 40.7 -> 87.4)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scaccent,inner sep=0pt] at (65,60.5) {\texttt{c8a} Zen 5};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (65,51.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (70,57.0) rectangle (90.1,64.0);
+  \draw[scaccent,line width=1.05pt] (70,57.0) rectangle (90.1,64.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,fill=scpaper,inner sep=1pt] at (93,60.5) {47.1 \textcolor{scaccent}{($+$16\%)}};
+  \fill[sccomparand,fill opacity=0.55] (70,48.0) rectangle (87.4,55.0);
+  \draw[scink,line width=0.7pt] (70,48.0) rectangle (87.4,55.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (90.5,51.5) {40.7};
+
+  % Row 1 (AWS CPU): c8i Intel Granite Rapids (38.6 -> 86.5; 32.7 -> 84.0)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scaccent,inner sep=0pt] at (65,34.5) {\texttt{c8i} Xeon 6};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (65,25.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (70,31.0) rectangle (86.5,38.0);
+  \draw[scaccent,line width=1.05pt] (70,31.0) rectangle (86.5,38.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,fill=scpaper,inner sep=1pt] at (89.5,34.5) {38.6 \textcolor{scaccent}{($+$18\%)}};
+  \fill[sccomparand,fill opacity=0.55] (70,22.0) rectangle (84.0,29.0);
+  \draw[scink,line width=0.7pt] (70,22.0) rectangle (84.0,29.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (87,25.5) {32.7};
+
+  % X-axis Panel A
+  \draw[scink,line width=0.8pt] (70,15) -- (224,15);
+  \draw[scink,line width=0.8pt] (70,15) -- (70,11.5);
+  \draw[scink,line width=0.8pt] (224,15) -- (224,11.5);
+  \foreach \x in {112.8, 155.6, 198.3} { \draw[scink,line width=0.6pt] (\x,15) -- (\x,13); }
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (70,8.5) {0};
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (112.8,8.5) {100};
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (155.6,8.5) {200};
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (198.3,8.5) {300};
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (224,8.5) {tok/s};
+
+  % =========================================================================
+  % PANEL B (Right, x = 256..489): OLMoE-1B-7B prefill (k tok/s, true zero)
+  % X: 0 to 20 k tok/s -> x = 320..466 (span 146pt, scale = 7.3 pt/(k tok/s))
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.0}{10.5}\selectfont,text=scink,inner sep=0pt] at (256,231) {b};
+  \node[anchor=west,font=\sffamily\fontsize{8.4}{10.2}\selectfont,text=scmuted,inner sep=0pt] at (266,231) {OLMoE-1B-7B prefill (k\,tok/s, \texttt{pp128})};
+
+  % Vertical reference ticks (5k, 10k, 15k -> 356.5, 393.0, 429.5)
+  \foreach \x in {356.5, 393.0, 429.5} {
+    \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2.5pt] (\x,20) -- (\x,220);
+  }
+  \foreach \y in {48, 74, 124, 150, 176, 202} {
+    \draw[scrule,line width=0.45pt] (256,\y) -- (489,\y);
+  }
+  \draw[scink,line width=0.65pt,dash pattern=on 3pt off 2pt] (256,98) -- (489,98);
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{6.4}{7.6}\selectfont,text=scaccent,fill=scpaper,inner sep=1.2pt] at (489,98) {AWS 16-vCPU CPUs};
+
+  % H100 (19.62k -> 463.2; 12.60k -> 412.0)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (315,214.5) {H100 (h4)};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (315,205.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (320,211.0) rectangle (463.2,218.0);
+  \draw[scaccent,line width=1.05pt] (320,211.0) rectangle (463.2,218.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (466,214.5) {19.6k};
+  \fill[sccomparand,fill opacity=0.55] (320,202.0) rectangle (412.0,209.0);
+  \draw[scink,line width=0.7pt] (320,202.0) rectangle (412.0,209.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (415,205.5) {12.6k};
+
+  % L40S (19.62k -> 463.2; 12.68k -> 412.6)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (315,188.5) {L40S (h23)};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (315,179.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (320,185.0) rectangle (463.2,192.0);
+  \draw[scaccent,line width=1.05pt] (320,185.0) rectangle (463.2,192.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (466,188.5) {19.6k};
+  \fill[sccomparand,fill opacity=0.55] (320,176.0) rectangle (412.6,183.0);
+  \draw[scink,line width=0.7pt] (320,176.0) rectangle (412.6,183.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (415.5,179.5) {12.7k};
+
+  % A100 (12.39k -> 410.4; 6.21k -> 365.3)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (315,162.5) {A100 (h23)};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (315,153.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (320,159.0) rectangle (410.4,166.0);
+  \draw[scaccent,line width=1.05pt] (320,159.0) rectangle (410.4,166.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,fill=scpaper,inner sep=1pt] at (413,162.5) {12.4k \textcolor{scaccent}{(2.0$\times$)}};
+  \fill[sccomparand,fill opacity=0.55] (320,150.0) rectangle (365.3,157.0);
+  \draw[scink,line width=0.7pt] (320,150.0) rectangle (365.3,157.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (368.5,153.5) {6.2k};
+
+  % L4 (7.24k -> 372.9; 5.23k -> 358.2)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (315,136.5) {L4 (h23)};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (315,127.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (320,133.0) rectangle (372.9,140.0);
+  \draw[scaccent,line width=1.05pt] (320,133.0) rectangle (372.9,140.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (376,136.5) {7.2k};
+  \fill[sccomparand,fill opacity=0.55] (320,124.0) rectangle (358.2,131.0);
+  \draw[scink,line width=0.7pt] (320,124.0) rectangle (358.2,131.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (361,127.5) {5.2k};
+
+  % M3 Max Metal (1.67k -> 332.2; 2.31k -> 336.9)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink,inner sep=0pt] at (315,112.5) {M3 Max (h23)};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (315,103.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (320,109.0) rectangle (332.2,116.0);
+  \draw[scaccent,line width=1.05pt] (320,109.0) rectangle (332.2,116.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (335,112.5) {1.67k};
+  \fill[sccomparand,fill opacity=0.55] (320,100.0) rectangle (336.9,107.0);
+  \draw[scink,line width=0.7pt] (320,100.0) rectangle (336.9,107.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (340,103.5) {2.31k};
+
+  % AWS c8a Zen 5 (1.06k -> 327.7; 0.82k -> 326.0)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scaccent,inner sep=0pt] at (315,86.5) {\texttt{c8a} Zen 5};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (315,77.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (320,83.0) rectangle (327.7,90.0);
+  \draw[scaccent,line width=1.05pt] (320,83.0) rectangle (327.7,90.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,fill=scpaper,inner sep=1pt] at (331,86.5) {1.06k \textcolor{scaccent}{($+$30\%)}};
+  \fill[sccomparand,fill opacity=0.55] (320,74.0) rectangle (326.0,81.0);
+  \draw[scink,line width=0.7pt] (320,74.0) rectangle (326.0,81.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (329.5,77.5) {0.82k};
+
+  % AWS c8i Granite Rapids AMX (0.82k -> 326.0; 0.36k -> 322.6)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scaccent,inner sep=0pt] at (315,60.5) {\texttt{c8i} Xeon 6};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (315,51.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (320,57.0) rectangle (326.0,64.0);
+  \draw[scaccent,line width=1.05pt] (320,57.0) rectangle (326.0,64.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,fill=scpaper,inner sep=1pt] at (329.5,60.5) {0.82k \textcolor{scaccent}{(2.26$\times$)}};
+  \fill[sccomparand,fill opacity=0.55] (320,48.0) rectangle (322.6,55.0);
+  \draw[scink,line width=0.7pt] (320,48.0) rectangle (322.6,55.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (326.5,51.5) {0.36k};
+
+  % AWS c8g Graviton4 (0.60k -> 324.4; 0.38k -> 322.8)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scaccent,inner sep=0pt] at (315,34.5) {\texttt{c8g} Grav4};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (315,25.5) {llama Q4\_K\_M};
+  \fill[scwashplum,fill opacity=0.28] (320,31.0) rectangle (324.4,38.0);
+  \draw[scaccent,line width=1.05pt] (320,31.0) rectangle (324.4,38.0);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont\sclining,text=scink,fill=scpaper,inner sep=1pt] at (328,34.5) {0.60k \textcolor{scaccent}{(1.58$\times$)}};
+  \fill[sccomparand,fill opacity=0.55] (320,22.0) rectangle (322.8,29.0);
+  \draw[scink,line width=0.7pt] (320,22.0) rectangle (322.8,29.0);
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (326.5,25.5) {0.38k};
+
+  % X-axis Panel B
+  \draw[scink,line width=0.8pt] (320,15) -- (466,15);
+  \draw[scink,line width=0.8pt] (320,15) -- (320,11.5);
+  \draw[scink,line width=0.8pt] (466,15) -- (466,11.5);
+  \foreach \x in {356.5, 393.0, 429.5} { \draw[scink,line width=0.6pt] (\x,15) -- (\x,13); }
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (320,8.5) {0};
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (356.5,8.5) {5k};
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (393.0,8.5) {10k};
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (429.5,8.5) {15k};
+  \node[anchor=north,font=\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (466,8.5) {20k};
+
+  \path (0,0) rectangle (489,240);
+\end{tikzpicture}

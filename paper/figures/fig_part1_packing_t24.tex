@@ -1,0 +1,120 @@
+% Figure 4 (Part 1, Section 3): Zero-Extra-Adder T24 Select-Add Circuit & Super-Block Packing
+% Full width 6.8in (489pt) x 238pt
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % =========================================================================
+  % TOP BAND (y = 116..236): Panel A — Zero-extra-adder T24 butterfly + RAM32X1D + >>1
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{10.8}\selectfont,text=scink,inner sep=0pt] at (0,228) {a};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.8}{10.5}\selectfont,text=scink,inner sep=0pt] at (12,228) {Zero-extra-adder $T_{24}$ butterfly \& select-add datapath for \texttt{Twindragon-24} (\texttt{Td-24})};
+
+  % Input vector x = (a,b,c,d)
+  \fill[scwashslate,fill opacity=0.20] (2,150) rectangle (46,208);
+  \draw[scink,line width=0.75pt] (2,150) rectangle (46,208);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.6}{9.0}\selectfont,text=scink] at (24,199) {$x \in \Z^4$};
+  \node[anchor=center,font=\ttfamily\fontsize{7.4}{8.6}\selectfont,text=scmuted] at (24,185) {a, b};
+  \node[anchor=center,font=\ttfamily\fontsize{7.4}{8.6}\selectfont,text=scmuted] at (24,173) {c, d};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scaccent] at (24,159) {A8 input};
+
+  % Stage 1 butterfly (4 adds -> s1..s4 = a±b, c±d)
+  \draw[scink,line width=0.75pt] (46,184) -- (64,184);
+  \draw[scink,line width=0.75pt] (61,186.5) -- (64,184) -- (61,181.5);
+  \fill[scwashplum,fill opacity=0.14] (66,154) rectangle (140,210);
+  \draw[scaccent,line width=0.8pt] (66,154) rectangle (140,210);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.5}{8.8}\selectfont,text=scink] at (103,200) {Stage 1 (4 adds)};
+  \node[anchor=center,font=\fontsize{7.3}{8.6}\selectfont,text=scink] at (103,186) {$a\pm b,\; c\pm d$};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scaccent] at (103,172) {+ wire taps (0 adds):};
+  \node[anchor=center,font=\fontsize{6.7}{7.8}\selectfont,text=scmuted] at (103,161) {$2a..2d,\;\pm 2(a\pm b)$};
+
+  % Arrow Stage 1 -> Stage 2 (T16) + Free tap to T24
+  \draw[scink,line width=0.75pt] (140,192) -- (160,192);
+  \draw[scink,line width=0.75pt] (157,194.5) -- (160,192) -- (157,189.5);
+  \fill[scwashplum,fill opacity=0.22] (162,172) rectangle (236,210);
+  \draw[scaccent,line width=0.9pt] (162,172) rectangle (236,210);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.5}{8.8}\selectfont,text=scink] at (199,200) {Stage 2 (12 adds)};
+  \node[anchor=center,font=\fontsize{7.2}{8.4}\selectfont,text=scink] at (199,188) {$T_{16}[0..15]$};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scmuted] at (199,178) {($\Uhalf$ \& $\beta\Uhalf$)};
+
+  % Free 0-adder bypass wire from Stage 1 into T24 table
+  \draw[scaccent,line width=0.85pt,dash pattern=on 3pt off 1.8pt] (140,164) -- (246,164) -- (246,174);
+  \draw[scaccent,line width=0.85pt] (243.5,171) -- (246,174) -- (248.5,171);
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.7}{7.8}\selectfont,text=scaccent,inner sep=0pt] at (195,161) {8 $Q_8/\beta Q_8$ entries: 0 extra adders};
+
+  % Unified T24 RAM32X1D LUTRAM block
+  \draw[scink,line width=0.75pt] (236,192) -- (254,192);
+  \draw[scink,line width=0.75pt] (251,194.5) -- (254,192) -- (251,189.5);
+  \fill[scwashplum,fill opacity=0.28] (256,154) rectangle (340,210);
+  \draw[scaccent,line width=1.0pt] (256,154) rectangle (340,210);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.8}{9.0}\selectfont,text=scaccent] at (298,200) {$T_{24}$ LUTRAM};
+  \node[anchor=center,font=\ttfamily\fontsize{7.1}{8.2}\selectfont,text=scink] at (298,187) {11$\times$RAM32X1D};
+  \node[anchor=center,font=\sffamily\fontsize{6.8}{8.0}\selectfont,text=scmuted] at (298,175) {32-deep mux (fits 24!)};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{7.8}\selectfont,text=scink] at (298,163) {addr = \texttt{mag[4:0]}};
+
+  % Conditional >>1 + XOR sign + int64 acc
+  \draw[scink,line width=0.8pt] (340,182) -- (356,182);
+  \draw[scink,line width=0.8pt] (353,184.5) -- (356,182) -- (353,179.5);
+  \fill[scwashslate,fill opacity=0.22] (358,158) rectangle (424,206);
+  \draw[sccatslate,line width=0.85pt] (358,158) rectangle (424,206);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.4}{8.6}\selectfont,text=scink] at (391,196) {Shift \& Sign};
+  \node[anchor=center,font=\ttfamily\fontsize{6.9}{8.0}\selectfont,text=scaccent] at (391,183) {if mag$\ge$24: >>1};
+  \node[anchor=center,font=\ttfamily\fontsize{6.9}{8.0}\selectfont,text=scmuted] at (391,170) {if sign: neg};
+
+  \draw[scink,line width=0.8pt] (424,182) -- (438,182);
+  \draw[scink,line width=0.8pt] (435,184.5) -- (438,182) -- (435,179.5);
+  \fill[scwashplum,fill opacity=0.20] (440,162) rectangle (488,202);
+  \draw[scaccent,line width=0.9pt] (440,162) rectangle (488,202);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.6}{8.8}\selectfont,text=scink] at (464,189) {\texttt{int64}};
+  \node[anchor=center,font=\sffamily\fontsize{6.8}{8.0}\selectfont,text=scmuted] at (464,175) {0 muls};
+
+  % 6-bit index bitfield callout beneath T24
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (2,134) {\texttt{Td-24} 6-bit code: \texttt{[b5=sign | b4..b0=mag (0..31)]} — \texttt{0..7} $\Uhalf$, \texttt{8..11} $2Q_8$, \texttt{12..19} $\beta\Uhalf$, \texttt{20..23} $\beta(2Q_8)$, \texttt{24..31} $\tfrac{1}{2}\beta\Uhalf$ (\texttt{>>1} reuses \texttt{12..19})};
+
+  % Divider between Panel A and Panel B
+  \draw[scrule,line width=0.55pt] (0,120) -- (489,120);
+
+  % =========================================================================
+  % BOTTOM BAND (y = 0..116): Panel B — 256-weight super-blocks & target roster
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{10.8}\selectfont,text=scink,inner sep=0pt] at (0,108) {b};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.8}{10.5}\selectfont,text=scink,inner sep=0pt] at (12,108) {Zero-waste 256-weight super-blocks (64 chunks) \& execution paths};
+
+  % F24-6 super-block (48 B + 4 B scales = 52 B -> 1.625 bpw)
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.5}{8.8}\selectfont,text=scaccent,inner sep=0pt] at (2,90) {\texttt{Td-24} (\texttt{k=24})};
+  \fill[scwashplum,fill opacity=0.22] (74,82) rectangle (220,98);
+  \draw[scaccent,line width=0.85pt] (74,82) rectangle (220,98);
+  \node[anchor=center,font=\sffamily\fontsize{7.1}{8.2}\selectfont,text=scink] at (147,90) {64 $\times$ 6-bit indices (\texttt{48 B} packed)};
+  \fill[sccomparand,fill opacity=0.45] (220,82) rectangle (252,98);
+  \draw[scink,line width=0.7pt] (220,82) rectangle (252,98);
+  \node[anchor=center,font=\ttfamily\fontsize{6.6}{7.8}\selectfont,text=scink] at (236,90) {2$\times$f16};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (257,90) {\textbf{52 B} / 256w ($1.625$\,bpw)};
+
+  % F600-8 super-block (64 B + 4 B scales = 68 B -> 2.125 bpw)
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.5}{8.8}\selectfont,text=scaccent,inner sep=0pt] at (2,66) {\texttt{Td-600} (\texttt{k=60})};
+  \fill[scwashplum,fill opacity=0.30] (74,58) rectangle (268,74);
+  \draw[scaccent,line width=0.95pt] (74,58) rectangle (268,74);
+  \node[anchor=center,font=\sffamily\fontsize{7.1}{8.2}\selectfont,text=scink] at (171,66) {64 $\times$ 8-bit direct LUT bytes (\texttt{64 B}, 0 shifts)};
+  \fill[sccomparand,fill opacity=0.45] (268,58) rectangle (300,74);
+  \draw[scink,line width=0.7pt] (268,58) rectangle (300,74);
+  \node[anchor=center,font=\ttfamily\fontsize{6.6}{7.8}\selectfont,text=scink] at (284,66) {2$\times$f16};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (305,66) {\textbf{68 B} / 256w ($2.125$\,bpw)};
+
+  % Clean hardware instruction roster (no arrows/boxes, matching Part 2 style)
+  \draw[scink,line width=0.75pt] (0,48) -- (489,48);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{6.9}{8.0}\selectfont,text=scmuted,inner sep=0pt] at (2,40) {TARGET SILICON};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{6.9}{8.0}\selectfont,text=scaccent,inner sep=0pt] at (112,40) {\texttt{TWINDRAGON-24} (\texttt{Td-24}, 1.50\,bpw)};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{6.9}{8.0}\selectfont,text=sccatslate,inner sep=0pt] at (302,40) {\texttt{TWINDRAGON-600} (\texttt{Td-600}, 2.00\,bpw)};
+  \draw[scrule,line width=0.45pt] (0,34) -- (489,34);
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.0}{8.2}\selectfont,text=scink,inner sep=0pt] at (2,26) {NVIDIA CUDA (live)};
+  \node[anchor=west,font=\ttfamily\fontsize{6.7}{8.0}\selectfont,text=scink,inner sep=0pt] at (112,26) {256B SMEM F24\_LUT -> \_\_dp4a / IMMA};
+  \node[anchor=west,font=\ttfamily\fontsize{6.7}{8.0}\selectfont,text=scink,inner sep=0pt] at (302,26) {1KB SMEM F600\_LUT -> \_\_dp4a / IMMA};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.0}{8.2}\selectfont,text=scink,inner sep=0pt] at (2,15) {CPU / Apple Silicon};
+  \node[anchor=west,font=\ttfamily\fontsize{6.7}{8.0}\selectfont,text=scmuted,inner sep=0pt] at (112,15) {F24\_LUT -> vpdpbusd / sdot / short4};
+  \node[anchor=west,font=\ttfamily\fontsize{6.7}{8.0}\selectfont,text=scmuted,inner sep=0pt] at (302,15) {1KB L1 LUT -> vpdpbusd / sdot / short4};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.0}{8.2}\selectfont,text=scink,inner sep=0pt] at (2,4) {FPGA / Near-Memory};
+  \node[anchor=west,font=\ttfamily\fontsize{6.7}{8.0}\selectfont,text=scaccent,inner sep=0pt] at (112,4) {11$\times$RAM32X1D (T24) + >>1, 0 DSPs};
+  \node[anchor=west,font=\ttfamily\fontsize{6.7}{8.0}\selectfont,text=scmuted,inner sep=0pt] at (302,4) {1KB BRAM/LUTRAM int8x4 -> int64 MAC};
+
+  \path (0,0) rectangle (489,238);
+\end{tikzpicture}
