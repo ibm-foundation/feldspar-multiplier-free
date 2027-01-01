@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="https://davidcox.github.io/twindragon-engine/"><strong>Website: davidcox.github.io/twindragon-engine</strong></a>
+</p>
+
+<p align="center">
   <a href="paper/part1.pdf">Part 1: H-Twist &amp; Runtime</a> ·
   <a href="paper/part2.pdf">Part 2: Regular 4-Polytopes (&lt;2 bpw)</a> ·
   <a href="paper/part3.pdf">Part 3: Zero-Float Transformers</a> ·
@@ -21,14 +25,66 @@
 
 ## Headline Results
 
-- **A 235B frontier model on a single 80 GiB H100 — and on a Mac Studio.** Refined `Qwen3-235B-A22B` checkpoints (`48.5–62.0 GB` at `1.79–2.27` whole-file bpw) run on **one 80 GiB H100 at `105 tok/s`** where every tested `vLLM` quantization (`BF16`, `FP8`, `MXFP4`) OOMs; stream live on a **128 GiB Apple M4 Max at `32.6 tok/s`** (`+44%` over `llama.cpp Q3_K_M`, where `Q4_K_M` OOMs); and run on a **16-core ARM Graviton4 server CPU with zero GPUs** (`4.74×` faster prefill, `+22%` faster decode than `Q3_K_M`).
-- **Dominates sub-2.3-bit quantization on real code and math.** On `Qwen3-235B-A22B`, **Twindragon-24 (`1.79 bpw`, `48.5 GB`)** beats `llama.cpp IQ1_M` by **+28.6 pts on MBPP+** (`74.9%` vs `46.3%`), **+6.2 pts on MATH-500** (`86.6%` vs `80.4%`), **`100%` RULER**, and **`4.5×` faster H200 prefill** (`4,007` vs `882 tok/s`). **Twindragon-600 (`2.27 bpw`, `62.0 GB`)** beats `IQ2_XS` by **+18.5 pts on MBPP+** (`77.5%` vs `59.0%`) and **`2.5×` faster H200 prefill** (`4,208` vs `1,662 tok/s`).
-- **Faster than `llama.cpp`, `vLLM`, and `mlx-lm` in single-stream decode across silicon.** Beats `llama.cpp` and `vLLM` in single-stream `Qwen3-30B-A3B` decode across **all five NVIDIA GPU tiers (`L4`–`H200`)**; beats `Q4_K_M` by **`2.03×`** on 96-core AMD Zen 5; beats both `llama.cpp Q4_K_M` and Apple `mlx-lm 4bit` on identical WikiText-2 natural text on M4 Max (`1,706` pp / `111.3` tg vs `1,566` / `94.4` and `1,633` / `95.1`); and drives **dense `Llama-3.3-70B-Instruct`** live on M4 Max at **`13.6 tok/s` single-stream (`+20%` vs `Q4_K_M`, `+14%` vs `mlx-lm 4bit`) and `63.3 tok/s` batched (`b=32`)**.
-- **Full-test-set statistical proof.** On `Qwen3-30B-A3B` full ~298k-token WikiText-2, `Td-h3` (`12.8 GiB`) beats both `llama.cpp Q4_K_M` (`17.3 GiB`, `7.8196` vs `7.8389`) and `mlx-lm 4bit` (`8.5580` vs `8.8861`). On the **entire `GSM8K` test set (`n = 1,319`)**, `Td-h2` (`2.48 bpw`, `90.67%`) is statistically indistinguishable from `Td-h3` (`3.45 bpw`, `90.98%`, exact McNemar `p = 0.760`), while `Td-24` (`1.75 bpw`) holds `82.64%`.
-- **Bit-exact `int64` inner products — zero DSPs in real FPGA silicon.** Every Twindragon codeword decodes to an exact integer 4-vector `w ∈ [-62, +62]⁴`, making inner products associative and **bit-identical across AVX2, AVX-512, Arm NEON, CUDA, Metal, and SystemVerilog RTL**. Place-and-route on AMD `XCVU47P` (`Vivado 2025.2`, live AWS F2 AFI `agfi-08859392178899d76`) closes at **`272.6 MHz`** with **`0 / 9,024 DSP48E2`** (`2.1×` fewer `CARRY8` chains than LUT-MAC) and **`0` bit errors** in Verilator co-simulation against Rust.
-- **Zero external Cargo dependencies.** The entire Rust engine — core algebra, AVX2/AVX-512/NEON/AMX kernels, CUDA & Metal GPU runtimes, streaming HuggingFace-to-GGUF/TDGN quantizer, OpenAI-compatible HTTP server, split-plane NVMe & nested `H4 ⊃ H2` streaming, and from-scratch training engine — compiles with **zero third-party Rust crates**.
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>A 235B model on one GPU</h3>
+<p>Qwen3-235B in 48.5 GB decodes at 105 tokens per second on an 80 GB H100.</p>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/readme/fit-dark.svg">
+<img src="docs/readme/fit.svg" width="380" alt="File size: Twindragon 48.5 GB, 4-bit vLLM 123.2 GB, unquantized 472 GB">
+</picture>
+</td>
+<td width="50%" valign="top">
+<h3>Better code below 2 bits</h3>
+<p>Qwen3-235B at 1.79 bits per weight passes 75% of MBPP+. A llama.cpp file of similar size passes 46%.</p>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/readme/code-dark.svg">
+<img src="docs/readme/code.svg" width="380" alt="MBPP+ passed: unquantized 81.0%, Twindragon-24 74.9%, llama.cpp IQ1_M 46.3%">
+</picture>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Faster decoding on a Mac</h3>
+<p>Qwen3-30B on an M4 Max, after a 2,048-token prompt.</p>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/readme/speed-dark.svg">
+<img src="docs/readme/speed.svg" width="380" alt="Tokens per second: Twindragon 111.3, MLX 4-bit 95.1, llama.cpp 94.4">
+</picture>
+</td>
+<td width="50%" valign="top">
+<h3>Smaller at equal quality</h3>
+<p>Qwen3-30B has a WikiText-2 perplexity of 7.82 in 12.8 GiB. llama.cpp has 7.84 in 17.3 GiB.</p>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/readme/size-dark.svg">
+<img src="docs/readme/size.svg" width="380" alt="File size: Twindragon H3 12.8 GiB, llama.cpp Q4_K_M 17.3 GiB">
+</picture>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>The same bits on every processor</h3>
+<p>In exact mode, Arm and x86 CPUs and Apple and NVIDIA GPUs produce identical logits.</p>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/readme/exact-dark.svg">
+<img src="docs/readme/exact.svg" width="380" alt="Tokens identical on all four processors, of 1,024: exact mode 1,024, floating point 539">
+</picture>
+</td>
+<td width="50%" valign="top">
+<h3>Hardware without multipliers</h3>
+<p>An FPGA core with 128 lanes runs at 272.6 MHz and uses no DSP blocks.</p>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/readme/dsp-dark.svg">
+<img src="docs/readme/dsp.svg" width="380" alt="DSP blocks used: Twindragon 0, INT4 multipliers 512">
+</picture>
+</td>
+</tr>
+</table>
 
-*(Scope notes: on `H100`/`H200`, `vLLM` still leads on long 2,048-token prefill and batch-32 serving; in 4D, Twindragon trails 8D/trellis codes like `E8P`/`QTIP` by `0.5–1.6 dB` on i.i.d. Gaussian SQNR in exchange for exact integer arithmetic and zero-multiply evaluation; and below `3.5 bpw`, quality relies on our offline KL distillation stage.)*
+More results are in [Selected Benchmarks](#selected-benchmarks) and on the [website](https://davidcox.github.io/twindragon-engine/profiles.html).
+
+**Limits.** vLLM is faster on an H100 or H200 for 2,048-token prompts and batches of 32. Codes in more dimensions, such as QTIP, have 0.5 to 1.6 dB less distortion at the same rate. Below 3.5 bits per weight, quality depends on an offline distillation step.
 
 ---
 
@@ -73,7 +129,7 @@ All numbers below are measured end-to-end through real compiled engines (zero fa
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **`Qwen3-235B-A22B`** · 1× H100 80G | **Twindragon `Td-24`** | `1.79` (`48.5 GB`) | `74.9%` MBPP+ · `86.6%` MATH-500 · `100%` RULER | — | **`105 tok/s`** *(vLLM OOM)* |
 | **`Qwen3-235B-A22B`** · 1× H200 141G | **Twindragon `Td-24`** vs `IQ1_M` | `1.79` vs `1.81` | **+28.6 pts** MBPP+ · **+6.2 pts** MATH-500 | **`4,007`** vs `882` (**4.5×**) | `98.8` vs `99.6` |
-| **`Qwen3-235B-A22B`** · 1× H200 141G | **Twindragon `Td-600`** vs `IQ2_XS` | `2.27` vs `2.23` | **+18.5 pts** MBPP+ (`77.5%` vs `59.0%`) | **`4,208`** vs `1,662` (**2.5×**) | **`97.7`** vs `92.4` |
+| **`Qwen3-235B-A22B`** · 1× H200 141G | **Twindragon `Td-600`** vs `IQ2_XS` | `2.27` vs `2.23` | **+18.0 pts** MBPP+ (`77.5%` vs `59.5%`) | **`4,208`** vs `1,662` (**2.5×**) | **`97.7`** vs `92.4` |
 | **`Qwen3-235B-A22B`** · M4 Max 128G | **Twindragon `Td-h2`** vs `Q3_K_M` | `2.54` (`68.8 GiB`) | — *(Q4_K_M OOMs)* | `207.5` (`pp8192` I8 KV) | **`32.6`** vs `22.6` (**+44%**) |
 | **`Qwen3-235B-A22B`** · Graviton4 16c | **Twindragon `Td-h3`** vs `Q3_K_M` | `3.48` (`95.3 GiB`) | — *(0 GPUs, 128 GiB RAM)* | **`32.2`** vs `6.8` (**4.74×**) | **`9.0`** vs `7.4` (**+22%**) |
 | **`Qwen3-30B-A3B`** · M4 Max 128G | **Twindragon `Td-h2`** vs `Q4_K_M` / `MLX` | `2.54` (`9.43 GiB`) | `90.67%` GSM8K (`n=1,319`) · `8.14` WT2 | **`1,706`** vs `1,566` / `1,633` | **`111.3`** vs `94.4` / `95.1` |
