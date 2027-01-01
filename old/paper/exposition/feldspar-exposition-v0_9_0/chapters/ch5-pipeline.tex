@@ -1,0 +1,184 @@
+\chapter{The Compression Pipeline}
+\label{ch:pipeline}
+
+The codec fixes what stored bits \emph{mean}; the pipeline decides
+\emph{which} bits to store. This chapter develops the encoder-side
+program --- the ``gold pipeline'' --- from its geometric premise
+(support strata) through post-training quantization (Track P) to
+support-preserving QAT (Track T), and records where integer grids beat
+the codebook and why the recipe of record is mixed.
+
+In v3 terms, everything in this chapter is menu and move selection.
+Pruning is symbol-menu restriction (the support strata below are the
+``cross'' and axis sub-menus of the direction orbit); the rate ladder
+the experiments sweep maps onto the rate classes of
+Chapter~\ref{ch:codec} (the 97-code family is C0$^-$, the two-shell
+family C0, and residual stages correspond to tail digits); and the
+discrete refinement passes are digit operations
+(Chapter~\ref{ch:codec}, \S\ref{sec:digitops}). The measurements were
+made under the v2 codec; the v3 spec preserves their point sets and
+operating points, so they carry as evidence with their vintage
+stated.
+
+\section{Support strata: the geometry of sparsity}
+
+Stratify the codebook by support --- the number of nonzero
+coordinates. Axis points ($\pm e_p$, and their $\times2$ octaves) are
+1-sparse; the $\sigma$-shell ($D_4$ roots, e.g.\ $\pm1\pm i$) is
+2-sparse; the half-integer points
+$\tfrac12(\pm1{\pm}i{\pm}j{\pm}k)$ are 4-dense. \emph{There is no
+3-sparse stratum.} This gap is a theorem of the codebook, and it turns
+pruning from a heuristic into a matching problem:
+
+\begin{itemize}
+\item Prune \textbf{two of four} coordinates per chunk and the
+surviving chunk has exactly the support of the 2-sparse stratum ---
+codebook points spend no mass on pruned coordinates, none of the code
+space is wasted, and quantization error concentrates where weights
+actually live.
+\item Prune \emph{one} of four (25\%) and chunks land \emph{between}
+strata: 3-sparse targets must be coded by 2-sparse or 4-dense points,
+both of which waste mass. Measured on the sandbox, prune-25 is strictly
+dominated --- worse quality at higher rate than prune-50.
+\item Prune three of four (75\%) reaches the axis stratum: the priced
+deep point of the rate ladder, cheap and correspondingly costly in
+quality.
+\end{itemize}
+
+The working sub-family for pruned models is the \textbf{65-code
+support codebook}: the 2-sparse shell $\cup$ axis points $\cup$ the
+zero symbol, over two octaves. Empirically (sandbox ladder,
+Chapter~\ref{ch:evidence}), support-matched prune-50 dominates both
+unpruned quantization and every between-strata setting ---
+sparsity and the codebook are not two techniques but one geometry.
+
+\section{Track P: post-training quantization}
+
+Track P is the no-backprop path from checkpoint to container:
+
+\begin{enumerate}
+\item \textbf{Sequential quantization-aware calibration.} Layer
+Hessian proxies $H = \sum X^\top X$ are accumulated \emph{through the
+partially quantized model} --- each layer is calibrated against the
+inputs it will actually see at deploy time, not the float model's
+inputs. This sequencing alone is worth over a nat on some tensor
+families (\statusmeasured, regime-labeled).
+\item \textbf{Support pruning with OBS feedback.} Per chunk, the two
+lowest-saliency weights ($w^2/[H^{-1}]_{ii}$, the classical
+optimal-brain-surgeon criterion as used by SparseGPT/GPTQ
+\citep{frantar2023gptq}) are pruned, with the block error fed back
+through $H^{-1}$ so later columns compensate.
+\item \textbf{Snap and settle.} Surviving chunks snap to the support
+codebook at per-row power-of-two scales; then a \emph{settle} pass ---
+exact discrete coordinate descent (iterated conditional modes) on the
+calibration quadratic, with closed-form move deltas --- refines the
+discrete assignment jointly, $\sim$8 sweeps. Settling improves the
+exact layerwise objective by 37\% over one-pass GPTQ
+(\statusmeasured).
+\item \textbf{Gains-only heal.} With codes frozen, the model's
+continuous leftovers --- norm affines, biases --- are retuned briefly
+by exact gradient, then snapped back to their int8 power-of-two grids.
+Nothing lands after the final discrete phase.
+\end{enumerate}
+
+Storage accounting distinguishes \emph{raw} bits (the container as
+written: 10-bit records, sidecars, scales) from \emph{effective} bits
+(after entropy coding of the label stream). The entropy coder is tANS
+--- table-driven, shift-and-add, so even the compression layer honors
+the multiplier-free invariant. On the 3B mixture-of-experts vehicle
+the recipe of record stores 2.04 raw and \textbf{1.66 effective} bits
+per weight (\statusmeasured; Chapter~\ref{ch:evidence}).
+
+\section{Error feedback: a cautionary tale}
+
+$\sigma$-$\delta$ error feedback along the input dimension --- carry
+each chunk's quantization error into the next chunk's target --- is a
+standard trick, and the encoder is free to use it \specref{12}. The
+program's measurements are a useful caution: at $S{=}1$ (single
+stage), error feedback is \emph{harmful}, confirmed three times
+independently at three scales (sandbox, dense 3B, MoE 3B;
+\statusmeasured). The mechanism is instructive: with no later stage
+to absorb it, feedback smears one chunk's error into its neighbors'
+\emph{directions}, and on a codebook whose value is direction, that is
+the worst place to put it. With $S \ge 2$, or column-wise Hessian
+feedback in the int-grid families, feedback behaves. The encoder is
+free; freedom includes the freedom to measure and decline.
+
+\section{Track T: support-preserving QAT}
+
+When training is on the table, Track T fine-tunes \emph{through} the
+codec: straight-through-estimator latents \citep{bengio2013ste,
+esser2020lsq} on every quantized tensor, with two constraints that
+tie it to the deployed decode:
+
+\begin{enumerate}
+\item \textbf{Scales frozen at PTQ values}, so the projector satisfies
+$\mathrm{proj}(\mathrm{dequant}(q)) = \mathrm{dequant}(q)$ exactly:
+step 0 of QAT reproduces the PTQ model bit-for-bit (asserted at train
+start), and the projector \emph{is} the deployed decode. The
+train/deploy gap --- the classic QAT failure mode --- is structurally
+zero, an instance of the conformance contract doing optimization work:
+the set of valid QAT forwards is exactly the set of bit-exact engine
+modes.
+\item \textbf{Support restriction}: the projector maps to the 65-code
+sub-family only, re-snapped every step, so the 2-sparse stratum is
+inescapable and the bit rate is preserved by construction ---
+QAT cannot quietly buy quality with rate.
+\end{enumerate}
+
+The restriction was expected to cost quality and instead \emph{helps}:
+across matched checkpoints on the sandbox, the support-restricted
+projector beats the unrestricted 97-code projector while storing
+fewer bits (\statusmeasured) --- a negative-cost regularizer,
+consistent with the support-matching geometry: the restricted family
+is where the pruned weights actually live.
+
+Seven working laws distilled from the QAT campaign are recorded in
+the strategy document; the three most transferable: the projector
+must be the deployed decode bit-for-bit (L1); gradient bias is a
+dial, not a sin --- biased STE beat every exact-gradient scheme tried
+(L2, regime-labeled); and nothing lands after the final discrete
+phase --- post-QAT settling is destructive (L3).
+
+\section{Where the codebook loses: the mixed recipe}
+\label{sec:mixedrecipe}
+
+Honesty about the codebook's failures is the pipeline's most
+distinctive feature. Applied uniformly to a real 3B mixture-of-experts
+model, the pure codebook was \emph{rejected}: $+4.4$ nats, and an
+ablation localized $+3.86$ of it to the attention projections ---
+under 4\% of parameters (\statusmeasured). The mechanism, isolated by
+a nine-arm rate sweep on the q/k family alone
+(Chapter~\ref{ch:evidence}), is a structural property of codebook
+error: 4-dimensional snap concentrates error in the \emph{common-mode}
+direction that the model's learned attention-sink gates integrate,
+while per-coordinate integer rounding decorrelates it. The
+softmax-invisible error channel runs $\sim$3$\times$ the visible one
+across the whole codebook rate curve --- an error-\emph{structure}
+property, not an amplitude one --- so integer grids beat the codebook
+at matched rate \emph{on the score path specifically}.
+
+The recipe of record is therefore \textbf{mixed}: experts (the
+bandwidth-dominant 96\%+ of parameters) on the pruned support
+codebook; attention and shared-MLP projections on int4 per-row
+power-of-two grids with column feedback; embeddings int4 on power-of-two
+row grids. Every family remains multiplier-free to decode; the
+container declares the grid families explicitly (the
+\texttt{fsm-2+intgrid-x1} extension, deliberately rejecting to plain
+readers pending a versioned role). The general lesson for codebook
+quantization: \emph{where} error goes matters as much as how much
+there is, and a placement rule --- codebook for bandwidth-dominant
+linear families, grids for score paths --- follows from measurement,
+not taste.
+
+Under the v3 codec the integer-grid families are explicitly outside the codec
+(scalar grids are non-conformant codeword sets), which changes their
+paperwork, not their evidence: they remain declared sidecars, exactly
+as the deliberately-rejecting container extension already treated
+them. The reframing also opens an untested alternative: tail digits
+refine in full 4-space rather than on the sphere, so whether a
+C1/C2-class codeword (head plus one or two digits) decorrelates the
+common-mode error channel enough to bring the score path
+\emph{on-codec} is now a concrete, rate-matched experiment rather
+than a speculation. It is \statusnotrun\ and belongs on the same
+instrument as the original nine-arm sweep.

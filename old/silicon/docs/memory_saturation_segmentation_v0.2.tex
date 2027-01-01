@@ -1,0 +1,215 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.05in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\newcommand{\gate}[1]{\textbf{Gate #1.}}
+\newcommand{\M}{\mathbf{M}}
+\newcommand{\kv}[1]{\mathbf{#1}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Memory-Saturation Segmentation}\\[4pt]
+{\large A tokenless character-level architecture: local SWA transformer, delta-rule
+outer-product memory, flush-on-saturation segment embeddings}\\[8pt]
+{\normalsize Design proposal v0.2 --- 2026-07-31 --- D.~Cox}\\[2pt]
+{\small Rung 3 of the compressed-prefill ladder (rule fold $\to$ entropy-gated patching
+$\to$ tokenless); companion to \emph{Prefill-Read-Only Folding} v0.2 and the
+token-folding project record.}
+\end{center}
+
+\vspace{6pt}
+\hrule
+\vspace{10pt}
+
+\section{Premise and central claim}
+
+Tokenizers are a frozen, corpus-mismatched compression scheme bolted to the front of the
+model: they fix the information-per-position budget at training time, leak artifacts
+(multilinguality, digits, whitespace, adversarial splits), and are the reason every
+compressed-prefill scheme so far has had to work \emph{around} a token grid. The goal
+here is to remove them.
+
+\textbf{Central claim.} A character-level system can allocate backbone positions in
+proportion to \emph{information content} by making the segmentation criterion and the
+compression mechanism the same object: a small local model writes characters into an
+associative memory whose \emph{saturation} triggers a flush, and the flushed state is
+the segment embedding the backbone consumes. Predictable text writes little that is new,
+so segments run long; novel text saturates the store quickly, so segments cut short.
+Unlike entropy-patched designs (BLT-class), no separate boundary scorer exists ---
+``compute $\propto$ information'' falls out of the memory dynamics rather than being
+imposed by a gate. Unlike pooled-encoder designs, the segment representation is a
+superposed associative store, not a lossy average.
+
+The economics are the ladder's usual asymmetric bet, at a larger $r$: if a
+saturation-segmented model reaches \emph{parity} with a matched-compute BPE baseline on
+bits-per-byte, the structural savings follow --- backbone positions per byte drop
+adaptively (boilerplate and code stream at high chars/segment; dense prose cuts fine),
+prefill FLOPs scale with segments not characters, attention with segments$^2$, KV rows
+with segments, and decode-side backbone steps with information \emph{generated}. The
+quality gate is parity; the prize is structural.
+
+\section{Architecture}
+
+Four components; only the first two are new machinery.
+
+\textbf{(i) Local model.} A small ($\sim$50--150M) character/byte-level transformer with
+sliding-window attention (window $w \approx 64$--$128$), producing contextualized
+per-character states $\kv{h}_t$.
+
+\textbf{(ii) Delta-rule outer-product memory.} As characters exit the local window they
+are written into a fast-weight store $\M \in \mathbb{R}^{d_v \times d_k}$ with the delta
+rule:
+\[
+\kv{k}_t = W_k \kv{h}_t,\qquad \kv{v}_t = W_v \kv{h}_t,\qquad
+\kv{r}_t = \kv{v}_t - \M\,\kv{k}_t,\qquad
+\M \leftarrow \M + \beta_t\, \kv{r}_t \kv{k}_t^{\!\top}.
+\]
+The write stores only the component the memory could not already retrieve; the residual
+norm $\|\kv{r}_t\|$ is therefore a per-character novelty signal, and its running sum
+\[
+S = \textstyle\sum_t \beta_t \|\kv{r}_t\|^2
+\]
+is an accumulated-surprisal meter. \textbf{Saturation} is the threshold event
+$S \geq B$: every segment carries approximately $B$ units of new information by
+construction. (A raw Hebbian write $\M \mathrel{+}= \kv{v}\kv{k}^{\!\top}$ grows on
+redundant content and makes the trigger mushy; the delta rule is what turns
+``saturation'' from a metaphor into a measurement.) Within-segment order enters through
+the local model's contextualization plus a positional rotation on $\kv{k}_t$ (or mild
+write decay); pure superposition is permutation-blind, so this is a required ablation,
+not an optional one.
+
+\textbf{(iii) Flush and readout.} On saturation, read $\M$ with $m$ learned probe
+queries: $\kv{e} = W_o\,[\M \kv{q}_1;\,\ldots;\,\M \kv{q}_m]$, emit $\kv{e}$ as one
+backbone position, reset $\M$ (variant: leaky reset $\M \leftarrow \gamma\M$ for
+boundary overlap). Probe readout is register-token readout applied to a fast-weight
+state; it avoids the $d_k d_v \times d_{\text{model}}$ direct projection
+($\sim$0.25B parameters at $d{=}512$), costing $m$ matrix--vector products instead.
+A dense-associative-memory readout (energy-based retrieval over $\M$) is the
+higher-capacity upgrade path --- classical outer-product capacity is $\sim$$0.14\,d$
+patterns before interference; dense AM raises it sharply --- and is the natural
+collaboration surface with the energy-transformer program.
+
+\textbf{(iv) Backbone and decode.} The backbone is an ordinary transformer over segment
+embeddings (variable-rate input; the length-bucketing batch-former from the folding work
+applies unchanged). Generation inverts the loop: the local model emits characters
+conditioned on the current backbone state, writing each into $\M$ as it goes; saturation
+triggers a flush and \emph{that} is when the backbone takes a step. Backbone forward
+passes scale with information generated, not characters --- the general, adaptive form
+of the fold's measured 1.30 tok/call emit rate.
+
+\section{Position against prior art}
+
+MegaByte (fixed patches) and SpaceByte (whitespace boundaries) show char-level
+hierarchies train; BLT (entropy-scored patches + pooled local encoder, byte-level
+parity with tokenized training at 8B) and H-Net (end-to-end learned dynamic chunking)
+show \emph{adaptive} boundaries reach tokenized parity. This proposal differs in one
+place: boundary decision and segment representation are a single mechanism (the memory),
+where all of the above pair a boundary module with a separate summarizer. The write rule
+is standard fast-weight/DeltaNet machinery, so training the memory is not novel risk;
+the novel risk is concentrated in the flush trigger and readout. The external parity
+results are treated as evidence the \emph{class} is viable, not that this instance is.
+
+\section{Overhead arithmetic (the constraint the design must clear)}
+
+Let the local model cost $c_\ell$ FLOPs/char, the backbone $c_b$ FLOPs/segment, and let
+$\bar{s}$ be mean chars/segment. Cost per char $= c_\ell + c_b/\bar{s}$, against a BPE
+baseline's $c_b/\bar{t}$ with $\bar{t} \approx 4$--$5$ bytes/token. With
+$c_\ell \approx 0.02\,c_b$ (a 100M local model against a 5B backbone) the system wins
+FLOPs whenever $\bar{s} \gtrsim \bar{t}\,/\,(1 - \bar{t}\,c_\ell/c_b) \approx 4.5$--$5.5$
+chars/segment, and every char/segment beyond that is profit. The design target is
+$\bar{s}$ adaptively spanning $\sim$5 (dense prose) to $\sim$20+ (boilerplate, code
+scaffolding); whether the saturation statistic delivers that span is Gate~1's
+measurement, and at small backbones the local-model share is proportionally larger, so
+pilot-scale FLOP parity is a \emph{stricter} test than production-scale.
+
+\section{Two arms}
+
+\textbf{Arm A --- from-scratch prototype (innovation track).} Train the full stack at
+$\sim$100M-backbone scale against a matched-compute BPE baseline. This is an H100-pool
+experiment measured in weeks; no training lane is at stake at any point.
+
+\textbf{Arm B --- retrofit alignment (ladder rung 3).} Keep a trained MuP backbone;
+replace only its embedding and output interface with the char-side apparatus. Stage
+B.1 trains the \emph{small} parts alone: local model + memory + readout are trained so
+that flush embeddings reconstruct the donor's token-embedding sequence in expectation
+(an alignment pretrain touching no backbone weights). Stage B.2 is the read-only heal,
+identical in structure to the fold pilot's Gate~1. This is the riskiest rung of the
+ladder --- flush states sit far from the token manifold --- and it is sequenced
+\emph{contingent on the fold pilot passing}, which proves the read-only-heal mechanism
+at the nearest-to-native rung first. Arm A is not so gated and can run in parallel.
+
+\section{Gates (falsification-first)}
+
+\gate{0} \emph{Is the memory an entropy meter? CPU/single-GPU, days.} Freeze a small
+pretrained char LM as the local model; run delta-rule writes over held text; correlate
+per-character residual $\|\kv{r}_t\|^2$ against reference-LM surprisal, per domain.
+\textbf{Pass:} rank correlation $\geq 0.5$ on prose and code. \textbf{Kill:} below
+$0.3$ --- the central premise (saturation $=$ information) fails and the design reverts
+to an explicit entropy gate (rung 2), shelved with regime annotation (frozen local
+model, this write rule, these domains).
+
+\gate{1} \emph{Does segmentation behave? Same infrastructure.} Sweep budget $B$; measure
+$\bar{s}$ and its distribution per domain. \textbf{Pass:} monotone control of $\bar{s}$
+via $B$; adaptive span covering $\geq$$[5, 15]$ chars/segment across prose/code with
+stable boundaries under small input perturbation. \textbf{Kill:} degenerate collapse
+(all-min or all-max segments) robust to $B$ and $\beta$ tuning.
+
+\gate{2} \emph{Parity at matched compute. Arm A, $\sim$100M backbone, two-to-three
+weeks of H100.} Bits-per-byte on held data vs a matched-\emph{FLOP} BPE baseline
+(per-byte accounting; the overhead arithmetic of \S5 is charged in full).
+\textbf{Pass:} within $+0.01$ bits/byte. \textbf{Fail:} $>$$+0.03$ at both of two $B$
+settings --- shelve Arm A with regime annotation (100M scale, this readout, reset
+flush); the 124M fold result reminds us small scale can under-read an architecture, so
+a fail here prices, not kills, the class.
+
+\gate{3} \emph{Decode loop end-to-end.} Measure chars per backbone step on generation,
+generation quality vs the baseline (the fold program's clean-metric discipline: sampled,
+not greedy), and local-model wall-clock share. \textbf{Pass:} backbone-step rate
+tracking the Gate-1 $\bar{s}$ within $20\%$, no degeneration excess over baseline.
+
+\gate{4} \emph{Retrofit alignment (Arm B), contingent on the fold pilot's read-only
+heal passing.} B.1 pass $=$ flush-embedding reconstruction of donor token embeddings at
+cosine $\geq 0.9$ in expectation; B.2 gate mirrors the fold pilot's (held-BPC parity
+$+0.005$ against the donor twin, MMLU/code within $-0.01$).
+
+\section{Risks, stated once}
+
+Boundary gradients: the flush is a threshold event; train with a soft/annealed trigger
+or straight-through estimator --- H-Net demonstrates end-to-end trainable dynamic
+boundaries, so this is an engineering risk, not an open-science one. Interference at
+long segments: bounded by design (the budget $B$ caps stored information well inside
+the $0.14\,d$ classical capacity at $d_k{=}512$; dense-AM readout is the escape hatch).
+Order sensitivity: covered by the key-rotation ablation (\S2). Variable-rate batching:
+solved machinery (bucketing batch-former). Local-model overhead: the \S5 inequality is
+charged in every matched-compute comparison.
+
+\section{Sequencing and cost}
+
+Gates 0--1 are days on existing infrastructure and validate the premise before any
+training spend. Gate 2 is a bounded innovation-track experiment. Nothing in Arms A or B
+touches a flagship lane; Arm B inherits the lane-risk conversion argument of the
+folding note in full, one rung further out. If Gate 2 passes at 100M, the scale-up
+decision is made with the same discipline as the fold program's: parity demonstrated
+off-lane first, adoption as a marginal decision after.
+
+\vspace{6pt}
+\hrule
+\vspace{6pt}
+{\small v0.2, 2026-07-31 (v0.1 same day; cross-program references removed). Stateless design proposal per project convention; experiment
+outcomes go to the lab notebook, and revisions re-version this document. Working name
+``memory-saturation segmentation''; program naming deferred.}
+
+\end{document}

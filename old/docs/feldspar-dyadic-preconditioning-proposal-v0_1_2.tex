@@ -1,0 +1,132 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{fontspec}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\setmainfont{IBMPlexSans}[Path=/root/.fonts/, Extension=.ttf,
+  UprightFont=*-Regular, BoldFont=*-SemiBold, ItalicFont=*-Italic]
+\setmonofont{IBMPlexMono}[Path=/root/.fonts/, Extension=.ttf,
+  UprightFont=*-Regular, BoldFont=*-Bold, Scale=0.92]
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\texttt{quartz-dyadic-preconditioning-proposal \textbullet{} v0.1.2 \textbullet{} 2026-07-19 \textbullet{} status: GP1 NEGATIVE (JF-B9); GP2 run, band FAIL, cost decomposed (JF-B10/JF-B11); norm superseded by the projection island}}
+\fancyfoot[R]{\footnotesize\thepage}
+
+\begin{document}
+
+{\LARGE\bfseries Preconditioning in the exponent}
+
+{\large Quartz proposal --- closing the from-scratch gap to fp/AdamW inside the shift class: second moments as exponents, per-row learning-rate exponents from the gradient triple's own radius field, frozen coarse boundary codebooks, and a fully in-lattice training vehicle}
+
+\vspace{6pt}
+\begin{tabular}{@{}p{3.0cm}p{12.7cm}@{}}
+\textbf{Document} & \texttt{quartz-dyadic-preconditioning-proposal} \\
+\textbf{Version} & v0.1.2 (GP1 negative; GP2 run and decomposed; merged-package rev. The GP2 vehicle's shift-only norm is superseded by the projection-backward island of training v0.1.4 \S3.4---BO-B9---and the GP2 arms are queued for re-run under it.) \\
+\textbf{Date} & 2026-07-19 \\
+\textbf{Companion} & \texttt{quartz-in-representation-training-proposal} v0.1.4 (backward, dyadic Lion, widths; GT0--GT4 complete, projection-norm island \S3.4); \texttt{quartz-from-scratch-training-proposal} v0.1.1 (init, cold-start dynamics; FS1 complete); \texttt{quartz-exact-boolean-execution-proposal} v0.3.0 (islands, code-domain ROMs); \texttt{quartz-boolean-lab-notebook-merged-v1.md}, entries JF-B7/JF-B8 (the motivating gap), JF-B9 (GP1), JF-B10/JF-B11 (GP2 and the island attribution). \\
+\textbf{Status of claims} & Constructive. The exponent-space identities of \S2 are exact arithmetic; nothing herein is measured. The motivating measurement (JF-B8): from-scratch fp/AdamW leads the best in-format arm by 0.59 nats at 1500 steps on the 280k sandbox vehicle, single seed. GP1 has run (JF-B9) and is \emph{negative}: every variant failed its kill condition against the dyadic-Lion control on the sandbox vehicle (P2 $+0.224$; P3 in four configurations including a staged arm from a settled walk, $+0.068$ with the walk re-agitated). The measured mechanism is recorded in \S2.4 and the gate re-registered with re-open conditions. GP2 has run (JF-B10/JF-B11): band FAIL as specified at $+0.77$ vs the conventional-islands lattice reference at 800 steps, with the cost decomposed---frozen-L1 boundary $+0.20$, shift-softmax $+0.06$, no-affine shift-norm $\approx+0.45$ by elimination---and then attributed by the discriminator chain: affine of any granularity recovers $\le 0.10$ (GP2-G shelved), while restoring the full norm Jacobian recovers $\approx 0.8$---the island cost is the norm \emph{backward}. The corrected vehicle (bounded-norm boundaries + shift-softmax + full-Jacobian norm) is the best lattice arm measured, 2.636 at 800 steps, gap to fp/AdamW 0.33. The norm question is closed outside this document: BO-B9's projection island passes at reference quality with no division; GP2's arms are queued for re-run under it (merged ladder U2). GP3--GP4 have not run. \\
+\end{tabular}
+
+\section{Purpose and scope}
+
+The from-scratch program's external bar is fp/AdamW---the recipe releases actually train with---and JF-B8 measured the current gap at 0.59 nats at 1500 steps: every sign-optimizer arm, fp or lattice, sits behind AdamW by roughly the same margin, so the missing ingredient is not the lattice execution but the preconditioning. The training proposal relegated Adam because its second moments appeared to be per-parameter islands: a square root and a divide per parameter. This document removes that premise. Tracked in \emph{exponent space}, the second moment needs no square root and no divide: if $\hat v = 2^{2\hat e}$ then $1/\sqrt{\hat v} = 2^{-\hat e}$, and the preconditioning step is an exponent subtraction---a shift. The island dissolves; what remains is a quality question---how much of Adam's benefit survives factor-of-2 granularity in the preconditioner---and that is what GP1 measures, against fp/AdamW and nothing weaker.
+
+Three program directives shape the vehicle and are binding on all gates herein. \emph{First}, the loop stays in-codebook and in-lattice as far as it can be pushed, including through the elementwise boundary: the GP2 vehicle runs shift-only normalization, the shift-softmax variant, and code-domain ROMs end to end, so that the comparison against fp/AdamW is a comparison of the whole in-lattice system, not of a hybrid with fp islands. \emph{Second}, the ultimate comparison point for every quality claim in the from-scratch line is fp/AdamW at matched architecture, data, and steps; Lion-matched comparisons are demoted to internal controls. \emph{Third}, the boundary tensors---embedding in, LM head out---are snapped to as coarse a codebook as the quality frontier allows \emph{before} training begins, frozen there, and the interior network heals to those fixed beginning and ending points; GP3 walks the coarseness ladder.
+
+Scope: the exponent-space second-moment identities; three preconditioner variants (P1--P3) ordered by ledger cost; the frozen-boundary construction and its healing semantics; the fully in-lattice GP2 vehicle; gates GP1--GP4; risks; IP demarcation. The backward pass, width dials, and exact optimizer machinery are consumed from the companions unchanged.
+
+\section{Second moments live in the exponent}
+
+\subsection{The identity}
+
+Adam's per-parameter state is $v \approx \mathbb E[G^2]$, consumed only through $1/\sqrt{v}$. Represent $v$ by its exponent: $\hat e \approx \tfrac12 \log_2 v = \log_2 \mathrm{rms}(G)$. Then
+\[
+\frac{G}{\sqrt{v}} \;\longrightarrow\; G \gg \hat e, \qquad
+\frac{m}{\sqrt{v}} \;\longrightarrow\; m \gg \hat e,
+\]
+exact shifts on integer payloads, signed $\hat e$ handled as shift direction. No square root, no divide, no per-parameter island---the operations Adam was relegated for do not exist in exponent space. The granularity price is that the preconditioner is quantized to powers of two: each parameter's effective learning rate is correct to within a factor $\sqrt 2$ of Adam's. The program's track record on dyadic granularity is three-for-three in the favorable direction (dyadic LR $-0.0015$ nats, GT1; dyadic init scales $-0.14$ nats, i.e.\ better, JF-B7; the exponent schedule modulating walk temperature exactly as specified, JF-B8); the expectation, stated once, is that half-octave preconditioning captures most of Adam's benefit, and GP1 measures rather than assumes it.
+
+\subsection{The statistic is already in the format}
+
+The gradient triple $(t_g, \bar v_g, \rho_g)$ carries its own radius: $|g| = 2^{t_g}\sqrt{N(\rho_g)}$, so $t_g$ (plus the residual's norm class, itself readable from carried width) is a per-chunk $\log_2$-magnitude observation produced by the write-side factorization \emph{for free}. Estimating $\hat e$ therefore requires no new measurement path: it is a dyadic EMA over the exponent field the format already emits,
+\[
+\hat E \leftarrow \hat E - (\hat E \gg a_v) + (t_g^{\text{obs}} \ll s) \gg a_v,
+\]
+integer arithmetic at a small fixed-point scale $s$, one register per row (P2), per row and column (P1), or per parameter (P3), read as $\hat e = \operatorname{rint}(\hat E \cdot 2^{-s})$ with hysteresis of one half-step against oscillation. The write-side butterfly, built to make execution exact, doubles as the preconditioner's telemetry source---the format pays for Adam's bookkeeping as a side effect of existing.
+
+\subsection{Three variants, ordered by ledger cost}
+
+\textbf{P2 --- row-exponent Lion (minimal; the default candidate).} Dyadic Lion unchanged except the update exponent is per-row: $\Delta W_r = -2^{-(e + \hat e_r^{\,\prime})}\operatorname{sgn}(c)$, with $\hat e_r' = \hat e_r - \bar e$ the row's exponent relative to the running global mean (so the global LR schedule retains its meaning). The update object remains a signed sum of axis units---the five-bit codebook object of the companion---so the entire rate and hardware ledger of dyadic Lion is preserved; the preconditioner adds one small integer register and one shift decision per row. This is the cheapest point that addresses the mechanism Adam exploits (per-direction scale disparity), and it inherits the deployment-hysteresis behavior JF-B7 flagged.
+
+\textbf{P1 --- dyadic Adafactor (factored).} Row and column exponent registers, $\hat e_{rc} = \lceil (\hat e_r + \hat e_c - \hat e_{\text{glob}}) \rceil$ combined by addition (multiplication of powers of two is exponent addition---the factored estimator's multiply is free here); the update is $-(m \gg \hat e_{rc})$ at learning-rate exponent $e$: a magnitude update, multi-bit, so the update object is no longer the five-bit Lion chunk and the Track R backward-width ledger applies to the update write. Memory: two exponent vectors per matrix, negligible.
+
+\textbf{P3 --- exponent-Adam (per-parameter).} Per-parameter $\hat e$ at $\sim$5--6 bits of register, update $-(m \gg \hat e)$: the full Adam mechanism with a half-octave preconditioner and zero divides. This is the quality ceiling of the family and the arm that isolates how much of the JF-B8 gap is preconditioning granularity versus preconditioning at all. Its memory cost ($\sim$1.5 bits/param at 6-bit registers packed) still undercuts fp Adam's 32-bit $v$ by $20\times$.
+
+All three keep $m$ as the dyadic-EMA momentum register of the companion at width $b_\mu$; all three are bit-reproducible by the same argument as before (integer state, deterministic feedback, no stochastic rounding).
+
+\subsection{GP1 readings (measured, JF-B9) and the churn interaction}
+
+GP1 is negative as specified, and the mechanism is the document's most important revision. Every magnitude-family failure co-locates with deployed-map churn (flip fraction $>70\%$): magnitude-normalized updates evaluated at a flipping skeleton hold their step size while the map moves underneath them, amplifying the churn, where Lion's fixed-quantum sign updates damp it by construction. The staged arm closes the argument---a settled 1500-step Lion state continued under P3 rules stalls (2.647 vs 2.579 for Lion's own continuation) and drives the flip fraction from 11\% back to 22\%. The deployment-hysteresis effect identified in JF-B7 as the format's from-scratch \emph{advantage} is precisely what second-moment preconditioning destroys: the two mechanisms are in tension, not composition. P2 fails the complementary way: sign updates already normalize per-coordinate magnitude, so down-scaling high-rms rows starves the rows carrying cold-start signal. One implementation gap is recorded plainly: the magnitude arms ran with trust-capped shifts, an expedient, not the specified multi-bit Track R update path with sigma-delta feedback---re-open condition (a). Shelf entry: 280k from-scratch skeleton-forward vehicle, register scale 4, EMA shifts 1/3/5, LR in $\{2^{-8}, 2^{-10}, 2^{-11}\}$, single seed; the exponent-telemetry machinery itself worked as designed and is retained for GP2 diagnostics.
+
+\section{Frozen coarse boundary codebooks}
+
+The embedding and LM head are snapped \emph{before training begins} to the coarsest codebook the quality frontier allows, and frozen: directions fixed on the codebook, radii fixed at dyadic classes, for the entire run. The interior network heals to these fixed beginning and ending points---from step 0 in the from-scratch line, and from the snap in the healing line, whichever regime is running. The prior diagnostic result that the embedding/LM-head boundary is the largest localized precision sink ($\approx 0.101$ nats) is read here as an argument \emph{for} freezing, not against: a frozen boundary spends zero learnable precision there by construction, converts the sink into a fixed target the interior co-adapts to, and hands the release artifact a boundary whose storage is pure code (labels plus a shared or per-row exponent---no radius bits, no residuals, no gradient traffic, no optimizer state for the largest tables in the model).
+
+The coarseness dial, walked by GP3 from coarsest up: (L0)~$V_{24}$ directions at one shared exponent per table; (L1)~$V_{24}$ at per-row exponents; (L2)~$V_{48}$ at per-row exponents; (L3)~L2 plus $b$ radius bits per row, $b \in \{1,2\}$. The gate records the loss-vs-coarseness frontier and fixes the release default at the coarsest level within a registered band of L3. Tie-in to the byte-lattice line: at L0 the embedding is structurally equivalent to a codebook-valued lookup, which is the regime Bytefront's nibble$\to$half-unit bijection occupies; FS3 and GP3-L0 are the same measurement from two directions, and the entry files to both.
+
+Healing semantics: "heal to the frozen points whenever appropriate" is operationalized as---the boundary tensors take no optimizer steps ever; every anneal, width descent, or format-competition pass treats them as constants; and any future conversion recipe that re-snaps interior weights re-heals against the same frozen boundary rather than re-deriving it, so the boundary is stable across the artifact's whole lineage.
+
+\section{The fully in-lattice vehicle (GP2)}
+
+All GP gates beyond GP1 run on a vehicle with the boundary pushed in-format: shift-only normalization in place of LayerNorm [superseded, v0.1.2: the shift backward was measured as the dominant island cost ($\approx$0.8 nats, JF-B11) and the ``strictly simpler backward'' claim was retracted at training v0.1.3; the vehicle's norm is now the projection-backward island of training v0.1.4 \S3.4 (BO-B9), no division, reference quality at $b_n{=}2$], the shift-softmax variant ($2^{z}/2^{\lceil\log_2\Sigma\rceil}$, dyadic end to end), code-domain ROMs for the pointwise nonlinearity, frozen coarse boundary codebooks per \S3, and codebook init per the from-scratch proposal. The comparison discipline: the fp/AdamW reference keeps its conventional islands (LayerNorm, softmax, learned fp embeddings)---the reference is the recipe as the world runs it, not a handicapped twin---so GP2's reading is the full-system question the program actually needs answered: the whole in-lattice loop, boundary included, against the whole conventional loop. GP1 runs first on the GT/FS vehicle (torch islands) purely to isolate the preconditioner variable before the vehicle changes under it.
+
+\section{Gates}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.8cm}p{6.3cm}p{4.6cm}p{3.2cm}@{}}
+\toprule
+\textbf{Gate} & \textbf{Measurement} & \textbf{Pass condition} & \textbf{Regime recorded} \\
+\midrule
+GP1 & \textbf{RUN, NEGATIVE (JF-B9).} P2: 2.865 @1500 vs Lion 2.641 ($+0.224$). P3: failed at $e{=}8$ (plateau 3.54), $e{=}10$ flat (thrash), warmup analog (3.43 @900), and staged-from-settled ($+0.068$, walk re-agitated $11\%{\to}22\%$). P1 not run (dominated). Kill conditions fired for all tested variants. & Re-registered: re-open on (a) the specified multi-bit Track R update path replacing trust-capped shifts, (b) the GP2 vehicle (frozen boundaries remove the rows P2 mis-scaled; islands change the gradient structure), (c) 3B-scale sweep on the H200 node. AdamW gap: 0.53 nats @2000. & sandbox, single seed; full values and regime in JF-B9 \\
+\addlinespace
+GP2 & \textbf{RUN, band FAIL, cost decomposed (JF-B10/JF-B11).} As-specified arm plateaus $+0.77$; decomposition frozen-L1 $+0.20$ / shift-softmax $+0.06$ / no-affine shift-norm $\approx+0.45$; GP2-G octave gains recover only 0.10 (shelved---affine was not the missing ingredient); full-Jacobian norm recovers $\approx 0.8$: the cost is the norm backward. Corrected vehicle 2.636 @800, gap to fp/AdamW 0.33---the program's best from-scratch reading. Side-finding: bounded-norm boundaries + shift-norm remove the cold-start loss spike entirely (init 4.4 vs 43--83). & Re-registered: re-run the GP2 arms under the BO-B9 projection norm (training v0.1.4 \S3.4), which replaces shift-norm in the vehicle spec; state retained (\texttt{gp2*.pkl}) & sandbox, single seed, 800-step horizon; full values JF-B10/JF-B11 \\
+\addlinespace
+GP3 & Boundary coarseness ladder L0--L3 (\S3), frozen, from scratch on the GP2 vehicle; FS3's byte-lattice arm files jointly at L0 & informational; release default = coarsest level within 0.05 nats of L3; frontier recorded & sandbox; entry cross-filed to Bytefront Gate D \\
+\addlinespace
+GP4 & Horizon and seed check on the GP2 configuration: 3 seeds, 5000 steps, vs fp/AdamW & gap mean and spread recorded; promotion of any external claim requires this gate & sandbox, 3 seeds \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Shelving convention inherited: failed gates record value and regime (variant, widths, boundary level, horizon, seed count); regime flips trigger re-runs, not re-derivations.
+
+\section{Risks}
+
+Stated once, with numbers. (1)~Preconditioner granularity: half-octave effective LR per parameter versus Adam's continuum; bounded by construction to a factor $\sqrt 2$ per parameter, and the dyadic track record (three favorable signs) plus GP1's P3 arm measure what it costs in practice. (2)~Exponent-EMA estimation on sparse or heavy-tailed rows: a row whose gradients are mostly zero-chunks feeds few $t_g$ observations; mitigated by updating $\hat E$ only on nonzero chunks and by the one-half-step hysteresis; the failure mode is a stale $\hat e$, which degrades toward plain Lion, not below it. (3)~Frozen-boundary capacity: freezing spends the 0.101-nat sink deliberately; the escape valve is the coarseness ladder itself (GP3 finds the level where the cost is acceptable), and the interior's co-adaptation is exactly what from-scratch training maximizes. (4)~Update-object width for P1/P3: magnitude updates leave the five-bit Lion chunk; the rate and hardware ledger of the update write reverts to Track R width accounting, priced in the companion; P2 exists to keep the ledger. (5)~Single-seed readings throughout GP1--GP3: GP4 is the registered instrument, and no external claim moves without it. (6)~\emph{Measured (JF-B9), governing:} magnitude preconditioning and deployment hysteresis are antagonistic on this vehicle---the churn-amplification interaction of \S2.4; any re-opened variant must either respect the hysteresis (precondition the walk temperature, not the step magnitude) or run where the walk is structurally settled (frozen boundaries, healed interiors, or scale).
+
+\section{IP demarcation}
+
+Mechanism-first, constructive; nothing herein reduced to practice. Candidate elements, extending the families: (xix)~exponent-space second-moment preconditioning---adaptive per-parameter, per-row, or factored learning rates realized as integer exponent registers with shift-only application, eliminating the square root and divide of second-moment methods; (xx)~gradient-format telemetry reuse---driving the preconditioner from the exponent field of the gradient triple emitted by the write-side factorization, so the execution format's radius bookkeeping doubles as optimizer state estimation; (xxi)~per-row learning-rate exponents on sign-based optimizers (row-exponent Lion), preserving codebook-native update objects under preconditioning; (xxii)~pre-snapped frozen boundary codebooks with heal-to-frozen training across the artifact lineage, including the coarseness-laddered release default; (xxiii)~the fully in-lattice training vehicle with shift-only islands as a system claim. Prior-art demarcation: distinguished from the Adafactor and blockwise-Adam lines by exponent-only state and shift-only application; from quantized-optimizer lines (8-bit Adam and kin) by the absence of an fp master, stochastic rounding, or dequantization step; the preconditioner state is never a quantization of an fp quantity but an exponent estimated in exponent space.
+
+\section{Decision requested}
+
+Approve GP1 and the GP2 vehicle build: pure software on the existing sandbox harness (resumable state machinery from JF-B7/JF-B8), no production-repo contact; results filed as JF-B9+. GP3 and GP4 remain separate authorizations pending GP1/GP2 readings.
+
+\section{Changelog}
+
+\begin{itemize}[leftmargin=1.2em]
+\item v0.1.2 (2026-07-19) --- Merged-package rev (session cobalt-marmot). GP2 recorded run with its decomposition and the island attribution (JF-B10/B11); GP2-G shelved at its value; the corrected vehicle's 2.636/0.33 reading recorded as the program's best from-scratch number. \S4's shift-norm superseded by the projection-backward island (BO-B9, training v0.1.4 \S3.4); GP2 re-registered as a re-run under it with retained state. Companion and notebook references updated to the merged namespace. GP3--GP4 unchanged and open.
+\item v0.1.1 (2026-07-19) --- GP1 recorded negative (B9) with all gate values; \S2.4 added: the churn-amplification mechanism and the hysteresis--preconditioning tension, with the trust-cap implementation gap stated; GP1 re-registered with re-open conditions (a)--(c); risk (6) added as governing for any re-opened variant. GP2 vehicle authorized and in build; GP2's role upgraded from vehicle change to re-open condition (b).
+\item v0.1.0 (2026-07-19) --- Initial draft. Motivation: B8, the 0.59-nat from-scratch gap to fp AdamW. Exponent-space second-moment identity (\S2.1); gradient-triple exponent field as free preconditioner telemetry (\S2.2); variants P1--P3 ordered by ledger cost with P2 as default candidate (\S2.3); frozen coarse boundary codebooks with the L0--L3 coarseness ladder and heal-to-frozen semantics (\S3); fully in-lattice GP2 vehicle with the reference kept conventional (\S4); gates GP1--GP4 with fp/AdamW as the sole external comparison point; risks (1)--(5); IP candidates (xix)--(xxiii).
+\end{itemize}
+
+\end{document}

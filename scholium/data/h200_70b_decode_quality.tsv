@@ -1,0 +1,12 @@
+checkpoint	decode	mean3:%
+Td-24	47.7	56.4
+Td-600	45.1	68.6
+Td-h2	47.1	70.8
+Td-h23	45.5	74.4
+QTIP-2Bit	32.4	72.4
+QTIP-3Bit	28.9	74.8
+QTIP-4Bit	32.2	74.8
+IQ2_XS	46.0	66.7
+Q2_K_XL	59.7	72.4
+Q3_K_M	47.4	76.8
+Q4_K_M	44.1	77.7

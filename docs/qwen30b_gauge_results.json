@@ -1,0 +1,81 @@
+{
+  "stage0_qwen30b": {
+    "model": "qwen3-30b-a3b",
+    "cal_samples": 128,
+    "cal_seqlen": 2048,
+    "total_tokens": 262144,
+    "elapsed_s": 494.6,
+    "min_hits_overall": 0,
+    "p5_hits_median": 65,
+    "median_hits_overall": 7764,
+    "max_hits_overall": 213919,
+    "zero_hit_experts": 33,
+    "hessian_dir": "/cache/hessians/qwen3-30b-a3b_c4_128x2048"
+  },
+  "qwen30b_gauge": [
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h34",
+      "mode": "gauge-ldlq",
+      "body_bpw": 3.76,
+      "wt2_ppl_2048": 7.7978,
+      "wt2_ppl_4x512": 7.7912,
+      "lm_eval": {
+        "arc_challenge": 51.33,
+        "hellaswag": 65.33,
+        "piqa": 81.0,
+        "winogrande": 71.33
+      },
+      "quant_s": 2068.5,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h34-gauge-ldlq.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h3",
+      "mode": "gauge-ldlq",
+      "body_bpw": 3.44,
+      "wt2_ppl_2048": 7.8657,
+      "wt2_ppl_4x512": 7.8509,
+      "lm_eval": {
+        "arc_challenge": 51.0,
+        "hellaswag": 63.67,
+        "piqa": 81.33,
+        "winogrande": 68.33
+      },
+      "quant_s": 2073.5,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h3-gauge-ldlq.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h23",
+      "mode": "gauge-ldlq",
+      "body_bpw": 2.79,
+      "wt2_ppl_2048": 8.3084,
+      "wt2_ppl_4x512": 8.5395,
+      "lm_eval": {
+        "arc_challenge": 55.67,
+        "hellaswag": 64.0,
+        "piqa": 82.33,
+        "winogrande": 71.33
+      },
+      "quant_s": 2040.0,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h23-gauge-ldlq.fspr"
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "profile": "moe-h2",
+      "mode": "gauge-ldlq",
+      "body_bpw": 2.47,
+      "wt2_ppl_2048": 8.6504,
+      "wt2_ppl_4x512": 8.6688,
+      "lm_eval": {
+        "arc_challenge": 50.67,
+        "hellaswag": 63.67,
+        "piqa": 83.0,
+        "winogrande": 68.0
+      },
+      "quant_s": 2050.6,
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h2-gauge-ldlq.fspr"
+    }
+  ]
+}

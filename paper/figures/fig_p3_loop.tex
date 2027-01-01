@@ -1,0 +1,107 @@
+% End-to-end zero-float in-codebook transformer loop (Scholium v0.63 palette, 489 pt wide)
+\begin{tikzpicture}[x=1pt, y=-1pt, >=stealth]
+  \definecolor{tdplum}{HTML}{5B2A6E}
+  \definecolor{tdblue}{HTML}{9BBBDC}
+  \definecolor{tdteal}{HTML}{3F7366}
+  \definecolor{tdink}{HTML}{1B1D23}
+  \definecolor{tdmuted}{HTML}{5A5F6A}
+  \definecolor{tdrule}{HTML}{C5C8CE}
+  \definecolor{tdwash}{HTML}{EBE8F0}
+  \definecolor{tdwashb}{HTML}{EDF3FA}
+  \path (0,0) rectangle (489.0,174.0);
+
+  % Outer dashed frame: Zero IEEE-754 floating-point boundary
+  \draw[tdplum, line width=0.8pt, densely dashed] (4,8) rectangle (485,154);
+  \node[anchor=base west, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.5}{8.7}\selectfont, text=tdplum] at (12.0,20.0) {Zero-float in-codebook transformer layer (token ID $\to$ exact $48$-bit dyadic \texttt{Dy} logits; $0$ IEEE-754 ops)};
+
+  % Row 1 (Attention path): Residual -> RMSNorm -> Emitter -> Code x Code QKV -> Rotor/RoPE -> Coded Attn -> Wo
+  % Box 1: Residual / Dy state
+  \filldraw[fill=tdwash, draw=tdink, line width=0.75pt] (12,32) rectangle (66,76);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.4}{8.6}\selectfont, text=tdink] at (39.0,47.0) {Residual $h$};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.8}{8.0}\selectfont, text=tdmuted] at (39.0,58.5) {pinned \texttt{Dy}};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.6}{7.8}\selectfont, text=tdmuted] at (39.0,68.5) {$m\cdot 2^e$, $48$b};
+
+  % Box 2: Exact RMSNorm
+  \filldraw[fill=white, draw=tdink, line width=0.7pt] (78,32) rectangle (138,76);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.3}{8.5}\selectfont, text=tdink] at (108.0,47.0) {RMSNorm};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.8}{8.0}\selectfont, text=tdmuted] at (108.0,58.5) {Newton \texttt{rsqrt}};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.6}{7.8}\selectfont, text=tdmuted] at (108.0,68.5) {+ RHT-64};
+
+  % Box 3: Carry Emitter
+  \filldraw[fill=tdplum, fill opacity=0.14, draw=tdplum, line width=0.85pt] (150,32) rectangle (218,76);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.4}{8.6}\selectfont, text=tdplum] at (184.0,46.5) {Carry emitter};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.8}{8.0}\selectfont, text=tdplum] at (184.0,58.0) {\texttt{emit\_terms}};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.6}{7.8}\selectfont, text=tdmuted] at (184.0,68.5) {0 mul, $\sim$8\,dB/t};
+
+  % Box 4: Code x Code QKV
+  \filldraw[fill=tdplum, draw=tdplum, line width=0.85pt] (230,32) rectangle (308,76);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.4}{8.6}\selectfont, text=white] at (269.0,46.5) {Code $\times$ Code};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.8}{8.0}\selectfont, text=white] at (269.0,58.0) {$W_Q, W_K, W_V$};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.5}{7.7}\selectfont, text=tdwash] at (269.0,68.5) {static \texttt{vqtbl}, 0 mul};
+
+  % Box 5: Hurwitz Rotor / ExactDyRope
+  \filldraw[fill=tdwashb, draw=tdink, line width=0.7pt] (320,32) rectangle (384,76);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.2}{8.4}\selectfont, text=tdink] at (352.0,46.5) {Pos.\ rotor};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.7}{7.9}\selectfont, text=tdink] at (352.0,58.0) {\texttt{ROTOR\_PERM}};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.5}{7.7}\selectfont, text=tdmuted] at (352.0,68.5) {or \texttt{ExactDyRope}};
+
+  % Box 6: Coded Attention
+  \filldraw[fill=tdplum, fill opacity=0.14, draw=tdplum, line width=0.85pt] (396,32) rectangle (477,76);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.3}{8.5}\selectfont, text=tdplum] at (436.5,46.5) {Coded attn};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.7}{7.9}\selectfont, text=tdplum] at (436.5,58.0) {$Q{\cdot}K \to \mathrm{softmax} \to A{\cdot}V$};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.5}{7.7}\selectfont, text=tdmuted] at (436.5,68.5) {coded KV + $W_O$};
+
+  % Row 1 arrows
+  \draw[->, tdink, line width=0.8pt] (66,54) -- (77.2,54);
+  \draw[->, tdink, line width=0.8pt] (138,54) -- (149.2,54);
+  \draw[->, tdplum, line width=0.9pt] (218,54) -- (229.2,54);
+  \draw[->, tdplum, line width=0.9pt] (308,54) -- (319.2,54);
+  \draw[->, tdink, line width=0.8pt] (384,54) -- (395.2,54);
+
+  % Row 2 (MLP path + residual): Residual add -> RMSNorm2 -> Emitter -> Gate+Up -> Exact SwiGLU -> Emitter -> W_down -> Residual add
+  \filldraw[fill=white, draw=tdink, line width=0.7pt] (12,100) rectangle (84,142);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.3}{8.5}\selectfont, text=tdink] at (48.0,115.0) {RMSNorm 2};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.8}{8.0}\selectfont, text=tdmuted] at (48.0,126.5) {+ residual add};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.5}{7.7}\selectfont, text=tdmuted] at (48.0,136.0) {+ RHT-64};
+
+  \filldraw[fill=tdplum, fill opacity=0.14, draw=tdplum, line width=0.85pt] (96,100) rectangle (158,142);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.3}{8.5}\selectfont, text=tdplum] at (127.0,115.0) {Emitter};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.7}{7.9}\selectfont, text=tdplum] at (127.0,126.5) {$2$--$3$ terms/ch};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.5}{7.7}\selectfont, text=tdmuted] at (127.0,136.0) {octave-planned};
+
+  \filldraw[fill=tdplum, draw=tdplum, line width=0.85pt] (170,100) rectangle (244,142);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.3}{8.5}\selectfont, text=white] at (207.0,115.0) {Fused Gate+Up};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.7}{7.9}\selectfont, text=white] at (207.0,126.5) {\texttt{CdpTable} /};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.5}{7.7}\selectfont, text=tdwash] at (207.0,136.0) {\texttt{HTwistCdpTable}};
+
+  \filldraw[fill=tdwashb, draw=tdink, line width=0.7pt] (256,100) rectangle (322,142);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.3}{8.5}\selectfont, text=tdink] at (289.0,115.0) {Exact SwiGLU};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.7}{7.9}\selectfont, text=tdink] at (289.0,126.5) {byte \texttt{exp2}};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.5}{7.7}\selectfont, text=tdmuted] at (289.0,136.0) {+ Newton \texttt{recip}};
+
+  \filldraw[fill=tdplum, fill opacity=0.14, draw=tdplum, line width=0.85pt] (334,100) rectangle (394,142);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.3}{8.5}\selectfont, text=tdplum] at (364.0,115.0) {Re-emit};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.7}{7.9}\selectfont, text=tdplum] at (364.0,126.5) {RHT-64 +};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.5}{7.7}\selectfont, text=tdmuted] at (364.0,136.0) {\texttt{emit\_terms}};
+
+  \filldraw[fill=tdplum, draw=tdplum, line width=0.85pt] (406,100) rectangle (477,142);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.3}{8.5}\selectfont, text=white] at (441.5,115.0) {Code $\times$ Code};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.7}{7.9}\selectfont, text=white] at (441.5,126.5) {$W_{\mathrm{down}}$ + resid.};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.5}{7.7}\selectfont, text=tdwash] at (441.5,136.0) {exact \texttt{int64} $\to$ \texttt{Dy}};
+
+  % Connector from Row 1 end (Coded attn) down to Row 2 start (RMSNorm 2)
+  \draw[->, tdink, line width=0.8pt] (436.5,76) -- (436.5,88) -- (48.0,88) -- (48.0,99.2);
+  % Residual bypass from Residual h to Row 2
+  \draw[->, tdmuted, line width=0.65pt, densely dotted] (39.0,76) -- (39.0,88) -- (48.0,88);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.5}{7.7}\selectfont, text=tdmuted] at (245.0,85.0) {residual skip + coded attention output ($+h$)};
+
+  % Row 2 arrows
+  \draw[->, tdink, line width=0.8pt] (84,121) -- (95.2,121);
+  \draw[->, tdplum, line width=0.9pt] (158,121) -- (169.2,121);
+  \draw[->, tdplum, line width=0.9pt] (244,121) -- (255.2,121);
+  \draw[->, tdink, line width=0.8pt] (322,121) -- (333.2,121);
+  \draw[->, tdplum, line width=0.9pt] (394,121) -- (405.2,121);
+
+  % Bottom caption bar
+  \node[anchor=base west, inner sep=0pt, font=\sffamily\fontsize{7.1}{8.3}\selectfont, text=tdmuted] at (8.0,168.0) {Codebooks supported natively on the same 0-float loop: \textcolor{tdplum}{\textbf{\texttt{E-Twist}}} (\texttt{CdpTable} $49{\times}64$), \textcolor{tdplum}{\textbf{H-Twist}} (\texttt{HTwistCdpTable} $49{\times}32$), and \textcolor{tdplum}{\textbf{Td-24}}};
+\end{tikzpicture}

@@ -1,0 +1,257 @@
+{kind="Talk" date="2026-12-26" author="David Cox; Daniel Weidele" short="Talk" order="4"}
+# Twindragon: Quaternion number systems for LLMs
+
+{.lede}
+Bit-exact integer arithmetic, regular 4-polytopes, and multiplier-free inference from 1.5 to 5.25 bits per weight.
+
+{#why .turn}
+# The compression trade-off
+
+{.turn}
+## 235B parameters on one GPU
+
+::: big
+48.5 GB
+
+fits Qwen3-235B-A22B on one 80 GiB H100 at 105 tok/s.
+:::
+
+State the setup plainly: Qwen3-235B-A22B quantized to Twindragon-24 (1.79 whole-file bits per weight) runs live on one H100 where tested vLLM builds run out of memory, and streams on a 128 GiB M4 Max at 32.6 tokens per second.
+
+## Low-bit formats force a split
+
+::: columns
+{icon="matrix"}
+### Scalar grids
+
+Easy to multiply, weak below 3 bits.
+
+{icon="layers"}
+### Lattices & trellises
+
+Low distortion, but float dequant.
+
+{icon="chip"}
+### Float drift
+
+Non-associative across CPU, GPU, RTL.
+:::
+
+Pause here before the turn. Ask what happens when weights are written as a quaternion number system instead of independent scalars.
+
+{.turn}
+## The idea
+
+::: say
+Write four weights at once in radix _-(1+i)_ over the Hurwitz quaternions.
+:::
+
+Explain that left multiplication by beta = -(1+i) is a sqrt(2)-scaled 45-degree rotation costing four additions and zero multiplications, with exact adjoint duality.
+
+# Part 1: H-Twist
+
+## Two rotated grids beat a matched D4* box
+
+{#talk-rd caption="Gap below the Gaussian Shannon bound (lower is better) across digit orders K = 2 to 5."}
+``` figure
+line talk-rd-data
+x order "digit order K"
+y "gap below Shannon bound, dB"
+subject htwist "H-Twist" "H-Twist"
+target d4box "D4* box code" "D4* box"
+comparand scalar "Scalar odd-int" "Scalar"
+wash htwist d4box
+```
+
+{#talk-rd-data file="data/rd_gap_htwist.tsv"}
+``` tsv
+order	htwist	d4box	scalar
+2	2.74	2.86	2.78
+3	3.35	3.66	3.78
+4	3.88	4.53	4.70
+5	4.41	5.35	5.53
+```
+
+- Lead grows from 0.12 to 0.94 dB.
+- One 16-entry table serves every rate.
+
+Point out that H-Twist beats both scalar odd-integer codes and matched-rate D4* box codes at every order K = 2 through 5.
+
+## One formula, zero multiplications
+
+$$`w = \beta^t \sum_{k=0}^{K-1} 2^k h_k`
+
+- One twist bit switches odd and rotated even grids.
+- Every backend returns the same `int64` sum.
+
+Note that table construction costs 16 integer additions and zero multiplications; CPU SIMD, GPU Tensor Cores, and RTL agree bit for bit.
+
+## Zero-overhead refinement
+
+::: steps
+### Rotate
+
+Block-64 Hadamard incoherence.
+
+### Gauge
+
+Free-column scaling + LDLQ.
+
+### Refine
+
+Blockwise 4D sweeps.
+
+### Distill
+
+FP16 scales only.
+:::
+
+Emphasize that every refinement stage preserves the exact same packed container and runtime kernels with zero extra inference overhead.
+
+## Single-stream decode across GPUs
+
+{#talk-gpu caption="Single-stream decode speed on Qwen3-30B-A3B across three NVIDIA GPU tiers."}
+``` figure
+bars talk-gpu-data
+name engine_gpu
+value speed "decode speed, tok/s"
+first greatest
+subject "H200 Twindragon" "H200 Td"
+subject "H100 Twindragon" "H100 Td"
+subject "L40S Twindragon" "L40S Td"
+target "H100 vLLM" "H100 vLLM"
+```
+
+{#talk-gpu-data}
+``` tsv
+engine_gpu	speed
+H200 Twindragon	343.3
+H100 Twindragon	333.3
+L40S Twindragon	275.8
+H200 vLLM	267.8
+H100 vLLM	249.1
+L40S vLLM	184.3
+```
+
+- Leads on all five tiers (L4 through H200).
+- vLLM remains faster on 2k prefill and batch-32.
+
+Be direct about both sides of the throughput trade-off: single-stream decode leads everywhere (including A100 228.2 vs 156.3 and L4 121.6 vs 88.9); long prefill and batched H100/H200 serving belong to vLLM.
+
+## Server CPU decode scales to 96 threads
+
+{#talk-cpu caption="AMD Zen 5 (96-vCPU r8a.24xlarge) decode scaling on Qwen3-30B-A3B."}
+``` figure
+line talk-cpu-data
+x threads "threads"
+y "decode speed, tok/s"
+subject twindragon "Twindragon H3" "Td H3"
+target q4km "llama.cpp Q4_K_M" "Q4_K_M"
+comparand iq4xs "llama.cpp IQ4_XS" "IQ4_XS"
+wash twindragon q4km
+sure "11.8"
+```
+
+{#talk-cpu-data file="data/cpu_zen5_decode.tsv"}
+``` tsv
+threads	twindragon	q4km	iq4xs
+1	11.8	16.4	11.8
+16	100.3	68.2	67.7
+32	143.7	78.7	91.5
+64	156.3	76.7	83.6
+96	159.9	74.9	78.6
+```
+
+- 2.03x `Q4_K_M` on Zen 5 (159.9 vs. 78.7 tok/s).
+- 1.36x on Graviton4 (127.9 vs. 94.4 tok/s).
+
+Note that CPU prefill currently peaks at 32 threads and drops at 96 threads due to thread-pool contention, which is an open engineering item.
+
+# Part 2: Regular 4-polytopes
+
+## Closing the gap below 2.25 bits
+
+{#talk-sub2 caption="Gap below the Gaussian Shannon bound (dB, lower is better) at 1.5 to 2.0 bits per weight."}
+``` figure
+bars talk-sub2-data
+name code
+value gap "gap below Shannon bound"
+first least
+subject "Twindragon-24" "Td-24"
+subject "Twindragon-600" "Td-600"
+target "2-bit scalar" "2b scalar"
+```
+
+{#talk-sub2-data}
+``` tsv
+code	gap:dB
+QTIP trellis (256D)	0.44
+QuIP# E8P (8D)	1.54
+Twindragon-24	1.86
+Twindragon-600	2.01
+Ternary	2.32
+2-bit scalar	2.78
+```
+
+- Both beat scalar grids and D4* balls.
+- 8D E8P and QTIP remain 0.5 to 1.6 dB closer.
+
+Give explicit credit to 8D E8P and QTIP on source-coding efficiency while highlighting Twindragon's 1 KB integer LUT and bit-exact int64 parity.
+
+## Sub-2-bit quality on Qwen3-235B
+
+::: compare
+### IQ1_M (1.81b)
+
+- 46.3% MBPP+
+- 80.4% MATH-500
+- 882 tok/s prefill
+
+### Td-24 (1.79b)
+
+- 74.9% MBPP+ (+28.6)
+- 86.6% MATH-500 (+6.2)
+- 4,006 tok/s (4.5x)
+:::
+
+Note clearly that Twindragon checkpoints use multi-domain KL refinement while the comparison GGUFs are evaluated as released.
+
+# Part 4: Multiplier-free RTL
+
+## Zero DSP48 through Vivado place-and-route
+
+{#talk-luts caption="Yosys 0.72 per-channel LUTs (2.04% XCVU47P); Vivado 2025.2 place-and-route confirms 0/9,024 DSP48E2."}
+``` figure
+bars talk-luts-data
+name module
+value luts "pre-layout LUTs per channel"
+first greatest
+subject "32 select-add PEs" "32 PEs"
+```
+
+{#talk-luts-data file="data/hw_lut_modules.tsv"}
+``` tsv
+module	luts
+32 select-add PEs	14976
+Online RHT-64	5315
+Engine control & SRAM	4364
+CXL CSR & arbiter	1750
+Shared T16 builder	157
+```
+
+- 0/9,024 DSP48E2 in Vivado 2025.2; 154 MHz unpipelined.
+- Available AWS F2 AFI (`agfi-0fba3aaddbfadb2a3`).
+
+Note that Yosys gives the per-module attribution (26,562 LUTs/channel) while full Vivado 2025.2 place-and-route inside AWS F2 xdma_shell (ACT_W=16, 2 MiB URAM HDM) confirms 0/9,024 DSP48E2, 11.6% LUTs, clean hold/reset timing, and an available encrypted bitstream; T16 bus pipelining for 250 MHz and live f2.6xlarge execution are next.
+
+## What remains open
+
+- :scales: Refined dense 7B/8B head-to-head vs. QuIP# and QTIP
+- :server: Fixing 96-thread CPU prefill and long GPU prefill
+- :chip: 250 MHz T16 pipelining and live EC2 F2 runs
+
+::: closing
+One Hurwitz number system from 1.5 bits to zero-DSP RTL.
+
+[Code and papers](https://github.com/ibm-foundation/feldspar-multiplier-free)
+:::

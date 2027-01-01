@@ -1,0 +1,31 @@
+% Conceptual figure: the Feldspar stack — one format, many conforming engines.
+% \input into a {figure} environment; requires tikz.
+\begin{tikzpicture}[
+  font=\small,
+  blk/.style={draw, rounded corners=1pt, minimum height=2.2em, inner sep=5pt, align=center},
+  lab/.style={font=\scriptsize, text=black!60, align=center},
+  >={Stealth[length=2mm]}
+]
+  % spec at top
+  \node[blk, fill=purple!10, minimum width=26em] (spec)
+    {\textbf{normative codec spec} (\texttt{fsm-2}): label algebra $\cdot$ \texttt{.fs} decode equation $\cdot$
+     activation triple $\cdot$ two-path semantics $\cdot$ \texttt{.fsm} container};
+
+  \node[blk, fill=blue!8, below=0.8 of spec, xshift=-9.5em, minimum width=8em] (py)
+    {Python reference\\ \scriptsize machine-verified\\ \scriptsize label algebra};
+  \node[blk, fill=blue!8, right=0.8 of py, minimum width=8em] (c)
+    {portable C core\\ \scriptsize generated tables,\\ \scriptsize 4 ISAs};
+  \node[blk, fill=blue!8, right=0.8 of c, minimum width=8em] (neon)
+    {C/NEON runtime\\ \scriptsize decode engine,\\ \scriptsize bench + TUI};
+  \node[blk, fill=blue!8, right=0.8 of neon, minimum width=8em] (rtl)
+    {RTL lanes\\ \scriptsize select--add,\\ \scriptsize open ASIC flow};
+
+  \foreach \n in {py, c, neon, rtl}{ \draw[->] (spec.south) -- (\n.north); }
+
+  \node[blk, fill=green!10, below=0.8 of c, xshift=4.4em, minimum width=20em] (conf)
+    {\textbf{conformance = bit-exactness}\\
+     \scriptsize every engine publishes a declaration: codec read $\cdot$ weight/activation path $\cdot$\\
+     \scriptsize attention treatment $\cdot$ bit-exact $\cdot$ multiplier-free (a declared property)};
+
+  \foreach \n in {py, c, neon, rtl}{ \draw[->] (\n.south) -- (conf.north); }
+\end{tikzpicture}

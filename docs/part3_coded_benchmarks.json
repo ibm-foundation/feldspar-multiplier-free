@@ -1,0 +1,167 @@
+{
+  "metadata": {
+    "description": "Canonical measured benchmark results for Twindragon Part 3 (End-to-end zero-float radix -(1+i) transformers).",
+    "date": "2026-12-29",
+    "local_host": "Apple M3 Max (8 P-cores for CPU benchmarks, Metal GPU)",
+    "gpu_hosts": ["NVIDIA H100 80GB HBM3", "NVIDIA H200 141GB HBM3 (CUDA Round 3 + x86_64 AVX-512)"],
+    "sources": [
+      "cargo run --release -p twindragon-ptq --example bench_fspec3_profiles",
+      "cargo run --release -p twindragon-ptq --example bench_coded_e2e",
+      "cargo run --release -p twindragon-runtime --example bench_octave_ablation",
+      "cargo run --release -p twindragon-runtime --example bench_2x2_matrix (post-b6984ee flat 1-LUT NEON vqtbl1q_u8)",
+      "scripts/modal_oct15_cuda_bench.py (NVIDIA H200 CUDA Round 3 + x86_64 AVX-512 VBMI+VNNI)",
+      "scripts/modal_coded_oct15_h100.py --model qwen3-1.7b",
+      "scripts/modal_atg_oct15_h100.py --stage 1,2,3 --profiles c2g-o15,c3g-o15,c4g-o15",
+      "scripts/modal_pure_atg_gauge_h100.py and scripts/modal_atg_fiber_flow_h100.py (commit 72bd219)"
+    ]
+  },
+  "octave_redundancy_ablation_inkling_wq_du_256x2304_g128_rht64": {
+    "baselines_htwist": [
+      {"profile": "H2-Twist", "fixed_bpw": 2.38, "enum_bpw": 2.38, "max_abs_w": 6, "w_sqnr_db": 10.92},
+      {"profile": "H3-Twist", "fixed_bpw": 3.38, "enum_bpw": 3.38, "max_abs_w": 14, "w_sqnr_db": 16.55},
+      {"profile": "H4-Twist", "fixed_bpw": 4.38, "enum_bpw": 4.38, "max_abs_w": 30, "w_sqnr_db": 22.36}
+    ],
+    "fspec3_variants": [
+      {"profile": "C0-Oct2(192h)",    "tail": 0, "oct_mode": "Oct2",   "heads": 192, "fixed_bpw": 2.12, "enum_bpw": 2.02, "max_abs_w": 16,  "w_sqnr_db": 8.09,  "vs_htwist_fixed_db": -1.42, "vs_htwist_enum_db": -0.85},
+      {"profile": "C0-Oct1.5(120h)",  "tail": 0, "oct_mode": "Oct1.5", "heads": 120, "fixed_bpw": 1.88, "enum_bpw": 1.85, "max_abs_w": 8,   "w_sqnr_db": 8.03,  "vs_htwist_fixed_db": -0.08, "vs_htwist_enum_db": 0.04},
+      {"profile": "C0-Oct1(96h)",     "tail": 0, "oct_mode": "Oct1",   "heads": 96,  "fixed_bpw": 1.88, "enum_bpw": 1.77, "max_abs_w": 4,   "w_sqnr_db": 7.83,  "vs_htwist_fixed_db": -0.28, "vs_htwist_enum_db": 0.28},
+      {"profile": "C0-Oct0(48h)",     "tail": 0, "oct_mode": "Oct0",   "heads": 48,  "fixed_bpw": 1.62, "enum_bpw": 1.53, "max_abs_w": 2,   "w_sqnr_db": 6.84,  "vs_htwist_fixed_db": 0.14,  "vs_htwist_enum_db": 0.68},
+      {"profile": "C1g-Oct2(192h)",   "tail": 1, "oct_mode": "Oct2",   "heads": 192, "fixed_bpw": 2.38, "enum_bpw": 2.27, "max_abs_w": 48,  "w_sqnr_db": 9.52,  "vs_htwist_fixed_db": -1.40, "vs_htwist_enum_db": -0.83},
+      {"profile": "C1g-Oct1.5(120h)", "tail": 1, "oct_mode": "Oct1.5", "heads": 120, "fixed_bpw": 2.12, "enum_bpw": 2.10, "max_abs_w": 16,  "w_sqnr_db": 9.36,  "vs_htwist_fixed_db": -0.16, "vs_htwist_enum_db": -0.04},
+      {"profile": "C2g-Oct2(192h)",   "tail": 2, "oct_mode": "Oct2",   "heads": 192, "fixed_bpw": 2.88, "enum_bpw": 2.71, "max_abs_w": 64,  "w_sqnr_db": 12.41, "vs_htwist_fixed_db": -1.33, "vs_htwist_enum_db": -0.39},
+      {"profile": "C2g-Oct1.5(120h)", "tail": 2, "oct_mode": "Oct1.5", "heads": 120, "fixed_bpw": 2.62, "enum_bpw": 2.54, "max_abs_w": 28,  "w_sqnr_db": 12.26, "vs_htwist_fixed_db": -0.07, "vs_htwist_enum_db": 0.38},
+      {"profile": "C2g-Oct1(96h)",    "tail": 2, "oct_mode": "Oct1",   "heads": 96,  "fixed_bpw": 2.62, "enum_bpw": 2.47, "max_abs_w": 16,  "w_sqnr_db": 11.91, "vs_htwist_fixed_db": -0.42, "vs_htwist_enum_db": 0.47},
+      {"profile": "C2g-Oct0(48h)",    "tail": 2, "oct_mode": "Oct0",   "heads": 48,  "fixed_bpw": 2.38, "enum_bpw": 2.24, "max_abs_w": 8,   "w_sqnr_db": 10.80, "vs_htwist_fixed_db": -0.12, "vs_htwist_enum_db": 0.65},
+      {"profile": "C3g-Oct2(192h)",   "tail": 3, "oct_mode": "Oct2",   "heads": 192, "fixed_bpw": 3.38, "enum_bpw": 3.21, "max_abs_w": 112, "w_sqnr_db": 15.30, "vs_htwist_fixed_db": -1.25, "vs_htwist_enum_db": -0.31},
+      {"profile": "C3g-Oct1.5(120h)", "tail": 3, "oct_mode": "Oct1.5", "heads": 120, "fixed_bpw": 3.12, "enum_bpw": 3.05, "max_abs_w": 36,  "w_sqnr_db": 15.14, "vs_htwist_fixed_db": 0.00,  "vs_htwist_enum_db": 0.44},
+      {"profile": "C3g-Oct1(96h)",    "tail": 3, "oct_mode": "Oct1",   "heads": 96,  "fixed_bpw": 3.12, "enum_bpw": 2.97, "max_abs_w": 28,  "w_sqnr_db": 14.99, "vs_htwist_fixed_db": -0.15, "vs_htwist_enum_db": 0.73},
+      {"profile": "C3g-Oct0(48h)",    "tail": 3, "oct_mode": "Oct0",   "heads": 48,  "fixed_bpw": 2.88, "enum_bpw": 2.74, "max_abs_w": 14,  "w_sqnr_db": 13.25, "vs_htwist_fixed_db": -0.48, "vs_htwist_enum_db": 0.30},
+      {"profile": "C4g-Oct2(192h)",   "tail": 4, "oct_mode": "Oct2",   "heads": 192, "fixed_bpw": 3.88, "enum_bpw": 3.70, "max_abs_w": 120, "w_sqnr_db": 18.11, "vs_htwist_fixed_db": -1.35, "vs_htwist_enum_db": -0.34},
+      {"profile": "C4g-Oct1.5(120h)", "tail": 4, "oct_mode": "Oct1.5", "heads": 120, "fixed_bpw": 3.62, "enum_bpw": 3.54, "max_abs_w": 60,  "w_sqnr_db": 17.93, "vs_htwist_fixed_db": -0.07, "vs_htwist_enum_db": 0.41},
+      {"profile": "C4g-Oct1(96h)",    "tail": 4, "oct_mode": "Oct1",   "heads": 96,  "fixed_bpw": 3.62, "enum_bpw": 3.47, "max_abs_w": 40,  "w_sqnr_db": 17.49, "vs_htwist_fixed_db": -0.51, "vs_htwist_enum_db": 0.41},
+      {"profile": "C4g-Oct0(48h)",    "tail": 4, "oct_mode": "Oct0",   "heads": 48,  "fixed_bpw": 3.38, "enum_bpw": 3.24, "max_abs_w": 20,  "w_sqnr_db": 16.05, "vs_htwist_fixed_db": -0.50, "vs_htwist_enum_db": 0.28}
+    ]
+  },
+  "coded_weights_x_coded_activations_inkling_wq_du_64x512": {
+    "activation_sqnr_db": {"1_term": 8.04, "2_term": 16.08, "3_term": 24.25, "4_term": 32.40},
+    "linear_output_sqnr_db": [
+      {"profile": "Td-C0",     "fp32_act": 7.72,  "t1": 5.03, "t2": 7.16,  "t3": 7.60,  "t4": 7.71},
+      {"profile": "Td-C2g",    "fp32_act": 12.32, "t1": 6.72, "t2": 10.87, "t3": 12.12, "t4": 12.32},
+      {"profile": "Td-C3g",    "fp32_act": 15.05, "t1": 7.37, "t2": 12.56, "t3": 14.63, "t4": 14.99},
+      {"profile": "Td-C4g-I8", "fp32_act": 17.78, "t1": 7.65, "t2": 13.92, "t3": 16.90, "t4": 17.71}
+    ],
+    "in_codebook_attention_seq256_dh128_sqnr_db": [
+      {"kv_profile": "Td-C0",  "t1": 5.98, "t2": 6.88, "t3": 6.95, "t4": 7.08},
+      {"kv_profile": "Td-C2g", "t1": 7.64, "t2": 9.91, "t3": 8.75, "t4": 9.46}
+    ]
+  },
+  "elastic_drop1_inkling_wq_du_64x512_pow2": [
+    {"profile": "Td-C0",     "fixed_bpw": 2.00, "max_abs_w": 16,  "h_sqnr_db": 10.951, "w_sqnr_db": 3.222,  "drop1_raw_db": 3.222,  "drop1_cen_db": 3.222},
+    {"profile": "Td-C1g",    "fixed_bpw": 2.25, "max_abs_w": 32,  "h_sqnr_db": 13.167, "w_sqnr_db": 4.700,  "drop1_raw_db": 2.367,  "drop1_cen_db": 3.315},
+    {"profile": "Td-C2g",    "fixed_bpw": 2.75, "max_abs_w": 64,  "h_sqnr_db": 16.312, "w_sqnr_db": 7.101,  "drop1_raw_db": 4.213,  "drop1_cen_db": 5.680},
+    {"profile": "Td-C3g",    "fixed_bpw": 3.25, "max_abs_w": 80,  "h_sqnr_db": 19.414, "w_sqnr_db": 9.789,  "drop1_raw_db": 6.996,  "drop1_cen_db": 8.351},
+    {"profile": "Td-C4g-I8", "fixed_bpw": 3.75, "max_abs_w": 104, "h_sqnr_db": 22.460, "w_sqnr_db": 12.457, "drop1_raw_db": 9.829,  "drop1_cen_db": 11.005}
+  ],
+  "matrix_2x2_m3_max_8p": {
+    "commit": "df44d52 (post-b6984ee flat 1-LUT NEON vqtbl1q_u8)",
+    "single_layer_4096x4096_g128_rht64": [
+      {"profile": "Td-24",      "family": "Polytope",  "wire_bpw": 1.62, "ram_bpw_coded": 2.12, "coded_2t_ms": 0.11, "coded_2t_gws": 155, "coded_3t_ms": 0.13, "coded_3t_gws": 128, "hybrid_sdot_ms": 0.09, "hybrid_sdot_gws": 185, "hybrid_amx64_gflops": 778},
+      {"profile": "Td-600",     "family": "Polytope",  "wire_bpw": 2.12, "ram_bpw_coded": null, "coded_2t_ms": null, "coded_2t_gws": null,"coded_3t_ms": null, "coded_3t_gws": null,"hybrid_sdot_ms": 0.12, "hybrid_sdot_gws": 146, "hybrid_amx64_gflops": 807},
+      {"profile": "Td-h2",      "family": "H-Twist",   "wire_bpw": 2.38, "ram_bpw_coded": 2.38, "coded_2t_ms": 0.14, "coded_2t_gws": 122, "coded_3t_ms": 0.18, "coded_3t_gws": 94,  "hybrid_sdot_ms": 0.10, "hybrid_sdot_gws": 161, "hybrid_amx64_gflops": 797},
+      {"profile": "Td-h3",      "family": "H-Twist",   "wire_bpw": 3.38, "ram_bpw_coded": 3.38, "coded_2t_ms": 0.16, "coded_2t_gws": 103, "coded_3t_ms": 0.20, "coded_3t_gws": 82,  "hybrid_sdot_ms": 0.13, "hybrid_sdot_gws": 126, "hybrid_amx64_gflops": 779},
+      {"profile": "Td-h4",      "family": "H-Twist",   "wire_bpw": 4.38, "ram_bpw_coded": 4.38, "coded_2t_ms": 0.18, "coded_2t_gws": 92,  "coded_3t_ms": 0.25, "coded_3t_gws": 68,  "hybrid_sdot_ms": 0.10, "hybrid_sdot_gws": 165, "hybrid_amx64_gflops": 792},
+      {"profile": "Td-C0-O15",  "family": "D4/E8 O15", "wire_bpw": 1.88, "ram_bpw_coded": 2.12, "coded_2t_ms": 0.12, "coded_2t_gws": 145, "coded_3t_ms": 0.14, "coded_3t_gws": 119, "hybrid_sdot_ms": null, "hybrid_sdot_gws": null,"hybrid_amx64_gflops": null},
+      {"profile": "Td-C2g-O15", "family": "D4/E8 O15", "wire_bpw": 2.62, "ram_bpw_coded": 4.12, "coded_2t_ms": 0.12, "coded_2t_gws": 141, "coded_3t_ms": 0.16, "coded_3t_gws": 105, "hybrid_sdot_ms": 0.14, "hybrid_sdot_gws": 119, "hybrid_amx64_gflops": 784},
+      {"profile": "Td-C3g-O15", "family": "D4/E8 O15", "wire_bpw": 3.12, "ram_bpw_coded": 6.12, "coded_2t_ms": 0.16, "coded_2t_gws": 105, "coded_3t_ms": 0.19, "coded_3t_gws": 88,  "hybrid_sdot_ms": 0.13, "hybrid_sdot_gws": 131, "hybrid_amx64_gflops": 773}
+    ],
+    "full_body_28l_qwen17b_shape": [
+      {"profile": "Td-24",      "family": "Polytope",  "dot_mb": 286, "coded_mb": 352,  "coded_cpu_2t_tps": 74.2, "coded_cpu_3t_tps": 64.4, "hybrid_cpu_tps": 117.7, "metal_tg_tps": 174.4, "metal_pp128_tps": 2155},
+      {"profile": "Td-600",     "family": "Polytope",  "dot_mb": 374, "coded_mb": null, "coded_cpu_2t_tps": null, "coded_cpu_3t_tps": null, "hybrid_cpu_tps": 87.2,  "metal_tg_tps": 179.0, "metal_pp128_tps": 2214},
+      {"profile": "Td-h2",      "family": "H-Twist",   "dot_mb": 418, "coded_mb": 396,  "coded_cpu_2t_tps": 60.1, "coded_cpu_3t_tps": 49.7, "hybrid_cpu_tps": 100.1, "metal_tg_tps": 215.9, "metal_pp128_tps": 2200},
+      {"profile": "Td-h3",      "family": "H-Twist",   "dot_mb": 595, "coded_mb": 573,  "coded_cpu_2t_tps": 51.2, "coded_cpu_3t_tps": 43.2, "hybrid_cpu_tps": 85.4,  "metal_tg_tps": 198.6, "metal_pp128_tps": 2211},
+      {"profile": "Td-h4",      "family": "H-Twist",   "dot_mb": 771, "coded_mb": 749,  "coded_cpu_2t_tps": 46.3, "coded_cpu_3t_tps": 37.2, "hybrid_cpu_tps": 104.3, "metal_tg_tps": 201.6, "metal_pp128_tps": 2221},
+      {"profile": "Td-C0-O15",  "family": "D4/E8 O15", "dot_mb": null,"coded_mb": 352,  "coded_cpu_2t_tps": 70.9, "coded_cpu_3t_tps": 61.0, "hybrid_cpu_tps": null,  "metal_tg_tps": null,  "metal_pp128_tps": null},
+      {"profile": "Td-C2g-O15", "family": "D4/E8 O15", "dot_mb": 462, "coded_mb": 705,  "coded_cpu_2t_tps": 65.7, "coded_cpu_3t_tps": 52.7, "hybrid_cpu_tps": 80.9,  "metal_tg_tps": 160.5, "metal_pp128_tps": 2018},
+      {"profile": "Td-C3g-O15", "family": "D4/E8 O15", "dot_mb": 551, "coded_mb": 1057, "coded_cpu_2t_tps": 55.2, "coded_cpu_3t_tps": 46.8, "hybrid_cpu_tps": 83.7,  "metal_tg_tps": 152.0, "metal_pp128_tps": 2028}
+    ],
+    "real_weight_fidelity_qwen4_35b_l3_qproj_8192x2048": [
+      {"profile": "Td-h2",      "family": "H-Twist",   "bpw": 2.38, "w_sqnr_db": 10.92, "y_sqnr_0f_2t_db": 9.78,  "y_sqnr_0f_3t_db": 10.67, "y_sqnr_fp_a8_db": 10.87},
+      {"profile": "Td-h3",      "family": "H-Twist",   "bpw": 3.38, "w_sqnr_db": 16.55, "y_sqnr_0f_2t_db": 13.37, "y_sqnr_0f_3t_db": 15.80, "y_sqnr_fp_a8_db": 16.44},
+      {"profile": "Td-h4",      "family": "H-Twist",   "bpw": 4.38, "w_sqnr_db": 22.36, "y_sqnr_0f_2t_db": 15.28, "y_sqnr_0f_3t_db": 20.11, "y_sqnr_fp_a8_db": 22.27},
+      {"profile": "Td-C0-O15",  "family": "D4/E8 O15", "bpw": 1.88, "w_sqnr_db": 8.00,  "y_sqnr_0f_2t_db": 7.51,  "y_sqnr_0f_3t_db": 7.90,  "y_sqnr_fp_a8_db": 7.98},
+      {"profile": "Td-C2g-O15", "family": "D4/E8 O15", "bpw": 2.62, "w_sqnr_db": 12.19, "y_sqnr_0f_2t_db": 10.70, "y_sqnr_0f_3t_db": 11.81, "y_sqnr_fp_a8_db": 12.08},
+      {"profile": "Td-C3g-O15", "family": "D4/E8 O15", "bpw": 3.12, "w_sqnr_db": 15.14, "y_sqnr_0f_2t_db": 12.59, "y_sqnr_0f_3t_db": 14.49, "y_sqnr_fp_a8_db": 14.98}
+    ]
+  },
+  "oct15_cuda_and_x86_avx512_bench": {
+    "gpu": "NVIDIA H200 141GB HBM3 (sm_90, CUDA Round 3, det_mode=2 bit_mismatches=0)",
+    "x86_avx512_4096x4096_8t": [
+      {"profile": "Td-24",      "bpw": 1.63, "b1_ms": 0.109, "b1_gbs": 31.4, "b64_gflops": 242.8},
+      {"profile": "Td-600",     "bpw": 2.13, "b1_ms": 0.206, "b1_gbs": 21.6, "b64_gflops": 249.8},
+      {"profile": "H2-Twist",   "bpw": 2.38, "b1_ms": 0.114, "b1_gbs": 43.9, "b64_gflops": 254.9},
+      {"profile": "Td-C2g-O15", "bpw": 2.63, "b1_ms": 0.154, "b1_gbs": 35.8, "b64_gflops": 248.6},
+      {"profile": "Td-C3g-O15", "bpw": 3.13, "b1_ms": 0.156, "b1_gbs": 42.0, "b64_gflops": 248.8},
+      {"profile": "H3-Twist",   "bpw": 3.38, "b1_ms": 0.128, "b1_gbs": 55.3, "b64_gflops": 250.2}
+    ],
+    "h200_cuda_qwen3_1_7b_28l": [
+      {"profile": "Td-600",     "bpw": 2.13, "pp128_tps": 23613.6, "tg_tps": 612.7},
+      {"profile": "H2-Twist",   "bpw": 2.38, "pp128_tps": 23164.0, "tg_tps": 710.9},
+      {"profile": "Td-C2g-O15", "bpw": 2.63, "pp128_tps": 17544.7, "tg_tps": 626.2},
+      {"profile": "Td-C3g-O15", "bpw": 3.13, "pp128_tps": 19299.9, "tg_tps": 506.4},
+      {"profile": "H3-Twist",   "bpw": 3.38, "pp128_tps": 22175.4, "tg_tps": 681.4},
+      {"profile": "H4-Twist",   "bpw": 4.38, "pp128_tps": 18961.9, "tg_tps": 703.6}
+    ],
+    "h200_cuda_qwen3_30b_a3b_48l_est": [
+      {"profile": "moe-f600", "pp128_tps": 6670.4, "tg_tps": 289.9},
+      {"profile": "moe-h2",   "pp128_tps": 7706.4, "tg_tps": 319.2},
+      {"profile": "moe-c2g",  "pp128_tps": 5504.9, "tg_tps": 289.1},
+      {"profile": "moe-c3g",  "pp128_tps": 5228.0, "tg_tps": 261.4},
+      {"profile": "moe-h3",   "pp128_tps": 7020.2, "tg_tps": 307.1},
+      {"profile": "moe-h4",   "pp128_tps": 6540.2, "tg_tps": 316.4}
+    ]
+  },
+  "qwen3_1_7b_h100_wikitext2_40x2048": {
+    "bf16_ppl": 15.138,
+    "bf16_nll": 2.7172,
+    "independent_hessian_ldlq": [
+      {"profile": "H2-Twist",   "fixed_bpw": 2.38, "enum_bpw": 2.38, "w_sqnr_db": 9.53,  "wt2_ppl": 22.210,  "delta_ppl": 7.072,   "kl": 0.7048, "top1_pct": 66.0},
+      {"profile": "H3-Twist",   "fixed_bpw": 3.38, "enum_bpw": 3.38, "w_sqnr_db": 15.33, "wt2_ppl": 16.472,  "delta_ppl": 1.334,   "kl": 0.1679, "top1_pct": 83.0},
+      {"profile": "H4-Twist",   "fixed_bpw": 4.38, "enum_bpw": 4.38, "w_sqnr_db": 21.14, "wt2_ppl": 15.391,  "delta_ppl": 0.253,   "kl": 0.0442, "top1_pct": 91.5},
+      {"profile": "Td-C0-O15",  "fixed_bpw": 1.88, "enum_bpw": 1.85, "w_sqnr_db": 6.96,  "wt2_ppl": 122.352, "delta_ppl": 107.213, "kl": 3.2953, "top1_pct": 29.3},
+      {"profile": "Td-C2g-O15", "fixed_bpw": 2.62, "enum_bpw": 2.54, "w_sqnr_db": 10.97, "wt2_ppl": 20.100,  "delta_ppl": 4.962,   "kl": 0.5046, "top1_pct": 70.8},
+      {"profile": "Td-C3g-O15", "fixed_bpw": 3.12, "enum_bpw": 3.05, "w_sqnr_db": 13.91, "wt2_ppl": 16.765,  "delta_ppl": 1.626,   "kl": 0.2430, "top1_pct": 80.0},
+      {"profile": "Td-C4g-O15", "fixed_bpw": 3.62, "enum_bpw": 3.54, "w_sqnr_db": 16.69, "wt2_ppl": 15.770,  "delta_ppl": 0.632,   "kl": 0.1252, "top1_pct": 85.5}
+    ],
+    "sequential_multidomain_ldlq_and_stages": [
+      {"profile": "Td-C2g-O15", "stage": "seq-plain (Dy)",       "fixed_bpw": 2.62,  "enum_bpw": 2.54,  "w_sqnr_db": 11.16, "wt2_ppl": 17.954, "delta_ppl": 2.815,  "kl": 0.4739, "top1_pct": 73.9, "flow_win_pct": 0.0, "time_s": 240.3},
+      {"profile": "Td-C2g-O15", "stage": "atg-8d-gauge (Dy)",    "fixed_bpw": 2.62,  "enum_bpw": 2.54,  "w_sqnr_db": 11.10, "wt2_ppl": 18.656, "delta_ppl": 3.517,  "kl": 0.4874, "top1_pct": 73.7, "flow_win_pct": 0.0, "time_s": 1493.9},
+      {"profile": "Td-C2g-O15", "stage": "pow2-seq (0-mul)",     "fixed_bpw": 2.558, "enum_bpw": 2.478, "w_sqnr_db": 10.93, "wt2_ppl": 18.739, "delta_ppl": 3.601,  "kl": 0.5106, "top1_pct": 73.0, "flow_win_pct": 0.0, "time_s": 292.6},
+      {"profile": "Td-C2g-O15", "stage": "e2e-kl-160 (Dy)",      "fixed_bpw": 2.62,  "enum_bpw": 2.54,  "w_sqnr_db": null,  "wt2_ppl": 15.447, "delta_ppl": 0.308,  "kl": 0.3154, "top1_pct": 78.1, "val_kl_drop_pct": -40.7, "time_s": 166.7},
+      {"profile": "Td-C3g-O15", "stage": "seq-plain (Dy)",       "fixed_bpw": 3.12,  "enum_bpw": 3.05,  "w_sqnr_db": 14.12, "wt2_ppl": 15.916, "delta_ppl": 0.777,  "kl": 0.2331, "top1_pct": 81.6, "flow_win_pct": 0.0, "time_s": 464.3},
+      {"profile": "Td-C3g-O15", "stage": "pow2-seq (0-mul)",     "fixed_bpw": 3.058, "enum_bpw": 2.987, "w_sqnr_db": 13.80, "wt2_ppl": 17.141, "delta_ppl": 2.003,  "kl": 0.2633, "top1_pct": 80.5, "flow_win_pct": 0.0, "time_s": 468.1},
+      {"profile": "Td-C3g-O15", "stage": "e2e-kl-160 (Dy)",      "fixed_bpw": 3.12,  "enum_bpw": 3.05,  "w_sqnr_db": null,  "wt2_ppl": 14.443, "delta_ppl": -0.695, "kl": 0.1860, "top1_pct": 83.4, "val_kl_drop_pct": -27.2, "time_s": 215.3},
+      {"profile": "Td-C4g-O15", "stage": "seq-plain (Dy)",       "fixed_bpw": 3.62,  "enum_bpw": 3.54,  "w_sqnr_db": 16.88, "wt2_ppl": 16.260, "delta_ppl": 1.122,  "kl": 0.1328, "top1_pct": 86.1, "flow_win_pct": 0.0, "time_s": 1220.3},
+      {"profile": "Td-C4g-O15", "stage": "pow2-seq (0-mul)",     "fixed_bpw": 3.558, "enum_bpw": 3.478, "w_sqnr_db": 16.62, "wt2_ppl": 16.047, "delta_ppl": 0.909,  "kl": 0.1300, "top1_pct": 86.0, "flow_win_pct": 0.0, "time_s": 772.9}
+    ],
+    "hessian_free_atg_falsification_c2g_o15_160_steps": {
+      "notes": "Controlled 160-step Hessian-free falsification (commit 72bd219, ap-hS5b6bH2A1LojJScUM8t3k). Exact architectural gauge group G_arch (SO(2048) residual + 224x SO(128) V<->O + diagonal gauges, BF16 KL invariance = 0.0017).",
+      "pure_atg_gauge_flow_no_dw": {
+        "fp16_rtn_to_flow_wt2": [28.43, 22.06],
+        "fp16_val6d": 8.41,
+        "pow2_rtn_to_flow_wt2": [359.11, 33.77]
+      },
+      "controlled_fiber_flow_vs_plain_ste_qat": [
+        {"mode": "ATG-FIBER (G_arch+dW) FP16",  "bpw": 2.625, "wt2_ppl": 24.890, "wt2_kl": 0.9220, "wt2_top1_pct": 60.0, "val6d_ppl": 8.648, "val6d_kl": 0.5567, "val6d_top1_pct": 73.3, "time_s": 784.6},
+        {"mode": "PLAIN-QAT (RHT64+dW) FP16",   "bpw": 2.625, "wt2_ppl": 20.404, "wt2_kl": 0.6895, "wt2_top1_pct": 66.7, "val6d_ppl": 7.958, "val6d_kl": 0.4680, "val6d_top1_pct": 75.8, "time_s": 664.9},
+        {"mode": "ATG-FIBER (G_arch+dW) Pow2",  "bpw": 2.56,  "wt2_ppl": 26.214, "wt2_kl": 0.9767, "wt2_top1_pct": 60.3, "val6d_ppl": 9.304, "val6d_kl": 0.6520, "val6d_top1_pct": 71.3, "time_s": 1028.9},
+        {"mode": "PLAIN-QAT (RHT64+dW) Pow2",   "bpw": 2.56,  "wt2_ppl": 22.980, "wt2_kl": 0.8163, "wt2_top1_pct": 62.6, "val6d_ppl": 8.419, "val6d_kl": 0.5390, "val6d_top1_pct": 74.1, "time_s": 958.4},
+        {"mode": "Hessian Seq-LDLQ + Scales-KL", "bpw": 2.625, "wt2_ppl": 15.432, "wt2_kl": 0.3150, "wt2_top1_pct": 78.2, "val6d_ppl": 6.862, "val6d_kl": null,   "val6d_top1_pct": 84.7, "time_s": null}
+      ]
+    }
+  },
+  "coded_run_real_151k_vocab_stage_breakdown_m3_max_8p": {
+    "checkpoint": "qwen3-1.7b-td-c3g-o15-g128-rht64-ldlq.fsc3",
+    "terms_2": {"body_ms": 24.38, "body_tps": 41.0, "total_ms": 27.71, "total_tps": 36.1, "mlp_gate_up_pct": 40.6, "mlp_down_pct": 16.1, "kv_append_pct": 13.2, "qkv_pct": 11.0, "o_proj_pct": 5.9, "emit_pct": 5.8, "attn_qk_pct": 5.7, "rmsnorm_pct": 1.6},
+    "terms_3": {"body_ms": 30.34, "body_tps": 33.0, "total_ms": 34.20, "total_tps": 29.2, "mlp_gate_up_pct": 39.5, "mlp_down_pct": 17.8, "kv_append_pct": 12.7, "qkv_pct": 11.1, "o_proj_pct": 6.0, "emit_pct": 5.9, "attn_qk_pct": 5.6, "rmsnorm_pct": 1.4}
+  }
+}

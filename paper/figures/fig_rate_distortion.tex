@@ -1,0 +1,94 @@
+% Figure 1: Rate-distortion showdown on correlated heavy-tailed LLM-like layers (256x512)
+% Compact height (136pt) so Figure 1 sits cleanly at the foot of Page 1 (Scholium Appendix G).
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % Y mapping: y_min = 28 (16 dB) to y_max = 118 (34 dB), scale = 5.0 pt/dB
+  %   17.60 -> 36.0, 19.77 -> 46.9, 20.50 -> 50.5, 21.67 -> 56.4,
+  %   22.84 -> 62.2, 26.02 -> 78.1, 27.59 -> 86.0, 31.87 -> 107.4
+  % X mapping: x_min = 48 (2.0 bpw) to x_max = 348 (5.0 bpw), scale = 100 pt/bpw
+  % ---- Layer 1: Graphite
+  \draw[scgraphite,line width=0.7pt] (48,56.4) -- (348,56.4);
+  \draw[scgraphite,line width=0.6pt] (286.0,56.4) -- (286.0,107.4);
+
+  % ---- Layer 2: Wash (bounded plum wash above Q4_K_M + imatrix target)
+  \fill[scwashplum,fill opacity=0.17]
+    (134.3,56.4) -- (186.0,78.1) -- (286.0,107.4) -- (286.0,56.4) -- cycle;
+
+  % ---- Layer 3: Ink
+  % Detached Y-axis (16 to 34 dB)
+  \draw[scink,line width=0.8pt] (38,28) -- (38,118);
+  \draw[scink,line width=0.8pt] (34,28) -- (38,28);
+  \draw[scink,line width=0.8pt] (34,118) -- (38,118);
+  \foreach \y/\lbl in {48/20, 68/24, 88/28, 108/32} {
+    \draw[scink,line width=0.6pt] (36,\y) -- (38,\y);
+    \node[anchor=east,font=\fontsize{8.6}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (31,\y) {\lbl};
+  }
+  \node[anchor=east,font=\fontsize{8.6}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (31,28) {16};
+  \node[anchor=east,font=\fontsize{8.6}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (31,118) {34};
+  \node[anchor=west,font=\sffamily\fontsize{8.6}{10}\selectfont,text=scmuted,inner sep=0pt] at (4,129) {H-SQNR (dB)};
+
+  % Detached X-axis (2.0 to 5.0 bpw)
+  \draw[scink,line width=0.8pt] (48,18) -- (348,18);
+  \draw[scink,line width=0.8pt] (48,18) -- (48,14);
+  \draw[scink,line width=0.8pt] (348,18) -- (348,14);
+  \draw[scink,line width=0.6pt] (148,18) -- (148,16);
+  \draw[scink,line width=0.6pt] (248,18) -- (248,16);
+  \node[anchor=north,font=\fontsize{8.6}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (48,10.5) {2.0};
+  \node[anchor=north,font=\fontsize{8.6}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (148,10.5) {3.0};
+  \node[anchor=north,font=\fontsize{8.6}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (248,10.5) {4.0};
+  \node[anchor=north,font=\fontsize{8.6}{10}\selectfont\sclining,text=scink,inner sep=0pt] at (348,10.5) {5.0 bpw};
+
+  % Subject primary curve
+  \draw[scaccent,line width=1.9pt] (86.0,36.0) -- (186.0,78.1) -- (286.0,107.4);
+  \fill[scaccent] (86.0,36.0) circle (2.8pt);
+  \fill[scaccent] (186.0,78.1) circle (2.8pt);
+  \fill[scaccent] (286.0,107.4) circle (2.8pt);
+
+  % Subject secondary curve (Pow2, 0-mul)
+  \draw[scaccent,line width=1.2pt,dash pattern=on 4pt off 3pt] (178.0,62.2) -- (278.0,86.0);
+  \fill[scpaper] (178.0,62.2) circle (2.5pt);
+  \draw[scaccent,line width=1.1pt] (178.0,62.2) circle (2.5pt);
+  \fill[scpaper] (278.0,86.0) circle (2.5pt);
+  \draw[scaccent,line width=1.1pt] (278.0,86.0) circle (2.5pt);
+
+  % Comparands: llama.cpp Q4_K / Q4_K_M
+  \fill[sccomparand] (330.4,53.8) rectangle (335.6,59.0);
+  \draw[scink,line width=0.8pt] (330.4,53.8) rectangle (335.6,59.0);
+  \fill[scpaper] (330.6,48.1) rectangle (335.4,52.9);
+  \draw[sccomparand,line width=1.25pt] (330.6,48.1) rectangle (335.4,52.9);
+  \draw[scink,line width=0.5pt] (330.6,48.1) rectangle (335.4,52.9);
+  \fill[sccomparand] (298.0,49.9) -- (301.0,46.9) -- (298.0,43.9) -- (295.0,46.9) -- cycle;
+  \draw[scink,line width=0.7pt] (298.0,49.9) -- (301.0,46.9) -- (298.0,43.9) -- (295.0,46.9) -- cycle;
+
+  % Point labels
+  \node[anchor=south east,font=\sffamily\fontsize{8.3}{10}\selectfont,text=scink,inner sep=0pt] at (81,40.5) {H2};
+  \node[anchor=south east,font=\sffamily\fontsize{8.3}{10}\selectfont,text=scink,inner sep=0pt] at (181,83) {H3};
+  \node[anchor=south,font=\sffamily\fontsize{8.3}{10}\selectfont,text=scink,inner sep=0pt] at (286,113.5) {H4};
+
+  % Gap bracket (+10.20 dB)
+  \draw[scink,line width=1.1pt] (297,56.4) -- (297,107.4);
+  \draw[scink,line width=1.1pt] (293,56.4) -- (301,56.4);
+  \draw[scink,line width=1.1pt] (293,107.4) -- (301,107.4);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.6}{11}\selectfont\sclining,text=scink,inner sep=0pt] at (306,82.0) {$+$10.20\,dB};
+
+  % Direct right-side labels
+  \draw[scink,line width=0.55pt] (304,107.4) -- (356,107.4);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.6}{10}\selectfont,text=scink,inner sep=0pt] at (361,111.5) {Twindragon H-Twist};
+  \node[anchor=west,font=\sffamily\fontsize{7.9}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (361,102.0) {G128-FP16, RHT + LDLQ};
+
+  % Pow2 label cleanly below target line
+  \draw[scink,line width=0.55pt] (228,74.1) -- (210,46.5);
+  \node[anchor=north,font=\sffamily\fontsize{8.1}{9.8}\selectfont,text=scink,inner sep=0pt] at (210,43.5) {H-Twist (Pow2, 0-mul)};
+  \node[anchor=north,font=\sffamily\fontsize{7.7}{9.3}\selectfont,text=scmuted,inner sep=0pt] at (210,33.8) {22.84 and 27.59\,dB};
+
+  % Comparand labels at right (y = 61, 47, 33 -> 14pt spacing)
+  \draw[scink,line width=0.55pt] (338,56.8) -- (356,61.0);
+  \node[anchor=west,font=\sffamily\fontsize{8.4}{10}\selectfont,text=scink,inner sep=0pt] at (361,61.0) {llama.cpp Q4\_K\_M (+im)};
+
+  \draw[scink,line width=0.55pt] (338,50.2) -- (356,47.0);
+  \node[anchor=west,font=\sffamily\fontsize{8.4}{10}\selectfont,text=scink,inner sep=0pt] at (361,47.0) {Q4\_K\_M (no imatrix)};
+
+  \draw[scink,line width=0.55pt] (303,46.2) -- (356,33.0);
+  \node[anchor=west,font=\sffamily\fontsize{8.4}{10}\selectfont,text=scink,inner sep=0pt] at (361,33.0) {Q4\_K (no imatrix)};
+
+  \path (0,0) rectangle (489,135);
+\end{tikzpicture}

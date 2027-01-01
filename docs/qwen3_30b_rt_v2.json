@@ -1,0 +1,1033 @@
+{
+  "model": "qwen3-30b-a3b",
+  "suite_version": "rt_v2",
+  "tasks": [
+    "humaneval_plus",
+    "mbpp_plus",
+    "math500",
+    "gpqa_diamond",
+    "simpleqa",
+    "ruler_longctx"
+  ],
+  "results": [
+    {
+      "model": "qwen3-30b-a3b",
+      "id": "BF16",
+      "target": "bf16",
+      "family": "bf16",
+      "body_bpw": 16.0,
+      "summary": {
+        "math500": {
+          "acc": 85.6,
+          "correct": 428,
+          "n": 500,
+          "se": 1.57
+        },
+        "gpqa_diamond": {
+          "acc": 54.04,
+          "correct": 107,
+          "n": 198,
+          "se": 3.54
+        },
+        "humaneval_plus": {
+          "pass_at_1": 85.37,
+          "passed": 140,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 75.13,
+          "passed": 284,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 2.8,
+          "correct": 14,
+          "n": 500,
+          "se": 0.74
+        },
+        "ruler_longctx": {
+          "acc": 99.07,
+          "by_length": {
+            "4096": {
+              "acc": 97.22,
+              "correct": 35,
+              "n": 36,
+              "prefill_tok_s": 88998.1,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 91.67
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 181507.5,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 365601.1,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 97.22
+          }
+        }
+      },
+      "elapsed_s": 623.0,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 2
+        },
+        "mbpp_plus": {
+          "max_tok": 259,
+          "ge380": 0
+        },
+        "math500": {
+          "hit_cap": 13,
+          "pred_none": 12
+        },
+        "gpqa_diamond": {
+          "hit_cap": 4,
+          "pred_none": 4
+        }
+      }
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "id": "Td-24",
+      "target": "moe-f24-sat-unif8p-lr4e4-960",
+      "family": "twindragon",
+      "body_bpw": 1.751,
+      "body_mb": 6244.5,
+      "summary": {
+        "humaneval_plus": {
+          "pass_at_1": 72.56,
+          "passed": 119,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 68.25,
+          "passed": 258,
+          "n": 378,
+          "loops": 0
+        },
+        "math500": {
+          "acc": 73.4,
+          "correct": 367,
+          "n": 500,
+          "se": 1.98
+        },
+        "gpqa_diamond": {
+          "acc": 35.35,
+          "correct": 70,
+          "n": 198,
+          "se": 3.4
+        },
+        "simpleqa": {
+          "acc": 3.0,
+          "correct": 15,
+          "n": 500,
+          "se": 0.76
+        },
+        "ruler_longctx": {
+          "acc": 90.74,
+          "by_length": {
+            "4096": {
+              "acc": 94.44,
+              "correct": 34,
+              "n": 36,
+              "prefill_tok_s": 20409.0,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 83.33
+              }
+            },
+            "8192": {
+              "acc": 91.67,
+              "correct": 33,
+              "n": 36,
+              "prefill_tok_s": 16795.7,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 75.0
+              }
+            },
+            "16384": {
+              "acc": 86.11,
+              "correct": 31,
+              "n": 36,
+              "prefill_tok_s": 12721.1,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 58.33
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 72.22
+          }
+        }
+      },
+      "elapsed_s": 1793.5,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 1
+        },
+        "mbpp_plus": {
+          "max_tok": 337,
+          "ge380": 0
+        },
+        "math500": {
+          "hit_cap": 15,
+          "pred_none": 14
+        },
+        "gpqa_diamond": {
+          "hit_cap": 17,
+          "pred_none": 15
+        }
+      }
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "id": "Td-600",
+      "target": "moe-f600-sat-unif8p-960",
+      "family": "twindragon",
+      "body_bpw": 2.236,
+      "body_mb": 7972.5,
+      "summary": {
+        "humaneval_plus": {
+          "pass_at_1": 78.05,
+          "passed": 128,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 72.75,
+          "passed": 275,
+          "n": 378,
+          "loops": 0
+        },
+        "math500": {
+          "acc": 80.8,
+          "correct": 404,
+          "n": 500,
+          "se": 1.76
+        },
+        "gpqa_diamond": {
+          "acc": 48.99,
+          "correct": 97,
+          "n": 198,
+          "se": 3.55
+        },
+        "simpleqa": {
+          "acc": 2.0,
+          "correct": 10,
+          "n": 500,
+          "se": 0.63
+        },
+        "ruler_longctx": {
+          "acc": 93.52,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 21205.8,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 94.44,
+              "correct": 34,
+              "n": 36,
+              "prefill_tok_s": 17291.5,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 83.33
+              }
+            },
+            "16384": {
+              "acc": 86.11,
+              "correct": 31,
+              "n": 36,
+              "prefill_tok_s": 12886.5,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 58.33
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 80.56
+          }
+        }
+      },
+      "elapsed_s": 1826.1,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 403,
+          "ge380": 2
+        },
+        "mbpp_plus": {
+          "max_tok": 228,
+          "ge380": 0
+        },
+        "math500": {
+          "hit_cap": 21,
+          "pred_none": 19
+        },
+        "gpqa_diamond": {
+          "hit_cap": 8,
+          "pred_none": 7
+        }
+      }
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "id": "Td-h2",
+      "target": "moe-h2-ladder-unif8p-960",
+      "family": "twindragon",
+      "body_bpw": 2.478,
+      "body_mb": 8836.5,
+      "summary": {
+        "humaneval_plus": {
+          "pass_at_1": 78.05,
+          "passed": 128,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 73.02,
+          "passed": 276,
+          "n": 378,
+          "loops": 0
+        },
+        "math500": {
+          "acc": 82.8,
+          "correct": 414,
+          "n": 500,
+          "se": 1.69
+        },
+        "gpqa_diamond": {
+          "acc": 47.98,
+          "correct": 95,
+          "n": 198,
+          "se": 3.55
+        },
+        "simpleqa": {
+          "acc": 2.8,
+          "correct": 14,
+          "n": 500,
+          "se": 0.74
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 20332.1,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 16733.6,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 12552.9,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 1908.1,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 640,
+          "ge380": 4
+        },
+        "mbpp_plus": {
+          "max_tok": 331,
+          "ge380": 0
+        },
+        "math500": {
+          "hit_cap": 18,
+          "pred_none": 15
+        },
+        "gpqa_diamond": {
+          "hit_cap": 15,
+          "pred_none": 13
+        }
+      }
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "id": "Td-h23",
+      "target": "moe-h23-ladder-unif8p-960",
+      "family": "twindragon",
+      "body_bpw": 2.801,
+      "body_mb": 9988.5,
+      "summary": {
+        "humaneval_plus": {
+          "pass_at_1": 86.59,
+          "passed": 142,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 73.02,
+          "passed": 276,
+          "n": 378,
+          "loops": 0
+        },
+        "math500": {
+          "acc": 84.6,
+          "correct": 423,
+          "n": 500,
+          "se": 1.61
+        },
+        "gpqa_diamond": {
+          "acc": 47.47,
+          "correct": 94,
+          "n": 198,
+          "se": 3.55
+        },
+        "simpleqa": {
+          "acc": 2.2,
+          "correct": 11,
+          "n": 500,
+          "se": 0.66
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 20086.6,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 16655.7,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 12447.9,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 1953.5,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 403,
+          "ge380": 3
+        },
+        "mbpp_plus": {
+          "max_tok": 329,
+          "ge380": 0
+        },
+        "math500": {
+          "hit_cap": 20,
+          "pred_none": 20
+        },
+        "gpqa_diamond": {
+          "hit_cap": 11,
+          "pred_none": 8
+        }
+      }
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "id": "Td-h3",
+      "target": "moe-h3-ladder-unif8p-960",
+      "family": "twindragon",
+      "body_bpw": 3.448,
+      "body_mb": 12292.5,
+      "summary": {
+        "humaneval_plus": {
+          "pass_at_1": 82.32,
+          "passed": 135,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 74.34,
+          "passed": 281,
+          "n": 378,
+          "loops": 0
+        },
+        "math500": {
+          "acc": 84.6,
+          "correct": 423,
+          "n": 500,
+          "se": 1.61
+        },
+        "gpqa_diamond": {
+          "acc": 51.52,
+          "correct": 102,
+          "n": 198,
+          "se": 3.55
+        },
+        "simpleqa": {
+          "acc": 3.0,
+          "correct": 15,
+          "n": 500,
+          "se": 0.76
+        },
+        "ruler_longctx": {
+          "acc": 95.37,
+          "by_length": {
+            "4096": {
+              "acc": 86.11,
+              "correct": 31,
+              "n": 36,
+              "prefill_tok_s": 19522.5,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 58.33
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 16242.9,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 12238.4,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 86.11
+          }
+        }
+      },
+      "elapsed_s": 1949.8,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 389,
+          "ge380": 2
+        },
+        "mbpp_plus": {
+          "max_tok": 245,
+          "ge380": 0
+        },
+        "math500": {
+          "hit_cap": 21,
+          "pred_none": 19
+        },
+        "gpqa_diamond": {
+          "hit_cap": 10,
+          "pred_none": 7
+        }
+      }
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "id": "Q4_K_M",
+      "target": "Q4_K_M",
+      "family": "llamacpp",
+      "body_bpw": 0.0,
+      "body_mb": 17697.0,
+      "summary": {
+        "math500": {
+          "acc": 86.4,
+          "correct": 432,
+          "n": 500,
+          "se": 1.53
+        },
+        "gpqa_diamond": {
+          "acc": 51.01,
+          "correct": 101,
+          "n": 198,
+          "se": 3.55
+        },
+        "humaneval_plus": {
+          "pass_at_1": 82.32,
+          "passed": 135,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 74.07,
+          "passed": 280,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 2.2,
+          "correct": 11,
+          "n": 500,
+          "se": 0.66
+        },
+        "ruler_longctx": {
+          "acc": 91.67,
+          "by_length": {
+            "4096": {
+              "acc": 83.33,
+              "correct": 30,
+              "n": 36,
+              "prefill_tok_s": 9412.5,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 50.0
+              }
+            },
+            "8192": {
+              "acc": 94.44,
+              "correct": 34,
+              "n": 36,
+              "prefill_tok_s": 9143.8,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 83.33
+              }
+            },
+            "16384": {
+              "acc": 97.22,
+              "correct": 35,
+              "n": 36,
+              "prefill_tok_s": 8344.4,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 91.67
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 75.0
+          }
+        }
+      },
+      "elapsed_s": 1979.6,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 1
+        },
+        "mbpp_plus": {
+          "max_tok": 289,
+          "ge380": 0
+        },
+        "math500": {
+          "hit_cap": 12,
+          "pred_none": 8
+        },
+        "gpqa_diamond": {
+          "hit_cap": 8,
+          "pred_none": 7
+        }
+      }
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "id": "MXFP4_MOE",
+      "target": "MXFP4_MOE",
+      "family": "mxfp4",
+      "body_bpw": 0.0,
+      "body_mb": 16291.1,
+      "summary": {
+        "math500": {
+          "acc": 85.0,
+          "correct": 425,
+          "n": 500,
+          "se": 1.6
+        },
+        "gpqa_diamond": {
+          "acc": 51.52,
+          "correct": 102,
+          "n": 198,
+          "se": 3.55
+        },
+        "humaneval_plus": {
+          "pass_at_1": 83.54,
+          "passed": 137,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 74.07,
+          "passed": 280,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 3.6,
+          "correct": 18,
+          "n": 500,
+          "se": 0.83
+        },
+        "ruler_longctx": {
+          "acc": 98.15,
+          "by_length": {
+            "4096": {
+              "acc": 97.22,
+              "correct": 35,
+              "n": 36,
+              "prefill_tok_s": 9097.9,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 91.67
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 8851.0,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 97.22,
+              "correct": 35,
+              "n": 36,
+              "prefill_tok_s": 8103.7,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 91.67
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 94.44
+          }
+        }
+      },
+      "elapsed_s": 2182.8,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 3
+        },
+        "mbpp_plus": {
+          "max_tok": 272,
+          "ge380": 0
+        },
+        "math500": {
+          "hit_cap": 20,
+          "pred_none": 13
+        },
+        "gpqa_diamond": {
+          "hit_cap": 9,
+          "pred_none": 9
+        }
+      }
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "id": "UD-Q2_K_XL",
+      "target": "UD-Q2_K_XL",
+      "family": "unsloth",
+      "body_bpw": 0.0,
+      "body_mb": 11267.0,
+      "summary": {
+        "math500": {
+          "acc": 85.8,
+          "correct": 429,
+          "n": 500,
+          "se": 1.56
+        },
+        "gpqa_diamond": {
+          "acc": 49.49,
+          "correct": 98,
+          "n": 198,
+          "se": 3.55
+        },
+        "humaneval_plus": {
+          "pass_at_1": 80.49,
+          "passed": 132,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 74.6,
+          "passed": 282,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 2.0,
+          "correct": 10,
+          "n": 500,
+          "se": 0.63
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 9262.3,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 9007.3,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 8210.4,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 2011.4,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 1
+        },
+        "mbpp_plus": {
+          "max_tok": 308,
+          "ge380": 0
+        },
+        "math500": {
+          "hit_cap": 15,
+          "pred_none": 12
+        },
+        "gpqa_diamond": {
+          "hit_cap": 12,
+          "pred_none": 7
+        }
+      }
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "id": "IQ2_XXS",
+      "target": "IQ2_XXS",
+      "family": "bartowski",
+      "body_bpw": 0.0,
+      "body_mb": 7768.9,
+      "summary": {
+        "math500": {
+          "acc": 78.4,
+          "correct": 392,
+          "n": 500,
+          "se": 1.84
+        },
+        "gpqa_diamond": {
+          "acc": 41.41,
+          "correct": 82,
+          "n": 198,
+          "se": 3.5
+        },
+        "humaneval_plus": {
+          "pass_at_1": 76.22,
+          "passed": 125,
+          "n": 164,
+          "loops": 0
+        },
+        "mbpp_plus": {
+          "pass_at_1": 68.78,
+          "passed": 260,
+          "n": 378,
+          "loops": 0
+        },
+        "simpleqa": {
+          "acc": 2.0,
+          "correct": 10,
+          "n": 500,
+          "se": 0.63
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3805.2,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3979.9,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 3928.9,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          }
+        }
+      },
+      "elapsed_s": 2176.7,
+      "truncation_audit": {
+        "humaneval_plus": {
+          "max_tok": 384,
+          "ge380": 3
+        },
+        "mbpp_plus": {
+          "max_tok": 260,
+          "ge380": 0
+        },
+        "math500": {
+          "hit_cap": 37,
+          "pred_none": 33
+        },
+        "gpqa_diamond": {
+          "hit_cap": 8,
+          "pred_none": 7
+        }
+      }
+    }
+  ]
+}

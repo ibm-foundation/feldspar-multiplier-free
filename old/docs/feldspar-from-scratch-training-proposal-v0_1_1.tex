@@ -1,0 +1,128 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{fontspec}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\setmainfont{IBMPlexSans}[Path=/root/.fonts/, Extension=.ttf,
+  UprightFont=*-Regular, BoldFont=*-SemiBold, ItalicFont=*-Italic]
+\setmonofont{IBMPlexMono}[Path=/root/.fonts/, Extension=.ttf,
+  UprightFont=*-Regular, BoldFont=*-Bold, Scale=0.92]
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\texttt{quartz-from-scratch-training-proposal \textbullet{} v0.1.0 \textbullet{} 2026-07-19 \textbullet{} status: draft, awaiting approval (FS1 authorization requested, contingent on GT0)}}
+\fancyfoot[R]{\footnotesize\thepage}
+
+\newcommand{\Hq}{\mathcal{H}}
+
+\begin{document}
+
+{\LARGE\bfseries Training from scratch in the representation}
+
+{\large Quartz proposal --- small transformers with no floating-point checkpoint anywhere in the lineage: dyadic-snapped initialization, the cold-start label walk, and full-lineage exactness on the v0.2.0 instruction set}
+
+\vspace{6pt}
+\begin{tabular}{@{}p{3.0cm}p{12.7cm}@{}}
+\textbf{Document} & \texttt{quartz-from-scratch-training-proposal} \\
+\textbf{Version} & v0.1.1 (FS1 recorded complete---run twice, once per environment; FS2/FS3 open; merged-package rev: refs, gate statuses, two errata. No new arm registered.) \\
+\textbf{Date} & 2026-07-19 \\
+\textbf{Companion} & \texttt{quartz-in-representation-training-proposal} v0.1.4 (backward pass, optimizer, width dials, gates GT0--GT4 complete); \texttt{quartz-exact-boolean-execution-proposal} v0.3.0 (execution model; GB1 complete, GB2 rehearsal complete); \texttt{quartz-boolean-lab-notebook-merged-v1.md} (JF-B3: reference implementation reconstruction; FS1 filed as JF-B7/JF-B8 and replicated as PF-B7; environment non-comparability recorded in PF-B8). Reference implementation extends \texttt{quartz\_boolean.py} (JF-B3 artifact); seed 20260716. \\
+\textbf{Status of claims} & The initialization arithmetic of \S3 is exact bookkeeping over the verified factorization. FS1 has run twice: JF-B7 (in-codebook arm 0.33 nats ahead of fp-Lion at 1500 steps, pass condition met with a lead; attribution $\approx$0.07 init / $\approx$0.26 format via the identical-init control; O1 decays 80\%$\to$17\% as hypothesized) with the external fp/AdamW bar filed as JF-B8 (gap 0.53--0.59 nats, sign-optimizer family behind AdamW as a class), and replicated in the rebuilt environment as PF-B7---absolute curves did not reproduce (PF-B8, $\Delta$0.82 at identical source), so all readings are internal comparisons per the merged program rule. FS2 and FS3 have not run. The \S4 dynamics are hypotheses except where JF-B7/B8 gave them numbers (O1 both directions; exponent warmup modulates walk temperature as specified, with one badly-used schedule losing 0.09 to flat). \\
+\end{tabular}
+
+\section{Purpose and scope}
+
+The companion training proposal specifies exact in-representation training and evaluates it in the healing regime: snap an existing checkpoint, train at $\infty$-widths, descend the dials. This document specifies the complement: training small transformers \emph{from scratch}, where the model's entire lineage --- initialization, every optimizer step, every checkpoint --- is carried in the triple format $(t, \bar v, \rho)$ and executed on the v0.2.0 instruction set. No floating-point checkpoint exists at any point; there is nothing to snap, and the one approximation of the healing path (the initial snap of a continuously trained parent) is absent by construction. The forward skeleton remains the shadow-weight contract of the companion, unchanged.
+
+From-scratch is the cleaner setting for the format and the stronger claim for the program: a co-trained release feature whose training procedure never touched fp is a different artifact class from a converted one. It is also the natural venue for the byte-lattice embedding line, since the closure condition of v0.2.0 \S3 (inputs on the codebook) is satisfied from step 0 rather than approximated after the fact.
+
+Scope: dyadic-snapped initialization and its granularity accounting; the cold-start optimizer dynamics (the label-walk phase) with named observables; the inverted anneal; the scale ladder; gates FS1--FS3; risks; IP demarcation. The backward pass, optimizer, and width machinery are consumed from the companion unchanged; this document adds no operation class and no new algebra.
+
+\section{Relation to the companion; sequencing}
+
+GT0 (backward parity against exact-rational autograd) is a precondition for interpreting any training curve and is not waived here: FS1 is requested contingent on a GT0 pass, and the FS harness extends the same \texttt{quartz\_boolean.py} lineage (JF-B3 artifact). FS1 shares GT1's baseline machinery (fp Lion on the sandbox architecture) and adds one control arm (\S3.3). GT4's track fork is deliberately \emph{not} re-litigated here: from-scratch runs default to Track~R (zero hypothesis-class risk), so that a new training regime is never confounded with a new hypothesis class. Track~Q from scratch is a later authorization gated on GT4's reading. [Status, v0.1.1: GT4 has read, in Q's favor at matched bytes (BO-B8, $-0.2543$, single seed); the gating condition is satisfied and the merged ladder's unification vehicle exercises Track Q from scratch, with the multi-seed insurance noted at training v0.1.4 still outstanding.]
+
+\section{Initialization is a design element}
+
+\subsection{Dyadic-snapped Kaiming}
+
+A from-scratch master weight is born in-format: per row, a label plane of uniform-random $V_{48}$ codes (independent per chunk), a per-row dyadic exponent, and an empty residual ($\rho_m = 1$). Codebook chunks have fixed norm ($\sqrt{1}$ or $\sqrt{2}$ by shell, exactly), so per-row variance is set entirely by the exponent: matching Kaiming fan-in scaling $1/\sqrt{\text{fan-in}}$ means choosing $e_r = \operatorname{round}(\log_2 \text{fan-in}^{-1/2})$, achievable only in factor-of-2 steps. The worst-case scale mismatch is therefore $\sqrt{2}$ per tensor, i.e.\ at most 0.5 bits of gain error at any layer, sign-alternating across layers of different fan-in. Shell composition is a second dial: an all-$V_{24}$ init (shell bit 0) makes every chunk norm-1 exactly; mixed-shell init carries the $\sqrt 2$ inside the codebook and halves the exponent quantization step in aggregate. The default is all-$V_{24}$ init with mixed shells left to the format competition during training; the alternative is registered, not sweept, at v0.1.0.
+
+\subsection{What uniform labels give and what they withhold}
+
+Uniform codes give isotropic row directions in aggregate (the 24-cell's orbit is a spherical 2-design and better, so second moments match Gaussian init exactly at matched scale); what they withhold is fine angular diversity below the codebook resolution, since every direction at init is one of 24 per chunk. Whether the label walk supplies that diversity fast enough is precisely the cold-start question FS1 answers; it is not assumed.
+
+\subsection{The init-granularity control arm}
+
+Mirroring GT1's isolation discipline: FS1 carries a control arm running \emph{fp} Lion from an fp init whose per-tensor scales are dyadically snapped (everything else free). The arm isolates the $\le$0.5-bit scale granularity penalty from everything lattice about the loop, so an FS1 shortfall is attributable: init granularity, dyadic LR (already isolated by GT1's control), or the lattice execution itself, in that diagnostic order.
+
+\section{Cold-start dynamics: the label-walk phase}
+
+At initialization the master residual is empty, so the snap-on-overflow mechanism of the companion \S4.1 has no accumulated mass to spend: early training is a walk on the Cayley graph of $2O$ in its purest form, label flips driven directly by per-step gradient mass crossing unit-coset boundaries, with the sigma-delta memory filling in behind it. The healing path never visits this regime --- a snapped checkpoint arrives with structured residuals --- so its dynamics are unmeasured territory and the principal scientific content of FS1 beyond the pass/fail. Three observables are registered, all cheap, all logged per layer per interval:
+
+\textbf{O1 --- label-flip rate.} Fraction of rows whose deployed label $v$ changed in the interval. Hypothesis: high and noisy early (the walk), decaying as residual memory accumulates, with a knee at the step where median $|\rho_m|$ reaches the snap threshold. A layer whose flip rate refuses to decay is the from-scratch analogue of the companion's refuses-to-shed-residual layer class: a measurement, assigned a wider $b_m$ or a smaller early LR, not a failure.
+
+\textbf{O2 --- master residual growth.} $P50$ and max coordinate width of $\rho_m$ vs.\ step. The CH-B1 corpus measured $P50=8$ on unstructured composites; whether trained masters settle at, below, or above that scale from a cold start calibrates $b_m$ for FS2's descent and tests the companion's $b_m \in [8,12]$ alignment from the other side.
+
+\textbf{O3 --- activation occupancy from step 0.} The occupancy trajectory starts from whatever a random in-format network produces and is shaped by training in one motion. [Erratum, v0.1.1: v0.1.0 assigned the shaping to the GB2 residual-regularization penalty, which was later measured at zero effect (CH-B5); occupancy remains the observable, and the measured shapers are structural boundary conditions, deploy-hysteresis drift (PF-B9: a trainable lattice boundary drifts toward the skeleton on its own), and in-loop training---companion v0.3.0 \S5.] The inverted anneal (\S5) reads this curve to schedule its descents.
+
+Warmup falls out of the exponent schedule for free: a large initial $e$ (small dyadic LR) directly damps the early walk's step length on the graph; warmup is a decrement schedule on $e$, in keeping with the companion's LR-as-exponent identity.
+
+\section{The inverted anneal}
+
+The companion's schedule is heal-then-descend. From scratch there is nothing to heal: the run opens at $\infty$-widths with the residual regularizer active, and the dials descend on the occupancy curve rather than on a fixed step schedule --- each descent $b \to b{-}1$ (coarsest-first, $b$ before $b_g$ before $b_\mu$, $b_m$ last or never) is taken when the occupancy-weighted truncation bias it would introduce falls below a registered threshold, read directly from O3. This makes the anneal adaptive where the companion's is scheduled; FS2 runs both (adaptive vs.\ the companion's fixed schedule at matched terminal widths) and the fixed arm is the fallback if the adaptive rule proves twitchy.
+
+\section{The byte-lattice arm}
+
+FS3 attaches the byte-lattice embedding (the nibble$\to$half-unit bijection of the Bytefront line) as the input map, making the v0.2.0 closure condition exact from the first token: every tensor the network ever produces is a lattice point with no embedding-side exception. Control: a learned in-format embedding (pre-snapped at init, per-row radius scalars, per the companion's \texttt{PreSnappedEmbedding}) at matched bytes. Here Bytefront's Gate D question also (whether the Hamming-adjacency inductive-bias tax shrinks) gets its first from-scratch reading at sandbox scale --- recorded as informational here, not gated; Gate D remains Bytefront's own.
+
+\section{Scale ladder}
+
+Sandbox first, always: the sandbox character-level architecture (2-layer, $d=128$, tinyshakespeare; 279{,}936 params as built in JF, with a 209{,}536-param $d{=}64$ variant in the PF rebuild---the v0.1.0 ``235k'' figure preceded construction) trained from scratch, where the fp-Lion reference curve is cheap and the full observable suite logs at negligible cost. Second rung: $\sim$1M parameters, same corpus, where the Bytefront clean-signal anchor (1.68 val loss) stands as an external reference point at matched scale. Anything beyond the second rung is a separate authorization on FS1/FS2 readings; nothing in this document touches a MuP checkpoint or the production repo.
+
+\section{Gates}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.8cm}p{6.1cm}p{4.5cm}p{3.3cm}@{}}
+\toprule
+\textbf{Gate} & \textbf{Measurement} & \textbf{Pass condition} & \textbf{Regime recorded} \\
+\midrule
+FS1 & \textbf{RUN TWICE, PASS (JF-B7; replicated PF-B7).} From-scratch trainability at $\infty$-widths: full lattice loop (dyadic Lion, Track R) vs.\ fp-Lion baseline at matched architecture, data order, and steps on the 235k sandbox; control arm: fp Lion from dyadic-snapped-scale fp init (isolates init granularity); observables O1--O3 logged & lattice final loss within 2\% of fp-Lion loss improvement at matched steps; init-granularity penalty recorded regardless; kill only if the walk fails to leave init (O1 non-decaying \emph{and} loss $>$10\% behind at matched steps) & sandbox, single seed; contingent on GT0 pass \\
+\addlinespace
+FS2 & Cold-start anneal: adaptive (occupancy-driven) descent vs.\ the companion's fixed schedule at matched terminal widths $(b, b_g, b_\mu) \le (2, 4, 8)$, descent driven by the O3 occupancy curve (the v0.1.0 ``regularizer on from step 0'' premise is retired per the O3 erratum; the adaptive rule reads occupancy, which exists without the penalty) & adaptive arm on/above fixed arm; either arm within 0.5\% of FS1's $\infty$-width final loss & sandbox, single seed \\
+\addlinespace
+FS3 & Byte-lattice embedding vs.\ learned pre-snapped in-format embedding at matched bytes, from scratch & informational; sets the embedding default for from-scratch runs; Bytefront Gate D sandbox reading filed to its shelf entry & sandbox; decides \S6 default \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Shelving convention inherited: failed gates record value and regime (widths, occupancy, layer class, init variant, embedding arm); regime flips trigger re-runs, not re-derivations.
+
+\section{Risks}
+
+Stated once, with numbers. (1)~Init granularity: worst-case $\sqrt 2$ per-tensor scale mismatch ($\le$0.5 bits); the FS1 control arm prices it in isolation, and per-row learnable radius machinery from the companion absorbs it during training. (2)~Cold-start walk noise: with empty residuals the early label walk is memoryless and could thrash; the exponent warmup damps step length, O1's knee is the diagnostic, and the kill condition is registered narrowly (non-decaying O1 \emph{and} $>$10\% loss gap) so noise alone cannot kill the gate. (3)~Angular diversity floor: 24 directions per chunk at init vs.\ a continuum for fp; the 2-design property matches second moments exactly, higher moments differ, and FS1's baseline gap is the measurement --- no separate probe is spent on it. (4)~Adaptive-anneal instability: an occupancy-triggered descent rule can oscillate near threshold; hysteresis is specified at one dial-step and the fixed-schedule arm is the registered fallback. (5)~Scale validity: sandbox readings are regime placements, not scaling claims; nothing measured below 1M parameters is asserted beyond its rung, per the program's measured-states convention.
+
+\section{IP demarcation}
+
+Mechanism-first, constructive; nothing herein reduced to practice. Candidate elements, extending the companion's (viii)--(xiv): (xv)~full-lineage lattice training --- a model whose initialization, every optimizer state, and every checkpoint are exact lattice objects, with no floating-point parameter tensor at any point in the artifact's history, as a verifiable provenance property of the released checkpoint; (xvi)~dyadic-snapped initialization: codebook-label direction planes with per-row dyadic exponents matching fan-in scaling to the nearest power of two, including the all-unit-shell and mixed-shell variants; (xvii)~the cold-start label walk as a training phase, with flip-rate/residual-growth/occupancy observables as the scheduling signals for exponent warmup and width descent; (xviii)~occupancy-driven adaptive width annealing with hysteresis, as the from-scratch complement to the companion's fixed descent. Prior-art demarcation as in the companions: no stochastic rounding, no fp master, no noise model; distinguished from integer-from-scratch lines (WAGE/NITI-class) by group-algebraic labels, exact $\sigma$-adic factorization, feedback-as-residual, and the full-lineage provenance claim.
+
+\section{Decision requested}
+
+Approve FS1, contingent on GT0 passing: pure software against the existing sandbox harness, extending the JF-B3 \texttt{quartz\_boolean.py} artifact; no production-repo contact; results filed to the Boolean lab notebook as FS entries. FS2 and FS3 remain separate authorizations pending FS1 readings. This document modifies no request of the companions; GT0--GT4 and GB2 stand as filed.
+
+\section{Changelog}
+
+\begin{itemize}[leftmargin=1.2em]
+\item v0.1.1 (2026-07-19) --- Merged-package rev (session cobalt-marmot). FS1 recorded complete with its readings and the external bar (JF-B7/B8; replicated PF-B7; environment non-comparability PF-B8); FS2/FS3 remain open. O3 erratum: the penalty-as-shaper premise retired at its measured value (zero, CH-B5); occupancy observable and adaptive anneal unchanged. Track Q sequencing condition recorded satisfied (BO-B8). Vehicle parameter counts corrected to as-built. Companion and notebook references updated to the merged namespace. No new arm, gate, or IP element; candidates (xv)--(xviii) unchanged and now collision-free (training v0.1.4 renumbered its norm element to (xxiv)).
+\item v0.1.0 (2026-07-19) --- Initial draft. Dyadic-snapped Kaiming initialization with the granularity ledger and control arm; cold-start label-walk phase with observables O1--O3 and exponent warmup; inverted (occupancy-driven) anneal with hysteresis and fixed-schedule fallback; byte-lattice embedding arm; scale ladder; gates FS1--FS3; risks (1)--(5); IP candidates (xv)--(xviii). Track R fixed as the from-scratch default pending GT4.
+\end{itemize}
+
+\end{document}

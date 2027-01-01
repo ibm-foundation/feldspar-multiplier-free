@@ -1,0 +1,244 @@
+{
+  "model": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+  "profiles": [
+    "moe-f600",
+    "moe-h2",
+    "moe-h23"
+  ],
+  "e2e": {
+    "moe-f600": {
+      "model": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "profile": "moe-f600",
+      "src_suffix": "v2-ngd-blockwise",
+      "out_suffix": "v2-ngd-unif8p",
+      "fspr_path": "/cache/fspr/qwen3-235b-a22b-instruct-2507-moe-f600-v2-ngd-unif8p.fspr",
+      "steps": 160,
+      "grad_accum": 4,
+      "val_kl_pre": 0.22238,
+      "val_kl_post": 0.16345,
+      "val_kl_rel_change_pct": -26.5,
+      "elapsed_s": 18364.3,
+      "step_logs": [
+        {
+          "step": 1,
+          "train_kl": 0.1382,
+          "val_kl": 0.22267,
+          "best_val_kl": 0.22238,
+          "step_s": 290.7
+        },
+        {
+          "step": 20,
+          "train_kl": 0.42071,
+          "val_kl": 0.19273,
+          "best_val_kl": 0.19273,
+          "step_s": 315.4
+        },
+        {
+          "step": 40,
+          "train_kl": 0.15496,
+          "val_kl": 0.17922,
+          "best_val_kl": 0.17922,
+          "step_s": 293.0
+        },
+        {
+          "step": 60,
+          "train_kl": 0.18113,
+          "val_kl": 0.1715,
+          "best_val_kl": 0.1715,
+          "step_s": 301.6
+        },
+        {
+          "step": 80,
+          "train_kl": 0.10433,
+          "val_kl": 0.16755,
+          "best_val_kl": 0.16755,
+          "step_s": 304.4
+        },
+        {
+          "step": 100,
+          "train_kl": 0.11839,
+          "val_kl": 0.16547,
+          "best_val_kl": 0.16547,
+          "step_s": 302.1
+        },
+        {
+          "step": 120,
+          "train_kl": 0.23605,
+          "val_kl": 0.16421,
+          "best_val_kl": 0.16421,
+          "step_s": 314.2
+        },
+        {
+          "step": 140,
+          "train_kl": 0.17607,
+          "val_kl": 0.16355,
+          "best_val_kl": 0.16355,
+          "step_s": 313.8
+        },
+        {
+          "step": 160,
+          "train_kl": 0.10886,
+          "val_kl": 0.16345,
+          "best_val_kl": 0.16345,
+          "step_s": 332.4
+        }
+      ]
+    },
+    "moe-h2": {
+      "model": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "profile": "moe-h2",
+      "src_suffix": "v2-ngd-blockwise",
+      "out_suffix": "v2-ngd-unif8p",
+      "fspr_path": "/cache/fspr/qwen3-235b-a22b-instruct-2507-moe-h2-v2-ngd-unif8p.fspr",
+      "steps": 160,
+      "grad_accum": 4,
+      "val_kl_pre": 0.16892,
+      "val_kl_post": 0.13361,
+      "val_kl_rel_change_pct": -20.9,
+      "elapsed_s": 31396.4,
+      "step_logs": [
+        {
+          "step": 1,
+          "train_kl": 0.09695,
+          "val_kl": 0.16898,
+          "best_val_kl": 0.16892,
+          "step_s": 622.6
+        },
+        {
+          "step": 20,
+          "train_kl": 0.37719,
+          "val_kl": 0.15176,
+          "best_val_kl": 0.15176,
+          "step_s": 641.7
+        },
+        {
+          "step": 40,
+          "train_kl": 0.12086,
+          "val_kl": 0.14313,
+          "best_val_kl": 0.14313,
+          "step_s": 628.8
+        },
+        {
+          "step": 60,
+          "train_kl": 0.15141,
+          "val_kl": 0.13904,
+          "best_val_kl": 0.13904,
+          "step_s": 639.7
+        },
+        {
+          "step": 80,
+          "train_kl": 0.08724,
+          "val_kl": 0.13638,
+          "best_val_kl": 0.13638,
+          "step_s": 566.9
+        },
+        {
+          "step": 100,
+          "train_kl": 0.08915,
+          "val_kl": 0.13503,
+          "best_val_kl": 0.13503,
+          "step_s": 550.4
+        },
+        {
+          "step": 120,
+          "train_kl": 0.19983,
+          "val_kl": 0.13423,
+          "best_val_kl": 0.13423,
+          "step_s": 571.4
+        },
+        {
+          "step": 140,
+          "train_kl": 0.14894,
+          "val_kl": 0.13409,
+          "best_val_kl": 0.13409,
+          "step_s": 556.9
+        },
+        {
+          "step": 160,
+          "train_kl": 0.09334,
+          "val_kl": 0.13361,
+          "best_val_kl": 0.13361,
+          "step_s": 568.7
+        }
+      ]
+    },
+    "moe-h23": {
+      "model": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "profile": "moe-h23",
+      "src_suffix": "v2-ngd-blockwise",
+      "out_suffix": "v2-ngd-unif8p",
+      "fspr_path": "/cache/fspr/qwen3-235b-a22b-instruct-2507-moe-h23-v2-ngd-unif8p.fspr",
+      "steps": 160,
+      "grad_accum": 4,
+      "val_kl_pre": 0.12874,
+      "val_kl_post": 0.10567,
+      "val_kl_rel_change_pct": -17.92,
+      "elapsed_s": 33027.3,
+      "step_logs": [
+        {
+          "step": 1,
+          "train_kl": 0.07194,
+          "val_kl": 0.12821,
+          "best_val_kl": 0.12821,
+          "step_s": 651.1
+        },
+        {
+          "step": 20,
+          "train_kl": 0.29462,
+          "val_kl": 0.11869,
+          "best_val_kl": 0.11869,
+          "step_s": 677.4
+        },
+        {
+          "step": 40,
+          "train_kl": 0.08461,
+          "val_kl": 0.1125,
+          "best_val_kl": 0.1125,
+          "step_s": 679.3
+        },
+        {
+          "step": 60,
+          "train_kl": 0.11553,
+          "val_kl": 0.11003,
+          "best_val_kl": 0.11003,
+          "step_s": 667.2
+        },
+        {
+          "step": 80,
+          "train_kl": 0.06354,
+          "val_kl": 0.10787,
+          "best_val_kl": 0.10787,
+          "step_s": 593.1
+        },
+        {
+          "step": 100,
+          "train_kl": 0.06865,
+          "val_kl": 0.10652,
+          "best_val_kl": 0.10652,
+          "step_s": 599.9
+        },
+        {
+          "step": 120,
+          "train_kl": 0.15669,
+          "val_kl": 0.10571,
+          "best_val_kl": 0.10571,
+          "step_s": 601.0
+        },
+        {
+          "step": 140,
+          "train_kl": 0.11074,
+          "val_kl": 0.10568,
+          "best_val_kl": 0.10568,
+          "step_s": 592.5
+        },
+        {
+          "step": 160,
+          "train_kl": 0.06608,
+          "val_kl": 0.10567,
+          "best_val_kl": 0.10567,
+          "step_s": 589.6
+        }
+      ]
+    }
+  }
+}

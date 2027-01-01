@@ -1,0 +1,218 @@
+<svg viewBox="0 0 1440 920" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans','Helvetica Neue',Arial,sans-serif">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=IBM+Plex+Sans:wght@300;400;500;600&amp;display=swap');
+      .mono { font-family:'IBM Plex Mono',Menlo,monospace; }
+      .wire      { stroke:#4589ff; stroke-width:2; fill:none; }
+      .wireflow  { stroke:#78a9ff; stroke-width:2.5; fill:none; stroke-dasharray:6 10; animation:flow 1.1s linear infinite; }
+      .wireflowm { stroke:#be95ff; stroke-width:2.5; fill:none; stroke-dasharray:6 10; animation:flow 1.1s linear infinite; }
+      .wireflowx { stroke:#3ddbd9; stroke-width:2.5; fill:none; stroke-dasharray:6 10; animation:flow 1.4s linear infinite; }
+      @keyframes flow { to { stroke-dashoffset:-16; } }
+      .pulse { animation:pulse 2.2s ease-in-out infinite; }
+      @keyframes pulse { 0%,100%{opacity:.55} 50%{opacity:1} }
+    </style>
+    <filter id="glowB" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowP" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="hdr" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#78a9ff"/><stop offset="1" stop-color="#be95ff"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f1f27"/><stop offset="1" stop-color="#16161c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- graphite field -->
+  <rect width="1440" height="920" fill="#131318"/>
+  <rect width="1440" height="920" fill="url(#panel)" opacity="0.6"/>
+
+  <!-- header -->
+  <text x="48" y="64" font-size="34" font-weight="300" fill="#f4f4f4">Feldspar select-add lane</text>
+  <text x="48" y="94" font-size="16" fill="#a8a8a8">Multiplier-free ternary × u8 dot product — exact by construction, measured in silicon flows</text>
+  <rect x="48" y="108" width="360" height="3" fill="url(#hdr)"/>
+
+  <!-- ===================== INPUTS ===================== -->
+  <!-- coded weight planes -->
+  <g>
+    <rect x="48" y="180" width="216" height="120" rx="4" fill="#1c1c24" stroke="#393939"/>
+    <text x="64" y="208" font-size="15" font-weight="600" fill="#f4f4f4">Coded weights</text>
+    <text x="64" y="230" font-size="12" fill="#a8a8a8">two bit-planes per row</text>
+    <text x="64" y="258" class="mono" font-size="13" fill="#78a9ff">P  plus-plane   [64]</text>
+    <text x="64" y="280" class="mono" font-size="13" fill="#be95ff">M  minus-plane  [64]</text>
+    <rect x="48" y="304" width="216" height="26" rx="2" fill="#0f2a52"/>
+    <text x="64" y="322" class="mono" font-size="12" fill="#a6c8ff">2.0 bits / weight moved</text>
+  </g>
+  <!-- activation planes -->
+  <g>
+    <rect x="48" y="392" width="216" height="104" rx="4" fill="#1c1c24" stroke="#393939"/>
+    <text x="64" y="420" font-size="15" font-weight="600" fill="#f4f4f4">Activations (u8)</text>
+    <text x="64" y="442" font-size="12" fill="#a8a8a8">bit-sliced, broadcast to all rows</text>
+    <text x="64" y="470" class="mono" font-size="13" fill="#3ddbd9">X&#8342;  plane b of 8   [64]</text>
+    <text x="64" y="488" class="mono" font-size="11" fill="#6f6f6f">b = 7 … 0</text>
+  </g>
+
+  <!-- input wires -->
+  <path class="wireflow"  d="M264 254 H392 V318 H420"/>
+  <path class="wireflowm" d="M264 276 H368 V398 H420"/>
+  <path class="wireflowx" d="M264 466 H340 V354 H420"/>
+  <path class="wireflowx" d="M264 466 H340 V434 H420"/>
+
+  <!-- ===================== SELECT STAGE (AND gates) ===================== -->
+  <g filter="url(#glowB)">
+    <path d="M420 300 h34 a36 36 0 0 1 0 72 h-34 z" fill="#1c1c24" stroke="#78a9ff" stroke-width="2.5"/>
+    <text x="436" y="342" font-size="14" font-weight="600" fill="#78a9ff">&#8743;</text>
+  </g>
+  <g filter="url(#glowP)">
+    <path d="M420 380 h34 a36 36 0 0 1 0 72 h-34 z" fill="#1c1c24" stroke="#be95ff" stroke-width="2.5"/>
+    <text x="436" y="422" font-size="14" font-weight="600" fill="#be95ff">&#8743;</text>
+  </g>
+  <text x="412" y="286" font-size="13" fill="#c6c6c6">select</text>
+  <text x="412" y="482" font-size="12" fill="#6f6f6f" class="mono">P&#8743;X&#8342;   M&#8743;X&#8342;</text>
+
+  <!-- wires to trees -->
+  <path class="wireflow"  d="M492 336 H560"/>
+  <path class="wireflowm" d="M492 416 H560"/>
+
+  <!-- ===================== CSA POPCOUNT TREES ===================== -->
+  <g>
+    <text x="560" y="286" font-size="13" fill="#c6c6c6">popcount — 3:2 compressor trees</text>
+    <!-- tree cp -->
+    <g filter="url(#glowB)">
+      <g class="pulse">
+        <circle cx="580" cy="322" r="9" fill="#16233f" stroke="#78a9ff" stroke-width="2"/>
+        <circle cx="612" cy="322" r="9" fill="#16233f" stroke="#78a9ff" stroke-width="2"/>
+        <circle cx="644" cy="322" r="9" fill="#16233f" stroke="#78a9ff" stroke-width="2"/>
+        <circle cx="676" cy="322" r="9" fill="#16233f" stroke="#78a9ff" stroke-width="2"/>
+      </g>
+      <circle cx="596" cy="350" r="9" fill="#16233f" stroke="#78a9ff" stroke-width="2"/>
+      <circle cx="660" cy="350" r="9" fill="#16233f" stroke="#78a9ff" stroke-width="2"/>
+      <circle cx="628" cy="378" r="10" fill="#16233f" stroke="#78a9ff" stroke-width="2.5"/>
+      <path class="wire" d="M580 331 L596 341 M612 331 L596 341 M644 331 L660 341 M676 331 L660 341 M596 359 L628 368 M660 359 L628 368"/>
+      <text x="573" y="327" class="mono" font-size="9" fill="#a6c8ff">3:2</text>
+    </g>
+    <text x="700" y="384" class="mono" font-size="13" fill="#78a9ff">cp</text>
+    <!-- tree cm -->
+    <g filter="url(#glowP)">
+      <g class="pulse">
+        <circle cx="580" cy="418" r="9" fill="#231a38" stroke="#be95ff" stroke-width="2"/>
+        <circle cx="612" cy="418" r="9" fill="#231a38" stroke="#be95ff" stroke-width="2"/>
+        <circle cx="644" cy="418" r="9" fill="#231a38" stroke="#be95ff" stroke-width="2"/>
+        <circle cx="676" cy="418" r="9" fill="#231a38" stroke="#be95ff" stroke-width="2"/>
+      </g>
+      <circle cx="596" cy="446" r="9" fill="#231a38" stroke="#be95ff" stroke-width="2"/>
+      <circle cx="660" cy="446" r="9" fill="#231a38" stroke="#be95ff" stroke-width="2"/>
+      <circle cx="628" cy="474" r="10" fill="#231a38" stroke="#be95ff" stroke-width="2.5"/>
+      <path class="wire" d="M580 427 L596 437 M612 427 L596 437 M644 427 L660 437 M676 427 L660 437 M596 455 L628 464 M660 455 L628 464" stroke="#be95ff"/>
+    </g>
+    <text x="700" y="480" class="mono" font-size="13" fill="#be95ff">cm</text>
+  </g>
+
+  <!-- to subtract -->
+  <path class="wireflow"  d="M638 378 H780 V392 H806"/>
+  <path class="wireflowm" d="M638 474 H780 V412 H806"/>
+
+  <!-- ===================== SUBTRACT / SHIFT / ACCUMULATE ===================== -->
+  <g filter="url(#glowB)">
+    <circle cx="830" cy="402" r="24" fill="#1c1c24" stroke="#78a9ff" stroke-width="2.5"/>
+    <text x="822" y="410" font-size="20" fill="#f4f4f4">&#8722;</text>
+  </g>
+  <text x="806" y="452" class="mono" font-size="12" fill="#a8a8a8">d = cp&#8722;cm  (9b)</text>
+
+  <path class="wireflow" d="M854 402 H904"/>
+  <g filter="url(#glowB)">
+    <rect x="904" y="376" width="76" height="52" rx="4" fill="#1c1c24" stroke="#78a9ff" stroke-width="2.5"/>
+    <text x="918" y="408" class="mono" font-size="16" fill="#f4f4f4">&#171; b</text>
+  </g>
+  <text x="900" y="452" class="mono" font-size="12" fill="#a8a8a8">weight of plane b</text>
+
+  <path class="wireflow" d="M980 402 H1030"/>
+  <g filter="url(#glowB)">
+    <circle cx="1054" cy="402" r="24" fill="#1c1c24" stroke="#78a9ff" stroke-width="2.5"/>
+    <text x="1046" y="411" font-size="20" fill="#f4f4f4">+</text>
+  </g>
+  <path class="wireflow" d="M1078 402 H1128"/>
+  <g filter="url(#glowB)">
+    <rect x="1128" y="370" width="120" height="64" rx="4" fill="#12213e" stroke="#78a9ff" stroke-width="2.5"/>
+    <text x="1146" y="398" font-size="14" font-weight="600" fill="#f4f4f4">acc  32b</text>
+    <text x="1146" y="420" font-size="11" fill="#a6c8ff">register</text>
+  </g>
+  <!-- feedback -->
+  <path class="wire" d="M1188 434 V472 H1054 V426" stroke-dasharray="4 4" opacity="0.8"/>
+  <text x="1090" y="490" font-size="11" fill="#6f6f6f">accumulate over all (b, word) beats of a row</text>
+
+  <!-- output -->
+  <path class="wireflow" d="M1248 402 H1330"/>
+  <g filter="url(#glowB)">
+    <text x="1338" y="396" class="mono" font-size="18" font-weight="600" fill="#f4f4f4">y</text>
+    <text x="1334" y="418" class="mono" font-size="11" fill="#42be65">int32, exact</text>
+  </g>
+
+  <!-- ganging brace -->
+  <path d="M560 520 H1248" stroke="#525252" stroke-width="1.5"/>
+  <path d="M560 520 v8 M1248 520 v8 M904 520 v14" stroke="#525252" stroke-width="1.5"/>
+  <text x="700" y="556" font-size="13" fill="#c6c6c6">&#215;W words per beat share one accumulator &#8212; W=8 measured at <tspan fill="#78a9ff" font-weight="600">4.5&#215; denser than int8 MAC</tspan></text>
+
+  <!-- ===================== NO-MULTIPLIER BADGE ===================== -->
+  <g>
+    <rect x="48" y="560" width="216" height="120" rx="4" fill="#1c1c24" stroke="#393939"/>
+    <g opacity="0.9">
+      <rect x="76" y="586" width="52" height="52" rx="4" fill="none" stroke="#6f6f6f" stroke-width="2"/>
+      <text x="92" y="623" font-size="26" fill="#6f6f6f">&#215;</text>
+      <line x1="70" y1="644" x2="134" y2="580" stroke="#ff832b" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <text x="146" y="606" font-size="15" font-weight="600" fill="#f4f4f4">Zero</text>
+    <text x="146" y="626" font-size="15" font-weight="600" fill="#f4f4f4">multipliers</text>
+    <text x="146" y="648" font-size="11" fill="#a8a8a8">select &#183; add &#183; shift</text>
+    <text x="64" y="670" class="mono" font-size="11" fill="#ff832b">FPGA DSP slices: 0 / 9,024</text>
+  </g>
+
+  <!-- ===================== TWO MODES INSET ===================== -->
+  <g>
+    <rect x="296" y="560" width="300" height="120" rx="4" fill="#1c1c24" stroke="#393939"/>
+    <text x="312" y="588" font-size="15" font-weight="600" fill="#f4f4f4">One fabric, two dataflow modes</text>
+    <text x="312" y="614" class="mono" font-size="12" fill="#78a9ff">GEMV</text>
+    <text x="368" y="614" font-size="12" fill="#c6c6c6">weight-streaming &#8594; decode</text>
+    <text x="312" y="638" class="mono" font-size="12" fill="#be95ff">GEMM</text>
+    <text x="368" y="638" font-size="12" fill="#c6c6c6">weight-stationary &#8594; prefill</text>
+    <text x="312" y="662" font-size="11" fill="#6f6f6f">scheduling + SRAM allocation, not architecture</text>
+  </g>
+
+  <!-- ===================== RECEIPTS PANEL ===================== -->
+  <g>
+    <rect x="628" y="588" width="764" height="284" rx="4" fill="#17171e" stroke="#393939"/>
+    <text x="652" y="622" font-size="16" font-weight="600" fill="#f4f4f4">From synthesis &amp; simulation</text>
+    <rect x="652" y="634" width="180" height="2" fill="url(#hdr)"/>
+
+    <g class="mono" font-size="13">
+      <text x="652" y="668" fill="#a8a8a8">density vs int8 MAC</text>
+      <text x="980" y="668" fill="#78a9ff" font-weight="600">4.5&#215;</text>
+      <text x="1052" y="668" fill="#6f6f6f">node-portable &#177;3% (Sky130 &#8596; ASAP7)</text>
+
+      <text x="652" y="696" fill="#a8a8a8">density vs fp16 MAC</text>
+      <text x="980" y="696" fill="#78a9ff" font-weight="600">19&#215;</text>
+
+      <text x="652" y="724" fill="#a8a8a8">operand traffic / weight</text>
+      <text x="980" y="724" fill="#3ddbd9" font-weight="600">2.0 b</text>
+      <text x="1052" y="724" fill="#6f6f6f">4&#215; less than int8, 8&#215; less than fp16</text>
+
+      <text x="652" y="752" fill="#a8a8a8">dynamic-energy proxy vs int8</text>
+      <text x="980" y="752" fill="#78a9ff" font-weight="600">3.1&#215;</text>
+      <text x="1052" y="752" fill="#6f6f6f">gate-level, zero-delay grade</text>
+
+      <text x="652" y="780" fill="#a8a8a8">fabric for 20 effective TOPS</text>
+      <text x="980" y="780" fill="#be95ff" font-weight="600">&#8804;0.4 mm&#178;</text>
+      <text x="1052" y="780" fill="#6f6f6f">7nm-class, measured density</text>
+
+      <text x="652" y="808" fill="#a8a8a8">exactness</text>
+      <text x="980" y="808" fill="#42be65" font-weight="600">bit-exact</text>
+      <text x="1052" y="808" fill="#6f6f6f">kernel &#10003;  RTL &#10003;  mapped gates &#10003;</text>
+    </g>
+    <text x="652" y="846" font-size="11" fill="#525252">Synthesis-/simulation-derived figures &#8212; no silicon measured &#8212; open-tool flow (Verilator &#183; Yosys &#183; ASAP7 &#183; Sky130), reproducible from one container</text>
+  </g>
+
+  <!-- footer -->
+  <text x="48" y="892" font-size="11" fill="#525252">Feldspar &#183; select-add fabric &#183; 2026-08-01 &#183; synthesis-grade figures; routed/power-signoff pending</text>
+</svg>

@@ -1,0 +1,4 @@
+config,top,WNS_ns,TNS_ns,WHS_ns,THS_ns,Fmax_MHz
+coded_t0_4ch,twindragon_coded_4ch_core,0.363,0,0.051,0,275.0
+coded_t2_4ch,twindragon_coded_4ch_core,0.394,0,0.066,0,277.3
+emit_4ch,twindragon_emit_4ch,-1.212,0,0.045,0,191.9

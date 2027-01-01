@@ -1,0 +1,76 @@
+{
+  "instance_type": "r8g.4xlarge",
+  "label": "AWS Graviton4 128 GiB (16 vCPU, 235B-A22B)",
+  "started_at": "2026-12-24T19:48:15Z",
+  "cpu_info": {
+    "arch": "aarch64",
+    "os": "Linux-7.0.0-1021-aws-aarch64-with-glibc2.39",
+    "cpus": 16,
+    "model_name": "Neoverse-V2",
+    "flags": "fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 flagm2 frint svei8mm svebf16 i8mm bf16 dgh rng bti",
+    "ram_gib": 123.5
+  },
+  "microkernels": {
+    "ok": true,
+    "stdout": "\n===========================================================================================\n  3. Arm NEON SPEED SHOWDOWN: Feldspar v0.2 H-Twist (0-mul, bit-exact) vs llama.cpp Q4_K x Q8_K\n===========================================================================================\n\n>>> Shape: 4096x4096 (LLM attn)\nKernel                               |   bpw |  Size MB |   1T (ms) |   4T (ms) |  vs Q4K 4T\n-----------------------------------------------------------------------------------------------\nllama.cpp Q4_K x Q8_K (Arm NEON)     |  4.50 |  9.00 MB |  0.678 ms |  0.167 ms |    1.00x\nFeldspar H2-Twist (0-mul, A8)        |  2.25 |  4.50 MB |  0.703 ms |  0.198 ms |    0.84x\nFeldspar H2-Twist (0-mul, A6 1p)     |  2.25 |  4.50 MB |  0.503 ms |  0.149 ms |    1.12x\nFeldspar H3-Twist (0-mul, A8)        |  3.25 |  6.50 MB |  1.147 ms |  0.308 ms |    0.54x\nFeldspar H3-Twist (0-mul, A6 1p)     |  3.25 |  6.50 MB |  0.837 ms |  0.232 ms |    0.72x\nFeldspar H4-Twist (0-mul, A8)        |  4.25 |  8.50 MB |  1.383 ms |  0.368 ms |    0.45x\nFeldspar H4-Twist (0-mul, A6 1p)     |  4.25 |  8.50 MB |  0.998 ms |  0.271 ms |    0.62x\n-----------------------------------------------------------------------------------------------\nFeldspar H2-Twist (sdot, A8)         |  2.25 |  4.50 MB |  1.157 ms |  0.290 ms |    0.58x\nFeldspar H2-Twist (sdot, A7 x-tw)    |  2.25 |  4.50 MB |  0.723 ms |  0.186 ms |    0.90x\nFeldspar H3-Twist (sdot, A8)         |  3.25 |  6.50 MB |  1.463 ms |  0.366 ms |    0.46x\nFeldspar H3-Twist (sdot, A7 x-tw)    |  3.25 |  6.50 MB |  0.991 ms |  0.251 ms |    0.66x\nFeldspar H4-Twist (sdot, A8)         |  4.25 |  8.50 MB |  1.070 ms |  0.267 ms |    0.63x\nFeldspar H4-Twist (sdot, A7 x-tw)    |  4.25 |  8.50 MB |  0.752 ms |  0.194 ms |    0.86x\n\n>>> Shape: 4096x14336 (Llama-3-8B MLP)\nKernel                               |   bpw |  Size MB |   1T (ms) |   4T (ms) |  vs Q4K 4T\n-----------------------------------------------------------------------------------------------\nllama.cpp Q4_K x Q8_K (Arm NEON)     |  4.50 | 31.50 MB |  2.351 ms |  0.608 ms |    1.00x\nFeldspar H2-Twist (0-mul, A8)        |  2.25 | 15.75 MB |  2.463 ms |  0.690 ms |    0.88x\nFeldspar H2-Twist (0-mul, A6 1p)     |  2.25 | 15.75 MB |  1.773 ms |  0.515 ms |    1.18x\nFeldspar H3-Twist (0-mul, A8)        |  3.25 | 22.75 MB |  4.014 ms |  1.079 ms |    0.56x\nFeldspar H3-Twist (0-mul, A6 1p)     |  3.25 | 22.75 MB |  2.933 ms |  0.808 ms |    0.75x\nFeldspar H4-Twist (0-mul, A8)        |  4.25 | 29.75 MB |  4.839 ms |  1.282 ms |    0.47x\nFeldspar H4-Twist (0-mul, A6 1p)     |  4.25 | 29.75 MB |  3.499 ms |  0.951 ms |    0.64x\n-----------------------------------------------------------------------------------------------\nFeldspar H2-Twist (sdot, A8)         |  2.25 | 15.75 MB |  4.040 ms |  1.014 ms |    0.60x\nFeldspar H2-Twist (sdot, A7 x-tw)    |  2.25 | 15.75 MB |  2.536 ms |  0.648 ms |    0.94x\nFeldspar H3-Twist (sdot, A8)         |  3.25 | 22.75 MB |  5.110 ms |  1.281 ms |    0.47x\nFeldspar H3-Twist (sdot, A7 x-tw)    |  3.25 | 22.75 MB |  3.546 ms |  0.901 ms |    0.67x\nFeldspar H4-Twist (sdot, A8)         |  4.25 | 29.75 MB |  3.718 ms |  0.942 ms |    0.64x\nFeldspar H4-Twist (sdot, A7 x-tw)    |  4.25 | 29.75 MB |  2.655 ms |  0.757 ms |    0.80x\n"
+  },
+  "train_cpu": {
+    "ok": true,
+    "stdout": "=========================================================================================================\n  1. FROM-SCRATCH CPU PRETRAINING: Associative Recall + Modular Arithmetic (2L RoPE+SwiGLU, d=64, CPU)\n=========================================================================================================\nConfiguration                      | ValLoss |  AR Acc | Mod Acc |  Body KB |   Opt KB | Time (s)\n---------------------------------------------------------------------------------------------------------\nFP32 Dense (AdamW)                 |   2.822 |    9.2% |    9.2% | 320.0 KB | 682.5 KB |    0.38s\nH4-Twist Isoclinic 4.25b (AdamW)   |   2.827 |    9.2% |    9.2% |  43.1 KB | 682.5 KB |    2.37s\nH3-Twist Isoclinic 3.25b (AdamW)   |   2.840 |   10.0% |    9.2% |  33.1 KB | 682.5 KB |    2.32s\nH2-Twist Isoclinic 2.25b (AdamW)   |   2.817 |   11.7% |   10.0% |  23.1 KB | 682.5 KB |    2.27s\nH4->H2 Annealed 2.25b (AdamW)      |   2.823 |   10.8% |    9.2% |  23.1 KB | 682.5 KB |    2.34s\nH4-Twist P1(Fp) 50% Sparse (AdamW) |   2.806 |    9.2% |    9.2% |  23.1 KB | 682.5 KB |    1.29s\nH4-Twist Isoclinic 4.25b (Muon)    |   2.802 |   10.8% |    9.2% |  43.1 KB | 362.5 KB |    4.65s\nH4-Twist Isoclinic 4.25b (Lion)    |   2.835 |    9.2% |    9.2% |  43.1 KB | 341.2 KB |    2.37s\nH4-Twist + QMC(2,3) Batch (AdamW)  |   2.831 |    9.2% |    9.2% |  43.1 KB | 682.5 KB |    2.37s\n\n=========================================================================================================\n  2. REAL TEXT AUTOREGRESSIVE LM (corpus=8112 chars, vocab=98, seq_len=32, 2L RoPE+SwiGLU d=64, CPU)\n=========================================================================================================\nConfiguration                      |  ValLoss |  Val PPL |  Body KB |   Opt KB | Train tok/s\n---------------------------------------------------------------------------------------------------------\nFP32 Dense (AdamW)                 |    2.864 |    17.53 | 320.0 KB | 740.5 KB |    13529/s\nH4-Twist Isoclinic 4.25b (AdamW)   |    2.879 |    17.79 |  43.1 KB | 740.5 KB |     7509/s\nH3-Twist Isoclinic 3.25b (AdamW)   |    2.955 |    19.21 |  33.1 KB | 740.5 KB |     7609/s\nH4->H2 Annealed 2.25b (AdamW)      |    2.925 |    18.64 |  23.1 KB | 740.5 KB |     7565/s\nH4-Twist P1(Fp) 50% Sparse (AdamW) |    2.876 |    17.74 |  23.1 KB | 740.5 KB |    12754/s\nH4-Twist Isoclinic 4.25b (Muon)    |    2.890 |    17.99 |  43.1 KB | 420.5 KB |     3327/s\n"
+  },
+  "models": {
+    "qwen3-235b-a22b": {
+      "feldspar": {
+        "moe-h34": [
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 104.081,
+            "prompt_toks": 136,
+            "pp_tps": 31.9,
+            "decode_toks": 32,
+            "tg_tps": 9.0,
+            "load_s": 212.24,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (94 layers, d=4096, 104874.6 MB body, 3.76 bpw) in 212.24s\n\n[Prefill: 136 tok (31.9 tok/s) | Decode: 32 tok (9.0 tok/s; body 107.22 ms + head 3.30 ms) | KV: 193.9 MB (I8)]"
+          }
+        ],
+        "moe-h3": [
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 95.269,
+            "prompt_toks": 136,
+            "pp_tps": 32.2,
+            "decode_toks": 32,
+            "tg_tps": 8.8,
+            "load_s": 171.14,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (94 layers, d=4096, 95850.6 MB body, 3.44 bpw) in 171.14s\n\n[Prefill: 136 tok (32.2 tok/s) | Decode: 32 tok (8.8 tok/s; body 109.73 ms + head 3.30 ms) | KV: 193.9 MB (I8)]"
+          }
+        ]
+      },
+      "llamacpp": {
+        "Q3_K_M": [
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 104.725,
+            "pp128_tps": 6.8,
+            "tg32_tps": 7.37
+          }
+        ],
+        "Q4_K_M": [
+          {
+            "ok": false,
+            "skipped": "exceeds_128gib_ram (~142 GiB)"
+          }
+        ]
+      }
+    }
+  },
+  "feldspar_build_s": 12.6,
+  "llamacpp_ok": true,
+  "llamacpp_build_s": 60.6,
+  "finished_at": "2026-12-24T20:12:34Z"
+}

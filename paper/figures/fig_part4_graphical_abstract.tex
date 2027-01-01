@@ -1,0 +1,165 @@
+% =============================================================================
+% Part 4 Graphical Abstract (Page 2, 6.8in = 489pt) — 6-panel 2x3 Hardware Grid
+% =============================================================================
+\begin{tikzpicture}[x=1pt,y=1pt]
+  \draw[scrule,line width=0.5pt] (244.5,8) -- (244.5,472);
+  \draw[scrule,line width=0.5pt] (0,316) -- (489,316);
+  \draw[scrule,line width=0.5pt] (0,162) -- (489,162);
+
+  % ===========================================================================
+  % PANEL A (Row 1 Left): Unified Zero-Extra-Adder T16 + T24 Butterfly
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (0,464) {a};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (12,464) {Unified zero-extra-adder $T_{16} + T_{24}$};
+
+  \fill[sccomparand,fill opacity=0.45] (4,400) rectangle (66,440);
+  \draw[scink,line width=0.8pt] (4,400) rectangle (66,440);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink] at (35,427) {Stage 1};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted] at (35,415) {4 adds:};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scink] at (35,406) {$a\pm b,\,c\pm d$};
+
+  \draw[scink,line width=0.85pt,->] (66,428) -- (84,428);
+  \draw[scaccent,line width=0.95pt,->] (66,410) -- (84,410);
+
+  \fill[scwashplum,fill opacity=0.16] (86,418) rectangle (162,444);
+  \draw[scaccent,line width=0.9pt] (86,418) rectangle (162,444);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont,text=scink] at (124,435) {$T_{16}[0..15]$};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scmuted] at (124,424) {+12 adds (H2--H5)};
+
+  \fill[scwashplum,fill opacity=0.28] (86,390) rectangle (162,414);
+  \draw[scaccent,line width=1.0pt] (86,390) rectangle (162,414);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont,text=scaccent] at (124,406) {$T_{24}[0..31]$};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scink] at (124,396) {\textbf{+0 adds} (wires)};
+
+  \draw[scaccent,line width=0.9pt,->] (162,416) -- (178,416);
+  \fill[sccomparand,fill opacity=0.35] (180,396) rectangle (236,436);
+  \draw[scink,line width=0.8pt] (180,396) rectangle (236,436);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont,text=scink] at (208,423) {11$\times$};
+  \node[anchor=center,font=\ttfamily\fontsize{6.5}{7.8}\selectfont,text=scaccent] at (208,412) {RAM32X1D};
+  \node[anchor=center,font=\sffamily\fontsize{6.3}{7.6}\selectfont,text=scmuted] at (208,402) {\texttt{ACT\_W=8}};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (0,362) {Yosys \texttt{xcup}: \textbf{162 LUT2 (81 LC), 0 DSP48}};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (0,340) {Covers $1.50$--$5.25$\,bpw across Parts 1 \& 2 from 16 adders};
+
+  % ===========================================================================
+  % PANEL B (Row 1 Right): Unified Zero-DSP PE + 3-XOR Conjugated Backward
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (254,464) {b};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,464) {Unified PE \& 3-XOR backward pass};
+
+  \fill[scwashplum,fill opacity=0.16] (258,396) rectangle (334,440);
+  \draw[scaccent,line width=0.95pt] (258,396) rectangle (334,440);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.3}{8.6}\selectfont,text=scink] at (296,428) {\texttt{conj\_en}};
+  \node[anchor=center,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scmuted] at (296,416) {3 XOR gates};
+  \node[anchor=center,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scaccent] at (296,405) {0-repack $W^T$};
+
+  \draw[scink,line width=0.9pt,->] (334,418) -- (350,418);
+
+  \fill[scwashplum,fill opacity=0.28] (352,396) rectangle (424,440);
+  \draw[scaccent,line width=1.0pt] (352,396) rectangle (424,440);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.3}{8.6}\selectfont,text=scink] at (388,428) {Select-Add};
+  \node[anchor=center,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scink] at (388,416) {H2--H4 / Td-24};
+  \node[anchor=center,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scmuted] at (388,405) {wire shifts};
+
+  \draw[scink,line width=0.9pt,->] (424,418) -- (438,418);
+
+  \fill[sccomparand,fill opacity=0.50] (440,396) rectangle (486,440);
+  \draw[scink,line width=0.85pt] (440,396) rectangle (486,440);
+  \node[anchor=center,font=\ttfamily\bfseries\fontsize{7.3}{8.6}\selectfont,text=scink] at (463,424) {int64};
+  \node[anchor=center,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scmuted] at (463,410) {64 FDCE};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (254,362) {Verilator 5.054: \textbf{2,048 F24 + 32 Conj = 0 errors}};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (254,340) {Yosys \texttt{xcup}: 625 LUTs (550 LC), 35 CARRY4, 0 DSP48};
+
+  % ===========================================================================
+  % PANEL C (Row 2 Left): 64B Cacheline Alignment + Online RHT-64
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (0,304) {c};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (12,304) {Native 64\,B lines \& online RHT-64};
+
+  % 64B cacheline diagram
+  \fill[scwashplum,fill opacity=0.24] (4,254) rectangle (118,282);
+  \draw[scaccent,line width=0.95pt] (4,254) rectangle (118,282);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont,text=scink] at (61,272) {\texttt{n01[32\,B]}};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scmuted] at (61,261) {32 lanes $\times$ (n0,n1)};
+
+  \fill[scwashplum,fill opacity=0.14] (118,254) rectangle (234,282);
+  \draw[scaccent,line width=0.95pt] (118,254) rectangle (234,282);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont,text=scink] at (176,272) {\texttt{n23[32\,B]}};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scmuted] at (176,261) {exact 1 CXL/HBM2 line};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (0,224) {7-cycle multiplier-free \texttt{twindragon\_rht64} (\texttt{>>>3})};
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (0,202) {16\,KiB activation SRAM: read $x$ once per matvec};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (0,180) {Online RHT-64 adds only +81 cycles (+4.7\% at $512^2$)};
+
+  % ===========================================================================
+  % PANEL D (Row 2 Right): 4-Channel CXL 3.0 Type-3 PoC
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (254,304) {d};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,304) {4-channel CXL 3.0 Type-3 PoC};
+
+  \draw[scink,line width=0.8pt] (258,284) -- (320,284);
+  \draw[scrule,line width=0.5pt] (258,244) -- (320,244);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.3}{8.6}\selectfont,text=scink] at (289,272) {CXL.io/mem};
+  \node[anchor=center,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scmuted] at (289,261) {DVSEC \texttt{0x1E98}};
+  \node[anchor=center,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scaccent] at (289,250) {bit-39 bcast};
+
+  \draw[scaccent,line width=1.1pt,->] (320,264) -- (340,264);
+
+  \foreach \cy/\lbl in {282/Ch\,0, 269/Ch\,1, 256/Ch\,2, 243/Ch\,3} {
+    \fill[scwashplum,fill opacity=0.22] (342,\cy-5) rectangle (484,\cy+5.5);
+    \draw[scaccent,line width=0.75pt] (342,\cy-5) rectangle (484,\cy+5.5);
+    \node[anchor=west,font=\sffamily\bfseries\fontsize{6.5}{7.8}\selectfont,text=scink] at (346,\cy) {\lbl: local HDM $\to$ 32 PE + $T_{16}$};
+  }
+
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (254,220) {128 parallel PEs: \textbf{37.82\,GW/s} @ 250\,MHz (0 errs)};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (254,180) {Link traffic cut \textbf{28$\times$} ($512^2$) $\to$ \textbf{435$\times$} ($4096^2$)};
+
+  % ===========================================================================
+  % PANEL E (Row 3 Left): Post-Synthesis UltraScale+ Gate Proof
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (0,150) {e};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (12,150) {Post-synthesis \texttt{xcup} gate graphs};
+
+  % Proportional stacked bar (26,562 LUTs/ch)
+  \fill[scwashplum,fill opacity=0.30] (0,108) rectangle (132,126);
+  \draw[scaccent,line width=0.95pt] (0,108) rectangle (132,126);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{6.8}{8}\selectfont,text=scink] at (66,117) {32$\times$ PE (15.0k)};
+
+  \fill[scwashplum,fill opacity=0.14] (132,108) rectangle (179,126);
+  \draw[scaccent,line width=0.8pt] (132,108) rectangle (179,126);
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scink] at (155.5,117) {RHT 5.3k};
+
+  \fill[sccomparand,fill opacity=0.55] (179,108) rectangle (234,126);
+  \draw[scink,line width=0.75pt] (179,108) rectangle (234,126);
+  \node[anchor=center,font=\sffamily\fontsize{6.3}{7.6}\selectfont,text=scink] at (206.5,117) {FSM+CXL};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont\sclining,text=scaccent,inner sep=0pt] at (0,88) {0 / 9,024 DSP48 \textnormal{\color{scink}(DSP packing enabled)}};
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.6}\selectfont\sclining,text=scink,inner sep=0pt] at (0,68) {1 channel: 26,562 LUTs (2.04\% of XCVU47P)};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (0,28) {$T_{16}$ depth: 6 levels; PE depth: 28 levels into 64 FDCE};
+
+  % ===========================================================================
+  % PANEL F (Row 3 Right): AWS EC2 F2 (VU47P HBM2) & HBM4 Base-Die Path
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (254,150) {f};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,150) {AWS F2 HBM2 \& HBM4 CMOS path};
+
+  \fill[scwashplum,fill opacity=0.14] (258,92) rectangle (366,134);
+  \draw[scplanned,line width=0.95pt,dash pattern=on 3pt off 2pt] (258,92) rectangle (366,134);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scplanned] at (312,122) {AWS EC2 F2};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink] at (312,110) {XCVU47P · 16\,GiB HBM2};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scmuted] at (312,99) {512 PEs · 460\,GB/s};
+
+  \draw[scink,line width=0.9pt,->] (366,113) -- (382,113);
+
+  \fill[sccomparand,fill opacity=0.45] (384,92) rectangle (486,134);
+  \draw[scink,line width=0.85pt] (384,92) rectangle (486,134);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink] at (435,122) {HBM4 Base Die};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink] at (435,110) {5--12\,nm · $\sim$0.5M gates};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scaccent] at (435,99) {$<1\,\text{mm}^2$ @ 2\,TB/s};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.6}\selectfont,text=scink,inner sep=0pt] at (254,68) {Full Qwen3-30B (\texttt{Td-24} 6.2\,GB / \texttt{Td-h2} 8.8\,GB) fits 1 F2};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scplanned,inner sep=0pt] at (254,28) {Planned: Vivado PnR $F_{\max}$/W + live \texttt{f2.6xlarge} AFI};
+
+  \path (0,6) rectangle (489,472);
+\end{tikzpicture}

@@ -1,0 +1,115 @@
+% Figure 8 (Appendix A): (a) 2D (a,b) slice of H2-Twist cosets Q_2 U beta*Q_2 with Voronoi cell
+%                        (b) Algorithm 1 dual-metric 4D branch search (anisotropic Hessian ellipses)
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % =========================================================================
+  % PANEL A (Left, x = 0..198): 2D projection of H2-Twist cosets
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.3}{11}\selectfont,text=scink,inner sep=0pt] at (0,148) {a};
+  \node[anchor=west,font=\sffamily\fontsize{9}{11}\selectfont,text=scmuted,inner sep=0pt] at (11,148) {Coset-dual slice $Q_2 \cup \beta Q_2$ in $(a,b)$};
+
+  \begin{scope}[shift={(92,75)}]
+    \draw[scgraphite,line width=0.55pt] (-59,0) -- (59,0);
+    \draw[scgraphite,line width=0.55pt] (0,-59) -- (0,59);
+    \draw[scgraphite,line width=0.6pt,dash pattern=on 3pt off 2.5pt] (-27.0,-27.0) rectangle (27.0,27.0);
+    \draw[scgraphite,line width=0.55pt] (54.0,0) -- (0,54.0) -- (-54.0,0) -- (0,-54.0) -- cycle;
+
+    \fill[scwashplum,fill opacity=0.22] (18.0,9.0) -- (27.0,0) -- (18.0,-9.0) -- (9.0,0) -- cycle;
+    \draw[scgraphite,line width=0.7pt] (18.0,9.0) -- (27.0,0) -- (18.0,-9.0) -- (9.0,0) -- cycle;
+
+    \foreach \ax in {-3,-1,1,3} {
+      \foreach \ay in {-3,-1,1,3} {
+        \pgfmathsetmacro{\px}{\ax * 9.0}
+        \pgfmathsetmacro{\py}{\ay * 9.0}
+        \fill[sccomparand] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+        \draw[scink,line width=0.65pt] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+      }
+    }
+    \foreach \bx/\by in {0/2, 0/-2, 2/0, -2/0, 2/4, 2/-4, -2/4, -2/-4, 4/2, 4/-2, -4/2, -4/-2, 0/6, 0/-6, 6/0, -6/0} {
+      \pgfmathsetmacro{\px}{\bx * 9.0}
+      \pgfmathsetmacro{\py}{\by * 9.0}
+      \fill[scaccent] (\px,\py) circle (2.3pt);
+    }
+    \node[anchor=west,font=\fontsize{8.5}{10}\selectfont,text=scmuted,inner sep=0pt] at (63,0) {$a$};
+    \node[anchor=south,font=\fontsize{8.5}{10}\selectfont,text=scmuted,inner sep=0pt] at (0,61) {$b$};
+  \end{scope}
+
+  \fill[sccomparand] (8,3.8) rectangle (12.0,7.8);
+  \draw[scink,line width=0.65pt] (8,3.8) rectangle (12.0,7.8);
+  \node[anchor=west,font=\sffamily\fontsize{8.3}{10}\selectfont,text=scink,inner sep=0pt] at (16.5,5.8) {$t=0$ odd ($Q_2$)};
+  \fill[scaccent] (102,5.8) circle (2.4pt);
+  \node[anchor=west,font=\sffamily\fontsize{8.3}{10}\selectfont,text=scink,inner sep=0pt] at (109,5.8) {$t=1$ twisted ($\beta Q_2$)};
+
+  % =========================================================================
+  % PANEL B (Right, x = 216..489): Dual-metric 4D branch search (Algorithm 1)
+  % Two side-by-side metric sub-panels: t=0 (R_0 on v) vs t=1 (R_1 on 1/2 beta-bar v)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.3}{11}\selectfont,text=scink,inner sep=0pt] at (216,148) {b};
+  \node[anchor=west,font=\sffamily\fontsize{9}{11}\selectfont,text=scmuted,inner sep=0pt] at (228,148) {Dual-metric branch search (Algorithm~\ref{alg:search}, 2D slice)};
+
+  % Sub-panel B1 (t = 0, metric R_0): centered at (280, 84)
+  \begin{scope}[shift={(280,84)}]
+    \draw[scgraphite,line width=0.5pt] (-52,-48) rectangle (52,48);
+    \foreach \gx in {-36,-12,12,36} {
+      \foreach \gy in {-36,-12,12,36} {
+        \fill[scgraphite] (\gx,\gy) circle (1.25pt);
+      }
+    }
+    \fill[scwashslate,fill opacity=0.14] (-12,-12) rectangle (12,12);
+    \draw[scgraphite,line width=0.6pt,dash pattern=on 2.5pt off 2pt] (-12,-12) rectangle (12,12);
+
+    \begin{scope}[shift={(2.5,1.5)},rotate=32]
+      \draw[scgraphite,line width=0.5pt] (0,0) ellipse (31pt and 14pt);
+      \draw[sccatslate,line width=0.85pt] (0,0) ellipse (18pt and 8.2pt);
+    \end{scope}
+
+    \foreach \cx/\cy in {-12/-12, 12/-12, -12/12, 12/12} {
+      \fill[scpaper] (\cx-2.1,\cy-2.1) rectangle (\cx+2.1,\cy+2.1);
+      \draw[scink,line width=0.65pt] (\cx-2.1,\cy-2.1) rectangle (\cx+2.1,\cy+2.1);
+    }
+    \fill[sccomparand] (9.6,9.6) rectangle (14.4,14.4);
+    \draw[sccatslate,line width=0.95pt] (9.6,9.6) rectangle (14.4,14.4);
+    \draw[scink,line width=1.1pt] (0.2,-0.8) -- (4.8,3.8);
+    \draw[scink,line width=1.1pt] (0.2,3.8) -- (4.8,-0.8);
+    \node[anchor=east,font=\fontsize{8.2}{9.5}\selectfont,text=scink,inner sep=0pt] at (-2,-1) {$v$};
+    \node[anchor=west,font=\fontsize{8.0}{9.5}\selectfont,text=sccatslate,inner sep=0pt] at (16.5,14.5) {$q_0$};
+  \end{scope}
+  \node[anchor=north,font=\sffamily\fontsize{8.2}{9.8}\selectfont,text=scink,inner sep=0pt] at (280,29) {$t=0$: metric $R_0$};
+  \node[anchor=north,font=\sffamily\fontsize{7.7}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (280,18.5) {larger distortion $d_0^2$};
+
+  % Sub-panel B2 (t = 1, metric R_1): centered at (424, 84)
+  \begin{scope}[shift={(424,84)}]
+    \draw[scgraphite,line width=0.5pt] (-52,-48) rectangle (52,48);
+    \foreach \gx in {-36,-12,12,36} {
+      \foreach \gy in {-36,-12,12,36} {
+        \fill[scgraphite] (\gx,\gy) circle (1.25pt);
+      }
+    }
+    \fill[scwashplum,fill opacity=0.17] (-12,-12) rectangle (12,12);
+    \draw[scgraphite,line width=0.6pt,dash pattern=on 2.5pt off 2pt] (-12,-12) rectangle (12,12);
+
+    \begin{scope}[shift={(8.5,9.5)},rotate=-13]
+      \draw[scgraphite,line width=0.5pt] (0,0) ellipse (24pt and 12pt);
+      \draw[scaccent,line width=0.95pt] (0,0) ellipse (7pt and 4pt);
+    \end{scope}
+
+    \foreach \cx/\cy in {-12/-12, 12/-12, -12/12, 12/12} {
+      \fill[scpaper] (\cx,\cy) circle (2.2pt);
+      \draw[scink,line width=0.65pt] (\cx,\cy) circle (2.2pt);
+    }
+    \fill[scaccent] (12,12) circle (2.8pt);
+    \draw[scink,line width=1.1pt] (6.2,7.2) -- (10.8,11.8);
+    \draw[scink,line width=1.1pt] (6.2,11.8) -- (10.8,7.2);
+    \node[anchor=north east,font=\fontsize{7.8}{9.2}\selectfont,text=scink,inner sep=0pt] at (3.0,3.2) {$\tfrac{1}{2}\bar{\beta}v$};
+    \draw[scink,line width=0.45pt] (6.5,7.2) -- (3.4,3.8);
+    \node[anchor=west,font=\fontsize{8.0}{9.5}\selectfont,text=scaccent,inner sep=0pt] at (16.5,14.5) {$q_1$};
+  \end{scope}
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{8.2}{9.8}\selectfont,text=scink,inner sep=0pt] at (424,29) {$t=1$: metric $R_1$ (selected)};
+  \node[anchor=north,font=\sffamily\fontsize{7.7}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (424,18.5) {smaller $d_1^2 < d_0^2$};
+
+  % Comparison connector between B1 and B2
+  \draw[scink,line width=0.9pt] (338,84) -- (366,84);
+  \draw[scink,line width=0.9pt] (362,87) -- (366,84) -- (362,81);
+  \node[anchor=south,font=\sffamily\fontsize{7.7}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (352,88) {$\min$};
+
+  \path (0,0) rectangle (489,155);
+\end{tikzpicture}

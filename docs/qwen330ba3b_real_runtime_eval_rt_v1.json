@@ -1,0 +1,452 @@
+{
+  "suite_version": "rt_v1",
+  "engine": "feldspar-runtime (real binary, A7/A8 + online RHT + quantized lm_head)",
+  "model": "qwen3-30b-a3b",
+  "kv": "f16",
+  "results": [
+    {
+      "target": "bf16",
+      "kv": "f16",
+      "fidelity": {
+        "overall_ppl": 5.4984,
+        "kl_mean": 0.0,
+        "kl_se": 0.0,
+        "top1_agree": 100.0,
+        "top5_agree": 100.0,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 7.638,
+            "kl": 0.0,
+            "top1": 100.0,
+            "top5": 100.0,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 18.6128,
+            "kl": 0.0,
+            "top1": 100.0,
+            "top5": 100.0,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.3873,
+            "kl": 0.0,
+            "top1": 100.0,
+            "top5": 100.0,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 2.693,
+            "kl": 0.0,
+            "top1": 100.0,
+            "top5": 100.0,
+            "tokens": 1020
+          }
+        },
+        "target": "bf16",
+        "body_bpw": 16.007,
+        "body_mb": 57072.0,
+        "kv": "f16",
+        "elapsed_s": 1062.9
+      },
+      "body_bpw": 16.007,
+      "body_mb": 57072.0
+    },
+    {
+      "target": "moe-h34-full-ldlq",
+      "kv": "f16",
+      "fidelity": {
+        "overall_ppl": 5.7543,
+        "kl_mean": 0.03772,
+        "kl_se": 0.00261,
+        "top1_agree": 93.46,
+        "top5_agree": 99.93,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 7.8919,
+            "kl": 0.03413,
+            "top1": 92.16,
+            "top5": 99.8,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 19.0338,
+            "kl": 0.02455,
+            "top1": 92.16,
+            "top5": 100.0,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.4405,
+            "kl": 0.03158,
+            "top1": 95.1,
+            "top5": 99.9,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 2.9907,
+            "kl": 0.06063,
+            "top1": 94.41,
+            "top5": 100.0,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-h34-full-ldlq",
+        "body_bpw": 3.771,
+        "body_mb": 13444.5,
+        "kv": "f16",
+        "elapsed_s": 724.4
+      },
+      "body_bpw": 3.771,
+      "body_mb": 13444.5
+    },
+    {
+      "target": "moe-h34-gauge-ldlq",
+      "kv": "f16",
+      "fidelity": {
+        "overall_ppl": 5.706,
+        "kl_mean": 0.04356,
+        "kl_se": 0.0039,
+        "top1_agree": 92.99,
+        "top5_agree": 99.9,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 7.7321,
+            "kl": 0.03414,
+            "top1": 92.25,
+            "top5": 99.8,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 19.0534,
+            "kl": 0.02261,
+            "top1": 90.39,
+            "top5": 100.0,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.378,
+            "kl": 0.03488,
+            "top1": 94.9,
+            "top5": 99.8,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 3.0259,
+            "kl": 0.0826,
+            "top1": 94.41,
+            "top5": 100.0,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-h34-gauge-ldlq",
+        "body_bpw": 3.771,
+        "body_mb": 13444.5,
+        "kv": "f16",
+        "elapsed_s": 604.3
+      },
+      "body_bpw": 3.771,
+      "body_mb": 13444.5
+    },
+    {
+      "target": "moe-h3-full-ldlq",
+      "kv": "f16",
+      "fidelity": {
+        "overall_ppl": 5.7862,
+        "kl_mean": 0.05657,
+        "kl_se": 0.00423,
+        "top1_agree": 92.13,
+        "top5_agree": 99.83,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 7.7886,
+            "kl": 0.05114,
+            "top1": 89.8,
+            "top5": 99.71,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 19.041,
+            "kl": 0.03063,
+            "top1": 90.49,
+            "top5": 100.0,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.4398,
+            "kl": 0.03909,
+            "top1": 94.51,
+            "top5": 99.9,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 3.0979,
+            "kl": 0.10542,
+            "top1": 93.73,
+            "top5": 99.71,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-h3-full-ldlq",
+        "body_bpw": 3.448,
+        "body_mb": 12292.5,
+        "kv": "f16",
+        "elapsed_s": 670.1
+      },
+      "body_bpw": 3.448,
+      "body_mb": 12292.5
+    },
+    {
+      "target": "moe-h3-gauge-ldlq",
+      "kv": "f16",
+      "fidelity": {
+        "overall_ppl": 5.7302,
+        "kl_mean": 0.0528,
+        "kl_se": 0.00354,
+        "top1_agree": 92.21,
+        "top5_agree": 99.83,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 7.8212,
+            "kl": 0.04556,
+            "top1": 91.18,
+            "top5": 99.61,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 19.235,
+            "kl": 0.03165,
+            "top1": 90.29,
+            "top5": 99.9,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.4098,
+            "kl": 0.04078,
+            "top1": 94.02,
+            "top5": 100.0,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 2.974,
+            "kl": 0.09321,
+            "top1": 93.33,
+            "top5": 99.8,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-h3-gauge-ldlq",
+        "body_bpw": 3.448,
+        "body_mb": 12292.5,
+        "kv": "f16",
+        "elapsed_s": 541.7
+      },
+      "body_bpw": 3.448,
+      "body_mb": 12292.5
+    },
+    {
+      "target": "moe-h23-full-ldlq",
+      "kv": "f16",
+      "fidelity": {
+        "overall_ppl": 6.2716,
+        "kl_mean": 0.11909,
+        "kl_se": 0.00744,
+        "top1_agree": 89.29,
+        "top5_agree": 99.34,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 8.5894,
+            "kl": 0.12409,
+            "top1": 87.06,
+            "top5": 98.63,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 20.7926,
+            "kl": 0.083,
+            "top1": 84.9,
+            "top5": 99.9,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.4625,
+            "kl": 0.06558,
+            "top1": 94.02,
+            "top5": 99.8,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 3.5177,
+            "kl": 0.20368,
+            "top1": 91.18,
+            "top5": 99.02,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-h23-full-ldlq",
+        "body_bpw": 2.801,
+        "body_mb": 9988.5,
+        "kv": "f16",
+        "elapsed_s": 669.7
+      },
+      "body_bpw": 2.801,
+      "body_mb": 9988.5
+    },
+    {
+      "target": "moe-h23-gauge-ldlq",
+      "kv": "f16",
+      "fidelity": {
+        "overall_ppl": 6.1505,
+        "kl_mean": 0.11237,
+        "kl_se": 0.00706,
+        "top1_agree": 89.68,
+        "top5_agree": 99.26,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 8.5023,
+            "kl": 0.11606,
+            "top1": 87.65,
+            "top5": 98.24,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 20.1062,
+            "kl": 0.07512,
+            "top1": 85.39,
+            "top5": 99.71,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.4684,
+            "kl": 0.07599,
+            "top1": 93.33,
+            "top5": 99.8,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 3.3913,
+            "kl": 0.1823,
+            "top1": 92.35,
+            "top5": 99.31,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-h23-gauge-ldlq",
+        "body_bpw": 2.801,
+        "body_mb": 9988.5,
+        "kv": "f16",
+        "elapsed_s": 662.3
+      },
+      "body_bpw": 2.801,
+      "body_mb": 9988.5
+    },
+    {
+      "target": "moe-h2-gauge-ldlq",
+      "kv": "f16",
+      "fidelity": {
+        "overall_ppl": 6.2995,
+        "kl_mean": 0.15734,
+        "kl_se": 0.00866,
+        "top1_agree": 87.48,
+        "top5_agree": 99.17,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 8.6391,
+            "kl": 0.16469,
+            "top1": 85.49,
+            "top5": 98.43,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 20.5463,
+            "kl": 0.11976,
+            "top1": 81.47,
+            "top5": 99.51,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.4562,
+            "kl": 0.0892,
+            "top1": 93.14,
+            "top5": 99.9,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 3.6122,
+            "kl": 0.2557,
+            "top1": 89.8,
+            "top5": 98.82,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-h2-gauge-ldlq",
+        "body_bpw": 2.478,
+        "body_mb": 8836.5,
+        "kv": "f16",
+        "elapsed_s": 486.7
+      },
+      "body_bpw": 2.478,
+      "body_mb": 8836.5
+    }
+  ],
+  "paired_kl": [
+    {
+      "baseline": "moe-h34-full-ldlq",
+      "candidate": "moe-h34-gauge-ldlq",
+      "base_kl": 0.03772,
+      "cand_kl": 0.04356,
+      "delta_kl": 0.00584,
+      "ci95": 0.00471,
+      "rel_change_pct": 15.47,
+      "z_score": 2.43,
+      "cand_token_win_pct": 49.88,
+      "n_tokens": 4080
+    },
+    {
+      "baseline": "moe-h3-full-ldlq",
+      "candidate": "moe-h3-gauge-ldlq",
+      "base_kl": 0.05657,
+      "cand_kl": 0.0528,
+      "delta_kl": -0.00377,
+      "ci95": 0.00591,
+      "rel_change_pct": -6.66,
+      "z_score": -1.25,
+      "cand_token_win_pct": 49.75,
+      "n_tokens": 4080
+    },
+    {
+      "baseline": "moe-h23-full-ldlq",
+      "candidate": "moe-h23-gauge-ldlq",
+      "base_kl": 0.11909,
+      "cand_kl": 0.11237,
+      "delta_kl": -0.00672,
+      "ci95": 0.00842,
+      "rel_change_pct": -5.64,
+      "z_score": -1.56,
+      "cand_token_win_pct": 51.37,
+      "n_tokens": 4080
+    }
+  ],
+  "paired_tasks": [
+    {
+      "baseline": "moe-h34-full-ldlq",
+      "candidate": "moe-h34-gauge-ldlq"
+    },
+    {
+      "baseline": "moe-h3-full-ldlq",
+      "candidate": "moe-h3-gauge-ldlq"
+    },
+    {
+      "baseline": "moe-h23-full-ldlq",
+      "candidate": "moe-h23-gauge-ldlq"
+    }
+  ]
+}

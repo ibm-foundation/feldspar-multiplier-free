@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Build a TINY synthetic MuP container, for exercising the C engine.
+
+Why this exists: a runtime engine that has never executed is not evidence
+of anything, and the real MuP containers are cluster-sized. This
+writes a few-hundred-KB container with random weights and a matching
+arch.json, so the whole load -> forward -> logits path — manifest parsing,
+per-row exponents, column permutations, every rate class, the muP
+scalars, and the kernel-parity check — runs on a laptop in a second.
+
+What it is NOT: a quality artifact. The weights are random, so the
+logits are meaningless as language modelling. It tests PLUMBING and
+EXACTNESS, never quality. Any number derived from it must be labelled
+synthetic.
+
+Container format: fsc 2 (2026-08-17) — no floating point in the artifact.
+Matmul weights AND embedding tables are coded; norm gains / sinks / router
+are kind `dyad` (the exact dyadic each f32 is, lossless); permutations are
+kind `i32`. Loaders read dyads into f32 exactly, so the fp core computes on
+the same numbers; the exact core reads them exactly.
+
+  python3 tools/ptq/make_test_container.py --out /tmp/gr-tiny
+  python3 tools/ptq/make_test_container.py --out DIR --rate-class C4 --layers 3
+
+ETA: about a second at the default shape (2 layers, D=64, V=256).
+"""
+import argparse
+import json
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "..", "..", "reference", "v3"))
+from fspec3.conformance import AttnTreatment          # noqa: E402
+from fspec3.container import write_container          # noqa: E402
+from fspec3 import provenance as _pv                  # noqa: E402
+from fspec3.fastenc import encode_tensor              # noqa: E402
+
+ATTN = AttnTreatment(
+    "fp32", "fp32", "fp32", False,
+    "synthetic test container: attention math is fp32 in the serving "
+    "engine; only matmul WEIGHTS are coded. Random weights — plumbing "
+    "and exactness fixture, never a quality artifact.")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--rate-class", default="C2")
+    ap.add_argument("--layers", type=int, default=2)
+    ap.add_argument("--hidden", type=int, default=64)
+    ap.add_argument("--heads", type=int, default=4)
+    ap.add_argument("--kv-heads", type=int, default=2)
+    ap.add_argument("--ffn", type=int, default=128)
+    ap.add_argument("--vocab", type=int, default=256)
+    ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--mixed-classes", action="store_true",
+                    help="give each tensor a different rate class, so the "
+                         "loader is exercised across the whole ladder")
+    ap.add_argument("--ternary", action="store_true",
+                    help="ternary tensor-class profile: with --mixed-classes "
+                         "the cycle also carries T1 and T2 tensors (so both "
+                         "weight codes load in one model); alone, use "
+                         "--rate-class T1|T2 for a uniform ternary fixture")
+    ap.add_argument("--arch", default="mup-dense",
+                    choices=["llama", "mup-dense", "mup-moe",
+                             "mup-moe-swa"],
+                    help="which family's graph to emit. mup-moe adds a "
+                         "router + experts + shared expert; mup-moe-swa "
+                         "adds the sliding-window pattern and attention "
+                         "sinks on top.")
+    ap.add_argument("--experts", type=int, default=4)
+    ap.add_argument("--top-k", type=int, default=2)
+    ap.add_argument("--shared-ffn", type=int, default=32)
+    ap.add_argument("--untied-head", action="store_true",
+                    help="emit a separate coded lm_head (arch tie_word_"
+                         "embeddings=false) so the untied-head path is "
+                         "exercised; default tied (head = embed_tokens)")
+    ap.add_argument("--profile", action="store_true",
+                    help="emit a spec v4.5 EXACT-PROFILE checkpoint: export folds "
+                         "applied BEFORE coding (1/ln2 into q_proj and gate_proj, "
+                         "ln2 into up_proj, sqrt(D) into every RMSNorm gain, the "
+                         "residual multiplier into o_proj/down_proj), a dyadic "
+                         "export-time eps (EPS_D = round(D*eps) to 2^-20), position "
+                         "by codebook rotors (path d: a unit generator per head x "
+                         "chunk in arch.json), dyadic muP scalars. Dense families only.")
+    ap.add_argument("--position", default="rotors", choices=["rotors", "rope"],
+                    help="--profile position treatment: 'rotors' (spec v4.5 §12 path d, "
+                         "the target) or 'rope' (path c: pinned f_r=12 cos/sin constants "
+                         "generated by the reference from rigorous enclosures, stored as "
+                         "the dyad tensor rope_cs [positions x dh/2 x 2]; for RoPE-trained "
+                         "checkpoints)")
+    ap.add_argument("--positions", type=int, default=64, help="--position rope: table length")
+    ap.add_argument("--window", type=int, default=8,
+                    help="sliding window for mup-moe-swa. Deliberately "
+                         "SMALLER than the tokens the parity check runs, so "
+                         "the window actually clips and the masked path is "
+                         "reached rather than trivially satisfied.")
+    args = ap.parse_args()
+
+    rng = np.random.default_rng(args.seed)
+    arch_theta_num = 10000                          # rope base Θ (integer here; the table generator takes a rational)
+    L, D, H, KVH = args.layers, args.hidden, args.heads, args.kv_heads
+    FF, V = args.ffn, args.vocab
+    DH = D // H
+    assert D % H == 0 and H % KVH == 0, "head geometry must divide"
+
+    classes = ["C0", "C1", "C2", "C3", "C4"]
+    if args.ternary:
+        classes = ["C0", "T1", "C2", "T2", "C4", "T1"]
+    # coded: matmul weights AND the embedding table(s) — every model number
+    # in the artifact is a codeword. side: the exact dyadics (norm gains,
+    # sinks, router) and integer bookkeeping (perms); write_container
+    # stores floats as kind `dyad` (exact, asserted) and ints as `i32`.
+    # NO fp32 is written (container format fsc 2, 2026-08-17).
+    coded, side = {}, {}
+    n_coded = 0
+
+    import math
+    profile = args.profile
+    if profile:
+        assert args.arch in ("llama", "mup-dense"), "--profile: dense families only tonight"
+    RES = 0.22 if args.arch != "llama" else 1.0
+    # export folds (spec v4.5 §12–§14): applied to the float weights BEFORE
+    # coding; the coded weight IS the model afterwards. Row scaling of a
+    # weight matrix = scaling its outputs.
+    def fold_for(name):
+        if not profile:
+            return 1.0
+        if name.endswith("q_proj") or name.endswith("gate_proj"):
+            return 1.0 / math.log(2.0)             # base-2 fold
+        if name.endswith("up_proj"):
+            return math.log(2.0)                   # SwiGLU dual fold
+        if name.endswith("o_proj") or name.endswith("down_proj"):
+            return RES                             # residual multiplier folded
+        return 1.0
+
+    def add_coded(name, rows, cols, idx, scale=0.05, perm=True):
+        nonlocal n_coded
+        rc = classes[idx % len(classes)] if args.mixed_classes else args.rate_class
+        W = rng.standard_normal((rows, cols)).astype(np.float32) * scale
+        W = (W * fold_for(name)).astype(np.float32)
+        enc = encode_tensor(W, rc)
+        coded[name] = (enc, rc, 0)
+        n_coded += rows * cols
+        if perm:
+            # Column permutation (kind i32): a real converter searches one;
+            # here a deterministic shuffle, present precisely so the loader's
+            # permutation path is exercised rather than skipped.
+            side[name + ".perm"] = rng.permutation(cols).astype(np.int32)
+
+    moe = args.arch in ("mup-moe", "mup-moe-swa")
+    swa = args.arch == "mup-moe-swa"
+
+    idx = 0
+    for l in range(L):
+        for nm, r, c in (("self_attn.q_proj", H * DH, D),
+                         ("self_attn.k_proj", KVH * DH, D),
+                         ("self_attn.v_proj", KVH * DH, D),
+                         ("self_attn.o_proj", D, H * DH)):
+            add_coded(f"layers.{l}.{nm}", r, c, idx)
+            idx += 1
+        if moe:
+            # Router: a small dense matrix read by index, not through the
+            # coded GEMV — stored as kind `dyad` (the exact dyadic each f32
+            # is), so the fp core reads the identical number and the exact
+            # core reads it exactly.
+            side[f"layers.{l}.block_sparse_moe.router"] = \
+                rng.standard_normal((args.experts, D)).astype(np.float32) * 0.05
+            for e in range(args.experts):
+                p = f"layers.{l}.block_sparse_moe.experts.{e}"
+                add_coded(f"{p}.gate_proj", FF, D, idx); idx += 1
+                add_coded(f"{p}.up_proj", FF, D, idx); idx += 1
+                add_coded(f"{p}.down_proj", D, FF, idx); idx += 1
+            if args.shared_ffn:
+                p = f"layers.{l}.shared_mlp"
+                add_coded(f"{p}.gate_proj", args.shared_ffn, D, idx); idx += 1
+                add_coded(f"{p}.up_proj", args.shared_ffn, D, idx); idx += 1
+                add_coded(f"{p}.down_proj", D, args.shared_ffn, idx); idx += 1
+        else:
+            for nm, r, c in (("mlp.gate_proj", FF, D),
+                             ("mlp.up_proj", FF, D),
+                             ("mlp.down_proj", D, FF)):
+                add_coded(f"layers.{l}.{nm}", r, c, idx)
+                idx += 1
+        if swa:
+            # Sinks near zero would make sigmoid(lse - sink) ~ 1 and hide a
+            # broken sink path; spread them so the scaling is visibly active.
+            side[f"layers.{l}.self_attn.sinks"] = \
+                rng.standard_normal(H).astype(np.float32) * 2.0
+        gscale = math.sqrt(D) if profile else 1.0     # sqrt(D) folded into the gains (v4.5 §13)
+        side[f"layers.{l}.input_layernorm.weight"] = \
+            (np.ones(D, np.float32) + rng.standard_normal(D).astype(np.float32) * 0.02) * np.float32(gscale)
+        side[f"layers.{l}.post_attention_layernorm.weight"] = \
+            (np.ones(D, np.float32) + rng.standard_normal(D).astype(np.float32) * 0.02) * np.float32(gscale)
+
+    # Embedding table(s): ordinary CODED tensors (a lookup is a row decode);
+    # no column permutation — the table is read by index in model order.
+    add_coded("embed_tokens", V, D, idx, scale=0.02, perm=False); idx += 1
+    if args.untied_head:
+        add_coded("lm_head", V, D, idx, scale=0.02, perm=False); idx += 1
+    side["norm.weight"] = np.ones(D, np.float32) * np.float32(math.sqrt(D) if profile else 1.0)
+
+    os.makedirs(args.out, exist_ok=True)
+    # provenance (audit item 33): a synthetic fixture is still a PRODUCED
+    # container — record producer, repo commit, spec pin and every knob
+    # (the argparse namespace IS the knob set; the seed makes it exact),
+    # so a loader reports it rather than UNATTRIBUTED. model="synthetic"
+    # says loudly that no real weights are behind it.
+    repo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    prov = _pv.collect(repo, "tools/ptq/make_test_container.py",
+                       {k: v for k, v in vars(args).items() if k != "out"},
+                       model="synthetic (random weights, seeded)",
+                       extra={"purpose": "plumbing/exactness fixture, never a "
+                                         "quality artifact"})
+    if profile and args.position == "rope":
+        from fspec3 import profile as _prof
+        tab = _prof.rope_table(int(round(arch_theta_num)), 1, DH, args.positions, 12)
+        # exact dyadics c,s = k/2^12: store as float32 (exactly representable: 12-bit) -> exact dyad
+        cs = np.zeros((args.positions * (DH // 2) * 2,), np.float32)
+        for pp in range(args.positions):
+            for i in range(DH // 2):
+                c, sn = tab[pp][i]
+                cs[(pp * (DH // 2) + i) * 2] = np.float32(c.numerator) / np.float32(1 << 12)
+                cs[(pp * (DH // 2) + i) * 2 + 1] = np.float32(sn.numerator) / np.float32(1 << 12)
+        side["rope_cs"] = cs
+    write_container(args.out, coded, side, attn=ATTN, provenance=prov)
+
+    # The architecture record the engine refuses to start without. muP
+    # scalars are given non-trivial values on purpose: if the engine ever
+    # defaulted them, the parity fixture would not notice a 1.0.
+    arch = {
+        "arch": args.arch,
+        "hidden_size": D,
+        "num_hidden_layers": L,
+        "num_attention_heads": H,
+        "num_key_value_heads": KVH,
+        "head_dim": DH,
+        "intermediate_size": FF,
+        "vocab_size": V,
+        "rms_norm_eps": 1e-5,
+        "rope_theta": 10000.0,
+        "attention_multiplier": 0.0078125,
+        "embedding_multiplier": 12.0,
+        "residual_multiplier": 0.22,
+        "logits_scaling": 8.0,
+        "tie_word_embeddings": not args.untied_head,
+        "_note": ("SYNTHETIC fixture with random weights. Plumbing and "
+                  "exactness only — never quote a quality number from it.")
+    }
+    if profile and args.arch == "llama":
+        assert (DH & (DH - 1)) == 0 and (DH.bit_length() - 1) % 2 == 0, "profile llama: head_dim must be an even power of two so 1/sqrt(dh) is a shift"
+    if args.arch == "llama":
+        # Llama has no muP scalars at all; omit them so the fixture proves
+        # the family default really is applied rather than read from here.
+        for k in ("attention_multiplier", "embedding_multiplier",
+                  "residual_multiplier", "logits_scaling"):
+            arch.pop(k)
+    if moe:
+        arch["num_local_experts"] = args.experts
+        arch["num_experts_per_tok"] = args.top_k
+        arch["shared_intermediate_size"] = args.shared_ffn
+    if swa:
+        arch["sliding_window"] = args.window
+        arch["attention_sinks"] = True
+        # Alternate sliding and full layers, so BOTH masks run in one pass.
+        arch["layer_sliding"] = [1 if i % 2 == 0 else 0 for i in range(L)]
+    if profile:
+        # spec v4.5 exact profile: what the forward MUST use, all dyadic;
+        # the folds above are recorded so a reader knows they were applied
+        eps_m = round(D * arch["rms_norm_eps"] * (1 << 20))                 # EPS_D = eps_m·2^-20 = D·eps at 2^-20, export constant (exact ints, never a float repr)
+        arch["profile"] = {
+            "spec": "4.5",
+            "folds": {"q_proj": "1/ln2", "gate_proj": "1/ln2", "up_proj": "ln2",
+                      "norm_gain": "sqrt(D)", "o_proj": f"residual_multiplier={RES}",
+                      "down_proj": f"residual_multiplier={RES}"},
+            "eps_d_m": eps_m, "eps_d_e": -20,    # rsqrt(sum x^2 + eps_d), eps_d = eps_d_m·2^eps_d_e; mean and eps folded
+            "attention_scale_log2": -7 if args.arch != "llama" else -int(round(math.log2(DH) / 2)),
+            "logits_scale_log2": 3 if args.arch != "llama" else 0,   # divide by 8 = shift; llama 1
+            "embedding_multiplier": 12 if args.arch != "llama" else 1,
+            "position": args.position,
+            "rotor_generators": [[int(rng.integers(0, 24)) for _ in range(DH // 4)] for _ in range(H)] if args.position == "rotors" else None,
+            "rope_positions": args.positions if args.position == "rope" else None,
+            "rope_f_r": 12 if args.position == "rope" else None,
+            "acc_width": 48, "seed_width": 16, "exp2_width": 40, "exp2_k": 64,
+        }
+        arch["residual_multiplier"] = 1.0        # folded into the coded o_proj/down_proj above
+        arch["_note"] += " EXACT-PROFILE checkpoint (spec v4.5): folds applied before coding, rotors for position."
+    with open(os.path.join(args.out, "arch.json"), "w") as f:
+        json.dump(arch, f, indent=2)
+
+    total = sum(os.path.getsize(os.path.join(dp, f))
+                for dp, _, fs in os.walk(args.out) for f in fs)
+    extra = ""
+    if moe:
+        extra += (f", MoE {args.experts} experts top-{args.top_k}"
+                  f"{f' + shared {args.shared_ffn}' if args.shared_ffn else ''}")
+    if swa:
+        extra += f", window {args.window} on alternating layers, sinks"
+    if args.untied_head:
+        extra += ", untied coded lm_head"
+    print(f"wrote {args.out}: {args.arch}, {L} layers, D={D} H={H}/{KVH} "
+          f"FF={FF} V={V}{extra}, {n_coded} coded weights (incl. embeddings), "
+          f"{'mixed classes' if args.mixed_classes else args.rate_class}, "
+          f"{total/1024:.1f} KiB on disk")
+
+
+if __name__ == "__main__":
+    main()

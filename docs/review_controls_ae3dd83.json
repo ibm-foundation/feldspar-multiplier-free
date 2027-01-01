@@ -1,0 +1,147 @@
+{
+  "simpleqa_hessian_only_70b": {
+    "label": "Llama-3.3-70B Td-h23 (Hessian-only blockwise)",
+    "model_key": "llama-3.3-70b-instruct",
+    "checkpoint": "llama-3.3-70b-instruct-Td-h23-v2-ngd-blockwise.fspr",
+    "acc": 5.0,
+    "correct": 25,
+    "n": 500,
+    "se": 0.97,
+    "elapsed_s": 151.9
+  },
+  "simpleqa_hessian_only_235b": {
+    "label": "Qwen3-235B Td-h23 (Hessian-only blockwise)",
+    "model_key": "qwen3-235b-a22b-instruct-2507",
+    "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-h23-v2-ngd-blockwise.fspr",
+    "acc": 20.6,
+    "correct": 103,
+    "n": 500,
+    "se": 1.81,
+    "elapsed_s": 175.5
+  },
+  "bf16_gguf_kl_control_30b": {
+    "model": "qwen3-30b-a3b",
+    "control": "llama.cpp BF16 GGUF vs Twindragon BF16 probe",
+    "size_gib": 56.9,
+    "fidelity": {
+      "overall_ppl": 5.4987,
+      "kl_mean": 0.00092,
+      "kl_se": 1e-05,
+      "top1_agree": 99.31,
+      "top5_agree": 100.0,
+      "scored_tokens": 4080,
+      "per_domain": {
+        "wikitext2": {
+          "ppl": 7.6579,
+          "kl": 0.00124,
+          "top1": 99.31,
+          "top5": 100.0,
+          "tokens": 1020
+        },
+        "c4_val": {
+          "ppl": 18.5805,
+          "kl": 0.0006,
+          "top1": 98.82,
+          "top5": 100.0,
+          "tokens": 1020
+        },
+        "gsm8k_text": {
+          "ppl": 2.3894,
+          "kl": 0.00098,
+          "top1": 99.41,
+          "top5": 100.0,
+          "tokens": 1020
+        },
+        "mbpp_code": {
+          "ppl": 2.6889,
+          "kl": 0.00086,
+          "top1": 99.71,
+          "top5": 100.0,
+          "tokens": 1020
+        }
+      }
+    },
+    "elapsed_s": 327.3
+  },
+  "llama3_8b_clean_gguf": {
+    "model": "NousResearch/Meta-Llama-3-8B",
+    "results": {
+      "F16": {
+        "size_gib": 14.965,
+        "wt2_ctx4096_nonoverlap_ppl": 5.7125,
+        "wt2_ctx4096_nonoverlap_tokens": 286650,
+        "wt2_ctx4096_strided_ppl": 5.37
+      },
+      "Q4_K_M": {
+        "size_gib": 4.583,
+        "wt2_ctx4096_nonoverlap_ppl": 5.8738,
+        "wt2_ctx4096_nonoverlap_tokens": 286650,
+        "wt2_ctx4096_strided_ppl": 5.5201
+      },
+      "Q3_K_M": {
+        "size_gib": 3.743,
+        "wt2_ctx4096_nonoverlap_ppl": 6.2862,
+        "wt2_ctx4096_nonoverlap_tokens": 286650,
+        "wt2_ctx4096_strided_ppl": 5.8888
+      }
+    },
+    "elapsed_s": 1312.1
+  },
+  "x86_cpu_workspace_tests": {
+    "returncode": 0,
+    "has_avx512vnni": false,
+    "has_avx512bw": false,
+    "has_avx2": true,
+    "elapsed_s": 169.3,
+    "stdout_tail": "tests::joint_nested_h4_h2_hull_exact_and_beats_naive_truncation ... ok\ntest htwist_ptq::tests::h5_twist_g128_ldlq_ptq_sqnr_and_bpw ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n\nrunning 33 tests\ntest engine::prefill_bench_tests::bench_synthetic_qwen3_30b_a3b_moe_prefill ... ignored\ntest gguf::tests::verify_checkpoint_format_defaults_to_gguf ... ok\ntest bpe::tests::verify_bpe_special_tokens_and_contractions ... ok\ntest gguf::tests::verify_imatrix_gguf_and_legacy_dat_loading ... ok\ntest server::tests::verify_qwen3_think_reasoning_parsers ... ok\ntest server::tests::verify_tool_call_parsing_and_stream_filter ... ok\ntest tests::bench_polytope_f24_f600_vs_htwist_local_mac ... ignored\ntest server::tests::verify_tools_python_json_order_and_spacing ... ok\ntest tests::verify_sampler_greedy_and_nucleus ... ok\ntest split_plane::tests::split_plane_nvme_prefetch_and_bit_exact_external_slo2 ... ok\ntest tests::verify_kv_cache_f32_f16_i8_agreement_and_compression ... ok\ntest engine::prefill_bench_tests::moe_decode_gt_topk_threads_matches_single_thread ... ok\ntest server::tests::openai_server_end_to_end_cpu_moe_keepalive_and_lockfree_health ... ok\ntest tests::verify_htwist_dot_vs_0mul_full_transformer_parity ... ok\ntest tests::verify_llama3_rope_scaling_and_fspr_v4_qkv_bias_roundtrip ... ok\ntest tests::verify_eval_worker_cached_loglik_and_probe ... ok\ntest server::tests::openai_server_end_to_end_metal_gpu_moe ... ok\ntest tests::verify_moe_fspr_v3_roundtrip_and_prefill_vs_decode_parity ... ok\ntest tests::verify_metal_gpu_cuda_batched_decode_parity ... ok\ntest tests::verify_metal_gpu_vs_cpu_moe_parity ... ok\ntest tests::verify_layerwise_streaming_gpu_load_bit_exact ... ok\ntest server::tests::openai_server_pre_sse_validation_chunked_penalties_n_choices_and_tools ... ok\ntest tests::verify_moe_f24_and_f600_cpu_and_gpu_parity ... ok\ntest gguf::tests::verify_dense_gguf_roundtrip_and_embedded_tokenizer ... ok\ntest tests::verify_fspr_save_load_bit_exact_logits ... ok\ntest tests::verify_moe_h1_and_h12_cpu_and_gpu_parity ... ok\ntest stream_dl::tests::verify_streaming_http_sharded_moe_byte_exact_vs_offline_fspr ... ok\ntest tests::verify_metal_gpu_gqa_splitk_and_prefill_router_parity ... ok\ntest stream_dl::tests::verify_streaming_http_single_file_dense_tied_byte_exact ... ok\ntest gguf::tests::verify_moe_and_polytope_gguf_roundtrip_plus_fspr_autodetect ... ok\ntest tests::verify_gpu_imma64_polytope_and_eval_probe_parity ... ok\ntest tests::nested_cpu_runtime_full_h4_parity_swiglu_permutation_and_modes ... ok\ntest tests::verify_split_plane_nvme_and_512_expert_routing ... ok\n\ntest result: ok. 31 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 4.94s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 5 tests\ntest tests::verify_isoclinic_quaternion_gradient_finite_difference ... ok\ntest tests::verify_htwist_isoclinic_layer_zero_repack_adjoint ... ok\ntest tests::verify_muon_ortho_and_qmc_scheduler ... ok\ntest tests::verify_transformer_fp32_end_to_end_finite_difference ... ok\ntest gauge_ptq::tests::verify_exact_gauge_invariance_and_cayley_orthogonality ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+    "stderr_tail": "rates.rs:36:4\n   |\n36 | fn mul_beta_f64(q: [i32; 4]) -> [f64; 4] {\n   |    ^^^^^^^^^^^^\n   |\n   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `twindragon-runtime` (example \"bench_nested_rates\") generated 1 warning\nwarning: unused dependency `twindragon-kernels`\n --> crates/twindragon-train/Cargo.toml:9:1\n  |\n9 | twindragon-kernels = { path = \"../twindragon-kernels\" }\n  | ^^^^^^^^^^^^^^^^^^\n  |\n  = note: `cargo::unused_dependencies` is set to `warn` by default\nhelp: consider removing the dependency on `twindragon-kernels`\nwarning: `twindragon-train` (manifest) generated 1 warning\n    Finished `release` profile [optimized] target(s) in 2m 42s\n     Running unittests src/main.rs (target/release/build/twindragon-cli/af320073c1bc71bf/out/twindragon_cli-af320073c1bc71bf)\n     Running unittests src/lib.rs (target/release/build/twindragon-core/772a883ade529024/out/twindragon_core-772a883ade529024)\n     Running unittests src/main.rs (target/release/build/twindragon-eval/17d38d49901ca5b5/out/twindragon_eval-17d38d49901ca5b5)\n     Running unittests src/lib.rs (target/release/build/twindragon-kernels/fab121154d8155d2/out/twindragon_kernels-fab121154d8155d2)\n     Running unittests src/lib.rs (target/release/build/twindragon-ptq/671c61f87dc195ab/out/twindragon_ptq-671c61f87dc195ab)\n     Running unittests src/lib.rs (target/release/build/twindragon-runtime/38aab2e3b26b0dc9/out/twindragon_runtime-38aab2e3b26b0dc9)\n     Running unittests src/main.rs (target/release/build/twindragon-runtime/141906963e737c12/out/twindragon_runtime-141906963e737c12)\n     Running unittests src/lib.rs (target/release/build/twindragon-train/c8940ceb924f4cbb/out/twindragon_train-c8940ceb924f4cbb)\n     Running unittests src/main.rs (target/release/build/twindragon-train/7d9895d91eb4ab57/out/twindragon_train-7d9895d91eb4ab57)\n   Doc-tests twindragon_core\n   Doc-tests twindragon_kernels\n   Doc-tests twindragon_ptq\n   Doc-tests twindragon_runtime\n   Doc-tests twindragon_train\n"
+  },
+  "llama2_7b_clean_gguf": {
+    "model": "NousResearch/Llama-2-7b-hf",
+    "results": {
+      "F16": {
+        "size_gib": 12.552,
+        "wt2_ctx4096_nonoverlap_ppl": 5.207,
+        "wt2_ctx4096_nonoverlap_tokens": 331695,
+        "wt2_ctx4096_strided_ppl": 4.9357
+      },
+      "Q4_K_M": {
+        "size_gib": 3.801,
+        "wt2_ctx4096_nonoverlap_ppl": 5.2701,
+        "wt2_ctx4096_nonoverlap_tokens": 331695,
+        "wt2_ctx4096_strided_ppl": 4.9928
+      },
+      "Q3_K_M": {
+        "size_gib": 3.072,
+        "wt2_ctx4096_nonoverlap_ppl": 5.3909,
+        "wt2_ctx4096_nonoverlap_tokens": 331695,
+        "wt2_ctx4096_strided_ppl": 5.1057
+      }
+    },
+    "elapsed_s": 763.6
+  },
+  "llama31_8b_inst_clean_gguf": {
+    "model": "unsloth/Meta-Llama-3.1-8B-Instruct",
+    "results": {
+      "F16": {
+        "size_gib": 14.965,
+        "wt2_ctx4096_nonoverlap_ppl": 6.6659,
+        "wt2_ctx4096_nonoverlap_tokens": 286650,
+        "wt2_ctx4096_strided_ppl": 6.2298
+      },
+      "Q4_K_M": {
+        "size_gib": 4.583,
+        "wt2_ctx4096_nonoverlap_ppl": 6.8395,
+        "wt2_ctx4096_nonoverlap_tokens": 286650,
+        "wt2_ctx4096_strided_ppl": 6.3899
+      },
+      "Q3_K_M": {
+        "size_gib": 3.743,
+        "wt2_ctx4096_nonoverlap_ppl": 7.2336,
+        "wt2_ctx4096_nonoverlap_tokens": 286650,
+        "wt2_ctx4096_strided_ppl": 6.7646
+      }
+    },
+    "elapsed_s": 1226.1
+  }
+}

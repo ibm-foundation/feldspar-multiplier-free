@@ -1,0 +1,207 @@
+{
+  "model": "qwen3-235b-a22b-instruct-2507",
+  "suite_version": "rt_v1",
+  "engine": "feldspar-runtime eval-worker --gpu (CUDA H200)",
+  "results": [
+    {
+      "target": "moe-f24-v2-ngd-blockwise",
+      "kv": "f16",
+      "backend": "feldspar-runtime-cuda-h200",
+      "fidelity": {
+        "overall_ppl": 5.5961,
+        "kl_mean": 0.75068,
+        "kl_se": 0.02801,
+        "top1_agree": 74.41,
+        "top5_agree": 93.77,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 6.3305,
+            "kl": 0.95872,
+            "top1": 68.24,
+            "top5": 90.2,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 16.7767,
+            "kl": 0.33773,
+            "top1": 69.51,
+            "top5": 94.41,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.0116,
+            "kl": 0.39924,
+            "top1": 85.98,
+            "top5": 97.75,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 4.5903,
+            "kl": 1.30702,
+            "top1": 73.92,
+            "top5": 92.75,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-f24-v2-ngd-blockwise",
+        "body_bpw": 1.739,
+        "body_mb": 48474.6,
+        "kv": "f16",
+        "elapsed_s": 50.8
+      },
+      "tasks": {},
+      "elapsed_s": 135.0
+    },
+    {
+      "target": "moe-f600-v2-ngd-blockwise",
+      "kv": "f16",
+      "backend": "feldspar-runtime-cuda-h200",
+      "fidelity": {
+        "overall_ppl": 3.8053,
+        "kl_mean": 0.33184,
+        "kl_se": 0.01527,
+        "top1_agree": 83.09,
+        "top5_agree": 97.43,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 4.427,
+            "kl": 0.54159,
+            "top1": 78.14,
+            "top5": 95.2,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 13.8879,
+            "kl": 0.1514,
+            "top1": 78.33,
+            "top5": 97.75,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 1.8775,
+            "kl": 0.27016,
+            "top1": 88.14,
+            "top5": 99.02,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 1.8164,
+            "kl": 0.36421,
+            "top1": 87.75,
+            "top5": 97.75,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-f600-v2-ngd-blockwise",
+        "body_bpw": 2.224,
+        "body_mb": 62010.6,
+        "kv": "f16",
+        "elapsed_s": 50.1
+      },
+      "tasks": {},
+      "elapsed_s": 164.3
+    },
+    {
+      "target": "moe-h2-v2-ngd-blockwise",
+      "kv": "f16",
+      "backend": "feldspar-runtime-cuda-h200",
+      "fidelity": {
+        "overall_ppl": 3.604,
+        "kl_mean": 0.26425,
+        "kl_se": 0.01197,
+        "top1_agree": 85.42,
+        "top5_agree": 98.26,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 3.9901,
+            "kl": 0.40995,
+            "top1": 81.76,
+            "top5": 96.37,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 13.4043,
+            "kl": 0.11515,
+            "top1": 81.76,
+            "top5": 98.73,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 1.8576,
+            "kl": 0.24068,
+            "top1": 89.61,
+            "top5": 99.12,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 1.698,
+            "kl": 0.29123,
+            "top1": 88.53,
+            "top5": 98.82,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-h2-v2-ngd-blockwise",
+        "body_bpw": 2.467,
+        "body_mb": 68778.6,
+        "kv": "f16",
+        "elapsed_s": 50.6
+      },
+      "tasks": {},
+      "elapsed_s": 156.1
+    },
+    {
+      "target": "moe-h23-v2-ngd-blockwise",
+      "kv": "f16",
+      "backend": "feldspar-runtime-cuda-h200",
+      "fidelity": {
+        "overall_ppl": 3.3745,
+        "kl_mean": 0.19682,
+        "kl_se": 0.00978,
+        "top1_agree": 87.94,
+        "top5_agree": 98.82,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 3.4568,
+            "kl": 0.28748,
+            "top1": 85.78,
+            "top5": 98.43,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 13.0568,
+            "kl": 0.08329,
+            "top1": 84.02,
+            "top5": 99.41,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 1.8222,
+            "kl": 0.20924,
+            "top1": 90.49,
+            "top5": 98.92,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 1.5767,
+            "kl": 0.20725,
+            "top1": 91.47,
+            "top5": 98.53,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-h23-v2-ngd-blockwise",
+        "body_bpw": 2.791,
+        "body_mb": 77802.6,
+        "kv": "f16",
+        "elapsed_s": 51.4
+      },
+      "tasks": {},
+      "elapsed_s": 163.1
+    }
+  ]
+}

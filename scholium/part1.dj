@@ -1,0 +1,470 @@
+{kind="Paper" version="0.1" date="2026-12-26" author="David Cox; Daniel Weidele" short="Part 1: H-Twist" order="1"}
+# Twindragon, part 1: Fast radix -(1+i) H-Twist weights for LLMs
+
+{.lede}
+A restricted radix $`-(1+i)` positional number system over the Hurwitz quaternions that pairs two-scale switched coding with bit-exact integer arithmetic and zero-multiply table evaluation.
+
+{title="Abstract"}
+::: note
+Low-bit weight formats for language models are usually designed for low distortion or for inexpensive arithmetic. Twindragon takes the second approach. It writes each group of four weights as a short numeral in base $`-(1+i)` over the Hurwitz quaternions, so that the inner product with four activations is a sum of entries selected from one 16-entry table of sums and differences. Weights decode to small integers, the product needs no multiplier, and integer accumulation is exact on every backend. With power-of-two scales, outputs are bit-identical across CPUs and GPUs. At equal rate, the signal-to-quantization-noise ratio is 0.5 to 1.6 dB below that of 8-dimensional lattice and trellis codes. After a short distillation step, Qwen3-235B at 2.5 bits per weight stays within sampling noise of the unquantized model on code and math benchmarks, while short-form factual recall falls from 40% to 16%. Twindragon checkpoints of that model decode at 32.6 tok/s on a 128 GiB Mac and 30.4 tok/s on a 96-core Zen 5 server (1.26x `llama.cpp`), and fit on a single 80 GiB GPU that cannot hold the `vLLM` checkpoints we tested. `vLLM` remains faster on long prompts and batched serving.
+:::
+
+## Introduction
+
+Low-bit weight formats for language models have developed along two mostly separate lines: codes chosen for low distortion and codes chosen for cheap arithmetic. Scalar and block-scaled formats map directly onto multiply-accumulate hardware but waste capacity on hypercube corners below three bits per weight, whereas high-dimensional lattice and trellis codes approach rate-distortion limits at the cost of floating-point dequantization. Twindragon prioritizes inexpensive arithmetic over minimum distortion.
+
+Twindragon writes each group of four weights as a short positional numeral in prime radix $`\beta = -(1+i)` over the Hurwitz quaternion integers. Each digit is a four-bit signed Hurwitz unit scaled by a power of two, and a single twist bit switches between an odd integer grid and its $`\sqrt{2}`-scaled, 45-degree-rotated image. Because the inner product is linear in the digits, multiplying four weights by four activations distributes across every digit plane into shifted lookups in a single 16-entry table of activation sums and differences. The table is built once per four activations, using only additions, and is shared across every output row and every bit rate.
+
+This form has several consequences. Every codeword decodes to small signed integers, so the inner product needs no multiplier and accumulates associatively in 64-bit integers on every CPU and GPU backend. With power-of-two scales, the outputs are bit-identical across hardware. Every rate from two to five bits per weight uses the same table shape and packs with zero wasted bits into either select-add shuffle blocks or commodity integer-dot and tensor-core pipelines. The twist bit suppresses overload on large norms enough to beat matched-rate scalar and $`D_4^*` box codes on Gaussians ([](#rd-htwist)) and to make zero-calibration quantization competitive above three-and-a-half bits; below that rate, a three-stage refinement pipeline adjusts scales and rounding without changing the runtime format.
+
+These properties allow fast inference on a single machine. Distilled Qwen3-235B checkpoints decode at 32.6 tok/s on a Mac (matching `mlx-lm` three-bit at a smaller memory footprint, and faster than `llama.cpp`) and 30.4 tok/s on a Zen 5 server CPU, fit on a single 80 GiB GPU where tested `vLLM` checkpoints run out of memory, and stay within sampling noise of the unquantized model on code and math benchmarks down to 2.5 bits per weight. There are three main limitations: at equal rate, Twindragon is 0.5 to 1.6 dB behind eight-dimensional lattice and trellis codes, short-form factual recall drops faster than on size-matched competitors below three bits, and `vLLM` remains faster on long prompts and batched datacenter serving.
+
+This paper introduces the H-Twist weight system, the cross-hardware runtime, and the refinement pipeline; [Part 2](part2.dj) extends the same container below two bits per weight with two integer regular 4-polytope codebooks; [Part 3](part3.dj) keeps activations, attention, and non-linearities inside radix $`-(1+i)` $`D_4/E_8` codes for end-to-end zero-float transformers; and [Part 4](part4.dj) maps the multiplier-free, floating-point-free select-add and code-to-code datapaths onto zero-DSP SystemVerilog RTL on AMD `XCVU47P` FPGAs.
+
+{#related}
+## Related work
+
+Twindragon is related to weight codes chosen for low distortion and to weight codes chosen so that inference needs no multiplier. Scalar block-scaled formats such as GPTQ [](#frantar2022), AWQ [](#lin2024), SmoothQuant [](#xiao2023), llama.cpp K- and I-quants [](#llamacpp), and OCP microscaling [](#rouhani2023) are simple to decode for multiply-accumulate units but lose efficiency below three bits per weight. Vector, lattice, and trellis codes—AQLM [](#egiazarian2024), QuIP\# E8P [](#tseng2024quip), NestQuant [](#savkin2025), and QTIP [](#tseng2024qtip)—recover part of that loss: on a 2-bit Gaussian source, QTIP reaches 11.6 dB and E8P reaches 10.5 dB against the 12.0 dB Shannon bound, ahead of Part 2's 4D Twindragon-600 (10.03 dB) by 0.5 to 1.6 dB.
+
+The higher-dimensional codes do not decode to small integers: E8P and QTIP decode to floating-point vectors, which enter floating-point matrix products. AdderNet [](#chen2020), DeepShift [](#elhoushi2019), BitNet b1.58 [](#ma2024), LUT-GEMM [](#park2024), and T-MAC [](#wei2024) show that table-lookup and adder-only inference is practical, but operate on scalar or ternary grids. Twindragon applies table-lookup execution to a 4-dimensional Hurwitz code: one 16-entry table built with 16 additions serves every rate from 2.25 to 5.25 bits per weight, and the codes remain compatible with trellis or entropy coding of the stored form.
+
+{#number-system}
+## The radix -(1+i) Hurwitz number system
+
+Partition each row of a weight matrix into four-dimensional chunks $`w_c \in \mathbb{R}^4`, identified with real quaternions. Let $`\mathcal{U}_{\mathrm{half}} = \{(\pm 1, \pm 1, \pm 1, \pm 1)\}` be the 16 doubled half-integer Hurwitz units and let $`\beta = -(1+i)` be the norm-2 Hurwitz prime ($`|\beta|^2 = 2`, $`2 = \beta^2(-i)`). Left multiplication by $`\beta` acts as a $`\sqrt{2}`-scaled 45-degree rotation costing four additions and zero multiplies, with exact adjoint $`\langle \beta u, x\rangle = \langle u, \bar{\beta} x\rangle`.
+
+{title="H-Twist codeword"}
+::: definition
+For digit order $`K \in \{2, 3, 4, 5\}`, an H-Twist symbol pairs one twist bit $`t \in \{0, 1\}` with $`K` four-bit nibbles $`h_0, \dots, h_{K-1} \in \mathcal{U}_{\mathrm{half}}`. Its exact integer 4-vector is
+$$`w(t, h_0, \dots, h_{K-1}) = \beta^t \sum_{k=0}^{K-1} 2^k h_k \in [-62, +62]^4 \subset \mathbb{Z}^4.`
+:::
+
+{title="Zero-collision bijection"}
+::: theorem
+For every $`K \ge 1`, $`(t, h_0, \dots, h_{K-1}) \mapsto w` is a bijection onto $`2^{4K+1}` distinct integer vectors in $`2\mathcal{H}`, partitioned into the odd box $`Q_K` ($`t = 0`) and the disjoint rotated even grid $`\beta Q_K` ($`t = 1`).
+:::
+
+::: proof
+Each coordinate of $`q = \sum_{k=0}^{K-1} 2^k h_k` is an independent signed-binary sum establishing a bijection onto $`Q_K`. Left multiplication by $`\beta` is invertible ($`\beta^{-1} = \frac{1}{2}\bar{\beta}`), maps odd vectors to all-even vectors with $`(x_0 + x_1) \equiv (x_2 + x_3) \equiv 2 \pmod 4`, and therefore never collides with $`Q_K`.
+:::
+
+{#codebooks caption="H-Twist rate classes. Every class shares the same 16-entry table and signed 8-bit decoded weight bound."}
+| profile | order K | bits per 4w | base bpw | g128 bpw | unique 4D points | max coord |
+|---|---:|---:|---:|---:|---:|---:|
+| H2-Twist | 2 | 9 | 2.250 | 2.375 | 512 | 6 |
+| H3-Twist | 3 | 13 | 3.250 | 3.375 | 8,192 | 14 |
+{.subject}
+| H4-Twist | 4 | 17 | 4.250 | 4.375 | 131,072 | 30 |
+| H5-Twist | 5 | 21 | 5.250 | 5.375 | 2,097,152 | 62 |
+
+^ Rate classes for H-Twist across digit orders 2 through 5.
+
+Because $`\beta Q_K` covers one quarter of $`(2\mathbb{Z})^4`, the unbounded union is not a lattice (normalized second moment 0.0839 vs. 0.0833 for $`\mathbb{Z}^4`). Yet on finite-rate isotropic Gaussians ($`N = 4 \times 10^5` 4-vectors at optimal single scale), switching between two grids separated by $`\sqrt{2}` suppresses overload enough that H-Twist beats both scalar odd-integer codes and matched-rate true $`D_4^*` box codes at every order $`K = 2` to 5, with a margin growing from 0.12 to 0.94 dB ([](#rd-htwist)).
+
+{#rd-htwist .evidence caption="Distance below the Gaussian Shannon rate-distortion bound (lower is better) across digit orders K = 2 to 5. The margin over both D4* box and scalar odd-integer codes grows with rate."}
+``` figure
+line rd-htwist-data
+x order "digit order K"
+y "gap below Shannon bound, dB"
+subject htwist "H-Twist" "H-Twist"
+target d4box "D4* box code" "D4* box"
+comparand scalar "Scalar odd-int" "Scalar"
+wash htwist d4box
+claim htwist below d4box, everywhere
+```
+
+{#rd-htwist-data file="data/rd_gap_htwist.tsv"}
+``` tsv
+order	htwist	d4box	scalar
+2	2.74	2.86	2.78
+3	3.35	3.66	3.78
+4	3.88	4.53	4.70
+5	4.41	5.35	5.53
+```
+
+By $`\beta`-adjoint duality, evaluating $`\langle w, x \rangle` reduces to $`K` shifted lookups into one 16-entry table $`T_{16}(x)` built from four activations with 16 additions and zero multiplications. Every entry satisfies $`|T_{16}[i]| \le 4\max_m |x_m|`, so both zero-multiply shuffle kernels and commodity integer-dot kernels (`sdot`, `vpmaddubsw`, `__dp4a`, INT8 Tensor Cores) compute bit-identical `int64` sums across hardware.
+
+{#refinement}
+## Quantization and refinement
+
+Pairing H-Twist with a deterministic block-64 Randomized Hadamard Transform ($`Q = \frac{1}{8} H_{64} \operatorname{diag}(s)`) makes zero-calibration rounding competitive down to 3.76 bits per weight. Below 3.5 bits, we apply three zero-runtime-overhead refinement stages:
+
+1. _Free-column gauge rescaling and smooth refinement._ Scaling row $`i` of $`W_{\mathrm{up}}` by $`s_i` (absorbed into stored FP16 row scales at zero distortion cost) and column $`i` of $`W_{\mathrm{down}}` by $`1/s_i` preserves exact SwiGLU outputs. Under Hadamard spreading, minimizing the product upper bound $`(\sum_i r_i^2 / s_i^2)(\sum_i s_i^2 H_{ii})` gives the closed-form Cauchy-Schwarz optimum $`s_i^\star = (\mathrm{rms}((W_{\mathrm{down}})_{:,i}) / \sqrt{H_{ii} + \lambda})^{1/2}`, paired with temperature-annealed Soft H-Twist refinement and alternating $`G \times G` SPD group-scale solves under empirical-Bayes regularized expert Hessians.
+2. _Blockwise 4D coordinate descent._ Two discrete coordinate-descent sweeps per decoder block interleaved with 80 steps of scale fine-tuning lower validation block MSE monotonically across layers (up to 45.9 percent on Layer 1 of 30B Td-h2).
+3. _Multi-domain end-to-end KL distillation._ Holding discrete indices fixed, optimizing continuous FP16 group scales and normalization weights against BF16 teacher logits on a uniform 8-domain mix (2.5 hours on one H100 for 30B; 5.1 to 9.2 hours on one H200 for 235B) gives the largest gains below 2.5 bits. The checkpoint format does not change.
+
+{#stages-fig .evidence caption="Sliding-window WikiText-2 perplexity above BF16 (7.649) on Qwen3-30B-A3B across three H-Twist bit rates (C4 calibration). Gauge rescaling trims perplexity on top of full Hessian LDLQ at every rate."}
+``` figure
+line stages-data
+x bpw "body bits per weight"
+y "WikiText-2 PPL above BF16"
+subject gauge_ldlq "LDLQ + gauge" "Gauge"
+target full_ldlq "Hessian full-LDLQ" "LDLQ"
+comparand zero_cal "No calibration" "No cal"
+level 0.409 "OCP MXFP4 (4.25b)"
+wash gauge_ldlq full_ldlq
+claim gauge_ldlq below full_ldlq, everywhere
+```
+
+{#stages-data file="data/qwen30b_stages_line.tsv"}
+``` tsv
+bpw	gauge_ldlq	full_ldlq	zero_cal
+2.79	0.659	0.849	1.069
+3.44	0.216	0.242	0.441
+3.76	0.149	0.189	0.182
+```
+
+Activation-Hessian weighting is necessary. Optimizing orthogonal Cayley rotations on unweighted weight-space MSE reduces weight error yet raises 30B WikiText-2 perplexity at every rate, from 9.49 to 12.26 at 2.47 bits per weight ([](#cayley-neg)).
+
+{#cayley-neg .evidence caption="Unweighted data-free Cayley rotations raise Qwen3-30B-A3B WikiText-2 perplexity at every rate (up to +2.77 at 2.47 bpw), whereas Hessian LDLQ + gauge lowers it."}
+``` figure
+line cayley-data
+x bpw "body bits per weight"
+y "WikiText-2 perplexity"
+subject gauge_ldlq "Hessian LDLQ + gauge" "Gauge"
+target zero_cal "No calibration (RHT)" "No cal"
+comparand cayley_unw "Unweighted Cayley" "Cayley"
+level 7.649 "BF16"
+wash gauge_ldlq cayley_unw
+claim gauge_ldlq below cayley_unw, everywhere
+```
+
+{#cayley-data file="data/qwen30b_cayley_neg.tsv"}
+``` tsv
+bpw	gauge_ldlq	zero_cal	cayley_unw
+2.47	8.650	9.492	12.257
+2.79	8.308	8.714	10.613
+3.44	7.866	8.095	8.479
+3.76	7.798	7.840	8.229
+```
+
+{#results}
+## Empirical evaluation
+
+### Apple Silicon, server CPU, and NVIDIA GPU throughput
+
+Twindragon decodes Qwen3-235B-A22B on a 128 GiB M4 Max at 32.6 tokens per second (2.5-bit H-Twist, +44 percent over `llama.cpp Q3_K_M` at 22.7 tokens per second, where `Q4_K_M` OOMs, and matching `mlx-lm` 3-bit at 32.8 tok/s in a 27 GiB smaller footprint with 25 percent faster prefill; `Td-24` fits inside 49 GiB at 27.6 tokens per second) and leads both `llama.cpp` and `mlx-lm` on 30B (139.0 vs. 123.7 and 129.7 tokens per second). On 96-vCPU AWS servers, Twindragon decode keeps scaling to 64 to 96 threads where llama.cpp peaks at 32, reaching 2.03 times llama.cpp `Q4_K_M` on AMD Zen 5 (159.9 vs. 78.7 tokens per second) and 1.36 times on AWS Graviton4 (127.9 vs. 94.4), as well as 30.4 vs. 24.1 tokens per second on pure-CPU 235B. However, Twindragon's CPU prefill peaks at 32 threads and is much lower at 96 threads because of thread-pool contention ([](#cpu-stage)).
+
+{#cpu-zen5-dec .held low="15"}
+``` figure
+line cpu-zen5-dec-data
+x threads "threads"
+y "decode speed, tok/s"
+subject twindragon "Twindragon H3" "Td H3"
+target q4km "llama.cpp Q4_K_M" "Q4_K_M"
+comparand iq4xs "llama.cpp IQ4_XS" "IQ4_XS"
+wash twindragon q4km
+points
+sure "11.8"
+claim twindragon above q4km, at the end
+```
+
+{#cpu-zen5-dec-data file="data/cpu_zen5_decode.tsv"}
+``` tsv
+threads	twindragon	q4km	iq4xs
+1	11.8	17.2	11.8
+8	74.6	62.4	55.0
+16	110.1	72.8	77.1
+32	147.3	78.7	91.9
+64	157.0	77.6	84.3
+96	159.9	74.9	79.6
+```
+
+{#cpu-zen5-pp .held low="15"}
+``` figure
+line cpu-zen5-pp-data
+x threads "threads"
+y "prefill speed, tok/s"
+subject twindragon "Twindragon H3" "Td H3"
+target q4km "llama.cpp Q4_K_M" "Q4_K_M"
+comparand iq4xs "llama.cpp IQ4_XS" "IQ4_XS"
+points
+sure "49.5"
+```
+
+{#cpu-zen5-pp-data file="data/cpu_zen5_prefill.tsv"}
+``` tsv
+threads	twindragon	q4km	iq4xs
+1	40.8	27.8	49.5
+8	244.7	180.0	264.9
+16	421.0	303.2	414.2
+32	491.1	472.4	539.1
+64	229.6	562.6	595.1
+96	130.2	631.1	584.6
+```
+
+{#cpu-grav4-dec .held low="15"}
+``` figure
+line cpu-grav4-dec-data
+x threads "threads"
+y "decode speed, tok/s"
+subject twindragon "Twindragon H3" "Td H3"
+target q4km "llama.cpp Q4_K_M" "Q4_K_M"
+comparand iq4xs "llama.cpp IQ4_XS" "IQ4_XS"
+wash twindragon q4km
+points
+sure "5.8"
+sure "8.7"
+sure "7.2"
+```
+
+{#cpu-grav4-dec-data file="data/cpu_grav4_decode.tsv"}
+``` tsv
+threads	twindragon	q4km	iq4xs
+1	5.8	8.7	7.2
+8	40.0	51.5	45.5
+16	75.2	79.0	76.3
+32	108.8	94.4	88.0
+64	127.9	77.8	82.3
+96	116.8	68.5	68.9
+```
+
+{#cpu-grav4-pp .held low="15"}
+``` figure
+line cpu-grav4-pp-data
+x threads "threads"
+y "prefill speed, tok/s"
+subject twindragon "Twindragon H3" "Td H3"
+target q4km "llama.cpp Q4_K_M" "Q4_K_M"
+comparand iq4xs "llama.cpp IQ4_XS" "IQ4_XS"
+points
+sure "16.8"
+sure "10.6"
+sure "8.2"
+```
+
+{#cpu-grav4-pp-data file="data/cpu_grav4_prefill.tsv"}
+``` tsv
+threads	twindragon	q4km	iq4xs
+1	16.8	10.6	8.2
+8	129.3	81.8	64.0
+16	238.5	153.9	122.7
+32	348.8	261.3	204.1
+64	228.3	385.4	338.6
+96	173.3	481.1	436.4
+```
+
+{#cpu-stage .wide caption="Server CPU thread scaling on Qwen3-30B-A3B across 96-vCPU AMD Zen 5 (r8a.24xlarge) and AWS Graviton4 (r8g.24xlarge). Twindragon decode scales through 64 to 96 threads (2.03x and 1.36x llama.cpp Q4_K_M), whereas prefill peaks at 32 threads and drops beyond."}
+``` stage
+together cpu-zen5-dec cpu-zen5-pp
+together cpu-grav4-dec cpu-grav4-pp
+order cpu-zen5-dec cpu-zen5-pp cpu-grav4-dec cpu-grav4-pp
+panel cpu-zen5-dec "AMD Zen 5 — Decode (64 tok)"
+panel cpu-zen5-pp "AMD Zen 5 — Prefill (128 tok)"
+panel cpu-grav4-dec "AWS Graviton4 — Decode (64 tok)"
+panel cpu-grav4-pp "AWS Graviton4 — Prefill (128 tok)"
+```
+
+Across five NVIDIA GPU tiers (L4, L40S, A100, H100, and H200), Twindragon also leads vLLM in single-stream decode on Qwen3-30B-A3B ([](#gpu-30b)) and runs Qwen3-235B-A22B on a single 80 GiB H100 at 104.8 tokens per second where tested vLLM builds run out of memory. vLLM remains faster at 2,048-token prefill (43.5k vs. 23.9k on H100 30B; 9.4k vs. 4.2k on H200 235B) and at batch-32 serving on H100 and H200.
+
+{#gpu-30b .wide .evidence caption="Single-stream decode speed on Qwen3-30B-A3B across five NVIDIA GPU generations (fastest fitting configuration per engine)."}
+``` figure
+bars gpu-30b-data
+name engine_gpu
+value speed "decode speed, tokens per second"
+first greatest
+subject "H200 Twindragon" "H200 Td"
+subject "H100 Twindragon" "H100 Td"
+subject "L40S Twindragon" "L40S Td"
+subject "A100 Twindragon" "A100 Td"
+subject "L4 Twindragon" "L4 Td"
+target "H100 vLLM" "H100 vLLM"
+claim "H100 Twindragon" above "H100 vLLM"
+```
+
+{#gpu-30b-data file="data/gpu_30b_decode.tsv"}
+``` tsv
+engine_gpu	speed
+H200 Twindragon	343.3
+H100 Twindragon	333.3
+L40S Twindragon	275.8
+H200 vLLM	267.8
+H100 vLLM	249.1
+A100 Twindragon	228.2
+L40S vLLM	184.3
+A100 vLLM	156.3
+L4 Twindragon	121.6
+L4 vLLM	88.9
+```
+
+### Cross-hardware bit-exactness
+
+Running the same zero-calibration Qwen3-1.7B H4-Twist checkpoints across 16 diverse prompts by 64 greedy tokens (1,024 generated tokens; 2,430,976 final-step logits) on four distinct architectures—Apple M3 Max Arm64 CPU, Apple M3 Max Metal GPU, Linux x86_64 CPU, and NVIDIA H100 CUDA GPU (`docs/bit_exact_cross_hw.json`)—shows that exact integer linear layers alone are not sufficient: only 580/1,024 tokens match across all four backends under default FP16 scales and 446/1,024 under exact `int64` linears alone (`det=1`), whereas pairing power-of-two `int64` linears with fixed-order non-FMA IEEE-754 non-linearities (`det=2`) reproduces **1,024/1,024 (100%) identical tokens and 0/2,430,976 logit bit mismatches** (shared FNV-64 hash `9952669cd5faa238`) simultaneously across all four architectures, at +0.87 WikiText-2 PPL (19.19 vs. 18.32 over 32,736 tokens).
+
+{#bit-exact-table .wide}
+| scale and execution mode | WT2 PPL | 4-way tokens | 4-way logit errs | max diff | hashes |
+|---|---:|---:|---:|---:|---:|
+| FP16 scales, default FP32 (`det=0`) | 18.32 | 580 / 1,024 (56.6%) | 2,430,976 / 2.43M | 36.59 | 0 / 16 |
+| Pow2 scales, default FP32 (`det=0`) | 19.19 | 539 / 1,024 (52.6%) | 2,430,976 / 2.43M | 49.78 | 0 / 16 |
+| Pow2 + exact `int64` linears only (`det=1`) | 19.19 | 446 / 1,024 (43.6%) | 2,430,976 / 2.43M | 49.62 | 0 / 16 |
+{.main}
+| Pow2 + `int64` + fixed IEEE-754 (`det=2`) | 19.19 | 1,024 / 1,024 (100%) | 0 / 2,430,976 | 0.000 | 16 / 16 |
+
+^ Four-architecture determinism on Qwen3-1.7B H4-Twist (Apple Arm64 CPU, Apple Metal GPU, Linux x86_64 CPU, NVIDIA H100 CUDA GPU). All four backends match bit-for-bit in `det=2` (`all_logits_fnv64 = 9952669cd5faa238`).
+
+### Quality on Qwen3-235B-A22B and Qwen3-30B-A3B
+
+On Qwen3-235B-A22B, H-Twist at 2.5 bits per weight (68.8 GiB) stays within sampling noise of BF16 on HumanEval+, MBPP+, and MATH-500, while below 2.3 bits per weight Part 2's polytopes score well above size-matched I-quants ([](#q235-ppl) and [](#q235-mbpp)). Short-form factual recall (`SimpleQA`) falls faster than on size-matched competitors from 2.8 bpw downward (40% BF16 to 16% at 2.5 bpw); our Hessian-only control indicates that this drop originates in the low-bit code rather than distillation.
+
+{#q235-ppl .wide .evidence caption="4-domain pooled perplexity on Qwen3-235B-A22B (4,080 tokens; lower is better). Twindragon checkpoints use KL refinement; comparison GGUFs are as released."}
+``` figure
+bars q235-ppl-data
+name checkpoint
+value ppl "4-domain perplexity"
+first least
+subject "Td-h3 (3.48b)" "Td-h3"
+subject "Td-h23 (2.84b)" "Td-h23"
+subject "Td-h2 (2.52b)" "Td-h2"
+subject "Td-600 (2.27b)" "Td-600"
+subject "Td-24 (1.79b)" "Td-24"
+target "BF16 (reference)" "BF16"
+claim "Td-24 (1.79b)" below "IQ1_M (1.81b)"
+claim "Td-600 (2.27b)" below "IQ2_XS (2.23b)"
+```
+
+{#q235-ppl-data file="data/qwen235b_ppl_bars.tsv"}
+``` tsv
+checkpoint	ppl
+BF16 (reference)	2.997
+Q4_K_M (4.84b)	3.042
+Td-h3 (3.48b)	3.111
+Q3_K_M (3.83b)	3.131
+UD-Q3_K_XL (3.54b)	3.140
+Td-h23 (2.84b)	3.254
+UD-Q2_K_XL (3.02b)	3.276
+Q2_K (2.92b)	3.393
+IQ2_M (2.67b)	3.404
+Td-h2 (2.52b)	3.425
+Td-600 (2.27b)	3.575
+IQ2_XS (2.23b)	3.804
+Td-24 (1.79b)	4.245
+IQ1_M (1.81b)	4.459
+```
+
+{#q235-mbpp .wide .evidence caption="MBPP+ pass rate on Qwen3-235B-A22B (n = 378; bars show 95 percent Wilson intervals)."}
+``` figure
+dots q235-mbpp-data
+name checkpoint
+value score "MBPP+ pass rate"
+from lo to hi
+spread "95% Wilson interval"
+first greatest
+subject "Td-h3 (3.48b)" "Td-h3"
+subject "Td-h23 (2.84b)" "Td-h23"
+subject "Td-h2 (2.52b)" "Td-h2"
+subject "Td-600 (2.27b)" "Td-600"
+subject "Td-24 (1.79b)" "Td-24"
+target "BF16 (reference)" "BF16"
+claim "Td-24 (1.79b)" above "IQ1_M (1.81b)" in score
+```
+
+{#q235-mbpp-data file="data/qwen235b_mbpp_dots.tsv"}
+``` tsv
+checkpoint	score:%	lo:%	hi:%
+BF16 (reference)	81.0	76.7	84.6
+Td-24 (1.79b)	74.9	70.3	79.0
+Td-600 (2.27b)	77.5	73.0	81.4
+Td-h2 (2.52b)	79.1	74.7	82.9
+Td-h23 (2.84b)	79.1	74.7	82.9
+Td-h3 (3.48b)	78.8	74.4	82.7
+Q4_K_M (4.84b)	79.9	75.6	83.6
+UD-Q2_K_XL (3.02b)	79.6	75.3	83.4
+IQ2_XS (2.23b)	59.5	54.5	64.4
+IQ1_M (1.81b)	46.3	41.3	51.3
+```
+
+{#quality-table .wide}
+| checkpoint | bpw | 4-dom PPL | KL | MBPP+ | MATH-500 | GPQA | SimpleQA |
+|---|---:|---:|---:|---:|---:|---:|---:|
+{.target}
+| BF16 (reference) | 16.00 | 2.997 | 0.000 | 81.0% | 90.8% | 72.7% | 39.6% |
+| Q4_K_M (4.84b) | 4.84 | 3.042 | 0.033 | 79.9% | 91.4% | 73.7% | 37.6% |
+{.subject}
+| Td-h3 (3.48b) | 3.48 | 3.111 | 0.080 | 78.8% | 91.4% | 73.2% | 31.2% |
+| UD-Q2_K_XL (3.02b) | 3.02 | 3.276 | 0.162 | 79.6% | 91.8% | 70.2% | 24.4% |
+{.subject}
+| Td-h23 (2.84b) | 2.84 | 3.254 | 0.173 | 79.1% | 90.4% | 68.7% | 22.2% |
+{.subject}
+| Td-h2 (2.52b) | 2.52 | 3.425 | 0.227 | 79.1% | 91.6% | 67.7% | 15.8% |
+{.subject}
+| Td-600 (2.27b) | 2.27 | 3.575 | 0.275 | 77.5% | 89.8% | 71.7% | 13.2% |
+| IQ2_XS (2.23b) | 2.23 | 3.804 | 0.312 | 59.5% | 88.0% | 71.7% | 18.6% |
+| IQ1_M (1.81b) | 1.81 | 4.459 | 0.512 | 46.3% | 80.4% | 60.6% | 7.4% |
+{.main}
+| Td-24 (1.79b) | 1.79 | 4.245 | 0.475 | 74.9% | 86.6% | 57.1% | 4.8% |
+
+^ Qwen3-235B-A22B quality summary sorted by whole-file bits per weight on one unified `rt_v2` harness (`RULER` scores 100 percent across every checkpoint and does not discriminate). Short-form factual recall (`SimpleQA`) falls faster than size-matched competitors from 2.8 bpw downward; scoring pre-KL Hessian-only `Td-h23` yields 20.6% (±1.8%) on 235B (vs. 22.2% post-KL) and 5.0% (±1.0%) on dense 70B (vs. 6.2% post-KL), unchanged within sampling noise, which indicates that the recall gap originates in the low-bit code rather than distillation. A BF16 GGUF cross-engine KL control on 30B measures 0.00092 nats (99.31% Top-1 agreement). Linked directly to [](#q235-ppl) and [](#q235-mbpp).
+
+### Multi-turn agentic tool use (tau2-bench on 235B)
+
+On the official Sierra Research tau2-bench dual-control suite (`airline` 50, `retail` 114, `telecom` 114; 278 tasks total, single trial against the same deterministic BF16 user simulator; `docs/qwen3_235b_tau2.json`), distilled H-Twist checkpoints hold BF16 parity across the ladder (`Td-h3` 37.8%, `Td-h23` 38.1%, `Td-h2` 43.9% vs. BF16 36.7% and `Q4_K_M` 37.1%), while Part 2's `Td-600` (36.7%, 102/278) matches BF16 and leads size-matched `IQ2_XS` (27.3%, 76/278, telecom 14.0%) by +9.4 points and `Td-24` (33.8% micro, 35.7% macro) sits within sampling noise of `IQ1_M` (36.0% micro, 34.9% macro). Single-trial rollouts carry multi-turn variance and 40/114 `retail` tasks hit a shared step cap across all ten engines ([](#tau2-table)).
+
+{#tau2-table .wide}
+| checkpoint | bpw | airline (50) | retail (114) | telecom (114) | micro (278) | macro |
+|---|---:|---:|---:|---:|---:|---:|
+{.target}
+| BF16 (vLLM) | 16.00 | 34.0% | 40.4% | 34.2% | 36.7% | 36.2% |
+| Q4_K_M | 4.84 | 42.0% | 39.5% | 32.5% | 37.1% | 38.0% |
+{.subject}
+| Td-h3 | 3.48 | 26.0% | 36.8% | 43.9% | 37.8% | 35.6% |
+| UD-Q2_K_XL | 3.02 | 40.0% | 37.7% | 32.5% | 36.0% | 36.7% |
+{.subject}
+| Td-h23 | 2.84 | 30.0% | 36.8% | 43.0% | 38.1% | 36.6% |
+{.main}
+| Td-h2 | 2.52 | 42.0% | 43.0% | 45.6% | 43.9% | 43.5% |
+{.subject}
+| Td-600 | 2.27 | 42.0% | 35.1% | 36.0% | 36.7% | 37.7% |
+| IQ2_XS | 2.23 | 36.0% | 36.8% | 14.0% | 27.3% | 29.0% |
+| IQ1_M | 1.81 | 30.0% | 38.6% | 36.0% | 36.0% | 34.9% |
+{.subject}
+| Td-24 | 1.79 | 44.0% | 33.3% | 29.8% | 33.8% | 35.7% |
+
+^ 10-model 235B tau2-bench pass@1 across airline, retail, and telecom (`docs/qwen3_235b_tau2.json`).
+
+### Full-corpus WikiText-2, large-N paired tests, and dense Llama validation
+
+On full-corpus WikiText-2 (~298k tokens, ctx 2,048) for saturated Qwen3-30B-A3B, strided `Td-h3` (3.45 bpw, 12.81 GiB, 7.820 PPL) beats both `llama.cpp Q4_K_M` (17.28 GiB, 7.839) and `Q3_K_M` (13.70 GiB, 7.866), while non-overlapping `Td-h3` (8.558), `Td-h34` (8.610), and `Td-h23` (8.731) all beat `mlx-lm 4-bit` (8.886). Under paired per-item testing on full GSM8K ($`n = 1{,}319`), 2.48 bpw `Td-h2` (90.67 percent) is statistically indistinguishable from 3.45 bpw `Td-h3` (90.98 percent, exact McNemar $`p = 0.760`), while `Td-24` drops to 82.64 percent ($`p < 10^{-15}`). On MMLU-Pro ($`n = 2{,}000`), `Td-h34` (49.00 percent) and `Td-h3` (48.20 percent) tie ($`p = 0.321`), and Part 2's 2.24 bpw `Td-600` (44.75 percent) ties larger 2.48 bpw `Td-h2` (44.50 percent, $`p = 0.823`). On an identical WikiText-2 natural-text prompt harness on M4 Max Metal, Twindragon beats both `llama.cpp` and `mlx-lm 4-bit` on Qwen3-30B-A3B (2,048-token prefill 1,706 vs. 1,566 / 1,633; decode 127.7 vs. 106.7 / 110.8 tok/s).
+
+Outside MoE models, zero-calibration `H4-Twist` stays within 0.19 to 0.41 PPL of BF16 on dense Llama-2-7B (5.494 vs. 5.300), Meta-Llama-3-8B (6.126 vs. 5.712), and Meta-Llama-3.1-8B-Instruct (6.997 vs. 6.640), though on matched non-overlapping PPL across all three 7B/8B models `llama.cpp` stays closer to BF16 (`Q4_K_M`: 5.270 vs. 5.494 on 7B, 5.874 vs. 6.126 on 3-8B at smaller 4.58 vs. 4.80 GiB, and 6.840 vs. 6.997 on 3.1-8B-Instruct; `Q3_K_M`: 5.391 vs. 6.086, 6.286 vs. 7.295, and 7.234 vs. 8.291), so Twindragon's advantage in zero-calibration dense 7B/8B is M4 Max decode speed (+9 to 12 percent over `Q4_K_M` and +49 percent over `Q3_K_M`; unrefined zero-cal `H2-Twist` degrades to 62 to 302 PPL without Section 4's refinement). On refined dense Llama-3.3-70B-Instruct, `Td-h3` (30.9 GiB) reaches 4.804 non-overlapping ctx-2048 PPL (vs. `mlx-lm 4-bit` 4.642), `Td-h2` (23.0 GiB) decodes at 13.6 tok/s on M4 Max (ahead of `llama.cpp Q4_K_M` 11.4 and `mlx-lm 4-bit` 11.9) and scales to 63.3 tok/s at batch 32. On NVIDIA H200 against the authors' reference QTIP and QuIP\# implementations ([Part 2](part2.dj)), equal-size `QTIP-2Bit` (19.9 GiB, 72.4 percent 3-task coding/math mean) beats `Td-600` (19.9 GiB, 68.6 percent) and is slightly ahead of `Td-h2` (23.0 GiB, 70.8 percent), while `Td-h23` (25.1 GiB, 74.4 percent) matches `QTIP-3Bit` (27.9 GiB, 74.8 percent); both `GPQA-Diamond` (39.4 vs. 48.0 percent) and `SimpleQA` (6.2 vs. 13.4 percent) favor QTIP. On throughput, Twindragon runs 1.36 to 1.57 times faster in single-stream decode than compiled QTIP, 3.5 to 14.2 times faster in 128/512-token prefill, and 11.7 to 30.3 times faster in batch-32 decode (where the unbatched reference decoders decompress weights to FP16 on the fly).
+
+{#limits}
+## Limitations
+
+These results have four main limitations: (1) as a four-dimensional code, Twindragon is 0.5 to 1.6 dB behind 8D lattice and trellis codes at equal rate, and equal-size `QTIP-2Bit` leads Twindragon-600 on dense 70B code, math, and `GPQA-Diamond`; (2) short-form factual recall (`SimpleQA`) drops faster than on size-matched competitors from 2.8 bpw downward on both 235B and 70B, and our Hessian-only control shows this loss originates in the low-bit code rather than distillation; (3) `vLLM` remains faster on 2,048-token prefill and batch-32 datacenter serving on H100/H200, and our CPU thread pool loses prefill throughput above 32 threads on Zen 5 and Graviton4; and (4) end-to-end refinement has not yet been run on dense 7B/8B checkpoints or a matched-budget competitor format, and Stage 1's free-column rescaling and smooth relaxation are evaluated as one combined step.
+
+## Conclusion
+
+Writing four neural weights as a short positional numeral in base $`-(1+i)` over the Hurwitz quaternions prioritizes arithmetic over minimum distortion: weights decode to small signed integers, dot products distribute across digits into one 16-entry table of additions, integer accumulation is exact across CPUs and GPUs (extending to bit-identical full-model outputs under power-of-two scales), and one kernel shape serves every rate from 2.25 to 5.25 base bits per weight. With this format, 235B-parameter models run on a single Mac, server CPU, or 80 GiB GPU, with code and math accuracy near that of unquantized models down to 2.5 bits per weight. The disadvantages are 0.5 to 1.6 dB lower SQNR than 8D and trellis codes, weaker short-form factual recall below 2.8 bpw, and slower long-prompt prefill and batched serving than `vLLM`. Because trellis constraints and entropy coding act on codeword sequences without changing the decoded integer values or the $`T_{16}` table, they could be combined with Twindragon's arithmetic in future work.
+
+## References
+
+::: references
+- {#frantar2022}
+  Frantar, E. et al. GPTQ: Accurate post-training quantization for generative pre-trained transformers. arXiv:2210.17323, 2022.
+- {#lin2024}
+  Lin, J. et al. AWQ: Activation-aware weight quantization for on-device LLM compression and acceleration. MLSys, 2024.
+- {#xiao2023}
+  Xiao, G. et al. SmoothQuant: Accurate and efficient post-training quantization for large language models. ICML, 2023.
+- {#llamacpp}
+  Gerganov, G. and contributors. llama.cpp: LLM inference in C/C++. GitHub, 2023.
+- {#rouhani2023}
+  Rouhani, B. D. et al. Microscaling data formats for deep learning. arXiv:2310.10537, 2023.
+- {#egiazarian2024}
+  Egiazarian, V. et al. Extreme compression of large language models via additive quantization. ICML, 2024.
+- {#tseng2024quip}
+  Tseng, A. et al. QuIP#: Even better LLM quantization with Hadamard incoherence and lattice codebooks. ICML, 2024.
+- {#savkin2025}
+  Savkin, S. et al. NestQuant: Nested lattice quantization for matrix products and LLMs. arXiv:2502.09720, 2025.
+- {#tseng2024qtip}
+  Tseng, A. et al. QTIP: Quantization with trellises and incoherence processing. NeurIPS, 2024.
+- {#chen2020}
+  Chen, H. et al. AdderNet: Do we really need multiplications in deep learning? CVPR, 2020.
+- {#elhoushi2019}
+  Elhoushi, M. et al. DeepShift: Towards multiplication-less neural networks. arXiv:1905.13298, 2019.
+- {#ma2024}
+  Ma, S. et al. The era of 1-bit LLMs: All large language models are in 1.58 bits. arXiv:2402.17764, 2024.
+- {#park2024}
+  Park, G. et al. LUT-GEMM: Quantized matrix multiplication based on LUTs for efficient inference in large-scale generative language models. ICLR, 2024.
+- {#wei2024}
+  Wei, J. et al. T-MAC: CPU renaissance via table lookup for low-bit LLM deployment on edge. arXiv:2407.00088, 2024.
+:::

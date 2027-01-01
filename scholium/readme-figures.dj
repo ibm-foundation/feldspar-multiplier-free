@@ -1,0 +1,108 @@
+{contents="no"}
+# Figures for the README
+
+{#fit}
+``` figure
+bars fit-data
+name format
+value gb "file size, GB"
+first least
+subject "Twindragon"
+target "vLLM, 4-bit"
+sure "472"
+```
+
+{#fit-data}
+``` tsv
+format	gb
+Twindragon	48.5
+vLLM, 4-bit	123.2
+Unquantized	472
+```
+
+{#code}
+``` figure
+bars code-data
+name format
+value pass "MBPP+ passed, %"
+first greatest
+subject "Twindragon-24"
+target "llama.cpp IQ1_M"
+```
+
+{#code-data}
+``` tsv
+format	pass
+Twindragon-24	74.9
+llama.cpp IQ1_M	46.3
+Unquantized	81.0
+```
+
+{#speed}
+``` figure
+bars speed-data
+name engine
+value tps "tokens per second"
+first greatest
+subject "Twindragon"
+target "llama.cpp"
+```
+
+{#speed-data}
+``` tsv
+engine	tps
+Twindragon	111.3
+MLX 4-bit	95.1
+llama.cpp	94.4
+```
+
+{#size}
+``` figure
+bars size-data
+name format
+value gib "file size, GiB"
+first least
+subject "Twindragon H3"
+target "llama.cpp Q4_K_M"
+```
+
+{#size-data}
+``` tsv
+format	gib
+Twindragon H3	12.8
+llama.cpp Q4_K_M	17.3
+```
+
+{#exact}
+``` figure
+bars exact-data
+name mode
+value tokens "tokens identical on all four, of 1,024"
+first greatest
+subject "Exact mode"
+target "Floating point"
+```
+
+{#exact-data}
+``` tsv
+mode	tokens
+Exact mode	1024
+Floating point	539
+```
+
+{#dsp}
+``` figure
+bars dsp-data
+name design
+value dsp "DSP blocks used"
+first least
+subject "Twindragon"
+target "INT4 multipliers"
+```
+
+{#dsp-data}
+``` tsv
+design	dsp
+Twindragon	0
+INT4 multipliers	512
+```

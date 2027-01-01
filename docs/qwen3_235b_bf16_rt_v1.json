@@ -1,0 +1,72 @@
+{
+  "target": "bf16",
+  "label": "BF16 Reference",
+  "backend": "vllm-bf16-tp4-h200",
+  "fidelity": {
+    "overall_ppl": 2.9974,
+    "kl_mean": 0.0,
+    "kl_se": 0.0,
+    "top1_agree": 100.0,
+    "top5_agree": 100.0,
+    "scored_tokens": 4080,
+    "per_domain": {
+      "wikitext2": {
+        "ppl": 2.8322,
+        "kl": 0.0,
+        "top1": 100.0,
+        "top5": 100.0,
+        "tokens": 1020
+      },
+      "c4_val": {
+        "ppl": 12.1893,
+        "kl": 0.0,
+        "top1": 100.0,
+        "top5": 100.0,
+        "tokens": 1020
+      },
+      "gsm8k_text": {
+        "ppl": 1.7116,
+        "kl": 0.0,
+        "top1": 100.0,
+        "top5": 100.0,
+        "tokens": 1020
+      },
+      "mbpp_code": {
+        "ppl": 1.366,
+        "kl": 0.0,
+        "top1": 100.0,
+        "top5": 100.0,
+        "tokens": 1020
+      }
+    },
+    "target": "bf16",
+    "body_bpw": 16.0
+  },
+  "tasks": {
+    "humaneval": {
+      "benchmark": "humaneval",
+      "n": 164,
+      "passed": 103,
+      "pass_at_1": 62.8,
+      "loop_count": 20,
+      "elapsed_s": 14.6
+    },
+    "gsm8k": {
+      "benchmark": "gsm8k_gen",
+      "n": 128,
+      "correct": 108,
+      "em": 84.38,
+      "loop_count": 0,
+      "elapsed_s": 7.8
+    },
+    "mmlu_pro": {
+      "benchmark": "mmlu_pro",
+      "n": 300,
+      "correct": 188,
+      "acc": 62.67,
+      "se": 2.79,
+      "elapsed_s": 19.4
+    }
+  },
+  "elapsed_s": 855.1
+}

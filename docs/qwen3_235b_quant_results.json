@@ -1,0 +1,165 @@
+{
+  "model": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+  "profiles": [
+    "moe-f24",
+    "moe-f600"
+  ],
+  "e2e": {
+    "moe-f24": {
+      "model": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "profile": "moe-f24",
+      "src_suffix": "mixed-blockwise-a7",
+      "out_suffix": "mixed-bw-e2e-kl-a7",
+      "fspr_path": "/cache/fspr/qwen3-235b-a22b-instruct-2507-moe-f24-mixed-bw-e2e-kl-a7.fspr",
+      "steps": 80,
+      "grad_accum": 4,
+      "val_kl_pre": 0.41164,
+      "val_kl_post": 0.32539,
+      "val_kl_rel_change_pct": -20.95,
+      "elapsed_s": 13358.4,
+      "step_logs": [
+        {
+          "step": 1,
+          "train_kl": 0.14442,
+          "val_kl": 0.41125,
+          "best_val_kl": 0.41125,
+          "step_s": 251.8
+        },
+        {
+          "step": 10,
+          "train_kl": 0.16271,
+          "val_kl": 0.38377,
+          "best_val_kl": 0.38377,
+          "step_s": 252.2
+        },
+        {
+          "step": 20,
+          "train_kl": 0.08906,
+          "val_kl": 0.35227,
+          "best_val_kl": 0.35227,
+          "step_s": 244.4
+        },
+        {
+          "step": 30,
+          "train_kl": 0.09781,
+          "val_kl": 0.33861,
+          "best_val_kl": 0.33861,
+          "step_s": 246.7
+        },
+        {
+          "step": 40,
+          "train_kl": 0.08931,
+          "val_kl": 0.33192,
+          "best_val_kl": 0.33192,
+          "step_s": 243.9
+        },
+        {
+          "step": 50,
+          "train_kl": 0.06568,
+          "val_kl": 0.32758,
+          "best_val_kl": 0.32758,
+          "step_s": 248.3
+        },
+        {
+          "step": 60,
+          "train_kl": 0.08049,
+          "val_kl": 0.32757,
+          "best_val_kl": 0.32757,
+          "step_s": 247.5
+        },
+        {
+          "step": 70,
+          "train_kl": 0.09605,
+          "val_kl": 0.32633,
+          "best_val_kl": 0.32633,
+          "step_s": 246.0
+        },
+        {
+          "step": 80,
+          "train_kl": 0.09323,
+          "val_kl": 0.32539,
+          "best_val_kl": 0.32539,
+          "step_s": 240.5
+        }
+      ]
+    },
+    "moe-f600": {
+      "model": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+      "profile": "moe-f600",
+      "src_suffix": "mixed-blockwise-a7",
+      "out_suffix": "mixed-bw-e2e-kl-a7",
+      "fspr_path": "/cache/fspr/qwen3-235b-a22b-instruct-2507-moe-f600-mixed-bw-e2e-kl-a7.fspr",
+      "steps": 80,
+      "grad_accum": 4,
+      "val_kl_pre": 0.19449,
+      "val_kl_post": 0.164,
+      "val_kl_rel_change_pct": -15.68,
+      "elapsed_s": 9808.2,
+      "step_logs": [
+        {
+          "step": 1,
+          "train_kl": 0.07426,
+          "val_kl": 0.19455,
+          "best_val_kl": 0.19449,
+          "step_s": 171.6
+        },
+        {
+          "step": 10,
+          "train_kl": 0.07699,
+          "val_kl": 0.18426,
+          "best_val_kl": 0.18426,
+          "step_s": 176.1
+        },
+        {
+          "step": 20,
+          "train_kl": 0.04388,
+          "val_kl": 0.17329,
+          "best_val_kl": 0.17329,
+          "step_s": 170.7
+        },
+        {
+          "step": 30,
+          "train_kl": 0.04504,
+          "val_kl": 0.16873,
+          "best_val_kl": 0.16873,
+          "step_s": 173.6
+        },
+        {
+          "step": 40,
+          "train_kl": 0.04624,
+          "val_kl": 0.16487,
+          "best_val_kl": 0.16487,
+          "step_s": 168.5
+        },
+        {
+          "step": 50,
+          "train_kl": 0.03662,
+          "val_kl": 0.164,
+          "best_val_kl": 0.164,
+          "step_s": 180.5
+        },
+        {
+          "step": 60,
+          "train_kl": 0.03771,
+          "val_kl": 0.16473,
+          "best_val_kl": 0.164,
+          "step_s": 167.0
+        },
+        {
+          "step": 70,
+          "train_kl": 0.04878,
+          "val_kl": 0.16483,
+          "best_val_kl": 0.164,
+          "step_s": 167.5
+        },
+        {
+          "step": 80,
+          "train_kl": 0.04632,
+          "val_kl": 0.16454,
+          "best_val_kl": 0.164,
+          "step_s": 164.5
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,223 @@
+% Figure 2 (Part 1, Page 2 Standalone Graphical Abstract): 6-panel visual overview of Twindragon Part 1
+% Spacious 2-column x 3-row portrait layout: 6.8in (489pt) wide x 516pt (7.17in) tall.
+\begin{tikzpicture}[x=1pt,y=1pt]
+  \draw[scrule,line width=0.6pt] (0,344) -- (489,344);
+  \draw[scrule,line width=0.6pt] (0,170) -- (489,170);
+  \draw[scrule,line width=0.6pt] (244.5,4) -- (244.5,514);
+
+  % =========================================================================
+  % PANEL A (Row 1 Left): Finite subgroups of SU(2) = S^3
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (0,506) {a};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (13,506) {Finite polyhedral subgroups of $\mathrm{SU}(2) \cong S^3$};
+
+  % Subgroup lattice diagram
+  \fill[scwashslate,fill opacity=0.22] (14,458) rectangle (72,486);
+  \draw[scink,line width=0.7pt] (14,458) rectangle (72,486);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.2}{9.6}\selectfont,text=scink] at (43,476) {$Q_8$};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scmuted] at (43,465) {8 axis units};
+
+  \draw[scink,line width=0.8pt] (72,472) -- (92,472);
+  \draw[scink,line width=0.8pt] (88.5,474.8) -- (92,472) -- (88.5,469.2);
+
+  \fill[scwashplum,fill opacity=0.22] (94,454) rectangle (166,490);
+  \draw[scaccent,line width=0.95pt] (94,454) rectangle (166,490);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.4}{9.8}\selectfont,text=scaccent] at (130,479) {$2T$ (24-cell)};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scink] at (130,468) {24 Hurwitz units};
+  \node[anchor=center,font=\sffamily\fontsize{6.8}{8.0}\selectfont,text=scmuted] at (130,459) {octacube $\{3,4,3\}$};
+
+  % Branch up-right to 2O and down-right to 2I
+  \draw[scaccent,line width=0.85pt] (130,454) -- (130,440) -- (62,440) -- (62,428);
+  \draw[scaccent,line width=0.85pt] (59.2,431.5) -- (62,428) -- (64.8,431.5);
+  \draw[scaccent,line width=0.85pt] (130,440) -- (184,440) -- (184,428);
+  \draw[scaccent,line width=0.85pt] (181.2,431.5) -- (184,428) -- (186.8,431.5);
+  \node[anchor=south,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scaccent] at (88,441) {$\cup\,\beta\cdot 2T$};
+  \node[anchor=south,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scaccent] at (166,441) {$+96\;\Z[\varphi]$};
+
+  \fill[scwashplum,fill opacity=0.16] (8,386) rectangle (116,426);
+  \draw[scaccent,line width=0.85pt] (8,386) rectangle (116,426);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink] at (62,415) {$2O$ (dual 24-cell)};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scmuted] at (62,404) {48 binary octahedral dirs};
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.2}{8.4}\selectfont,text=scaccent] at (62,393) {Twindragon-24 (1.50\,bpw)};
+
+  \fill[scwashplum,fill opacity=0.16] (128,386) rectangle (236,426);
+  \draw[scaccent,line width=0.85pt] (128,386) rectangle (236,426);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink] at (182,415) {$2I$ (600-cell)};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scmuted] at (182,404) {120 icosians $\{3,3,5\}$};
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.2}{8.4}\selectfont,text=scaccent] at (182,393) {Twindragon-600 (2.00\,bpw)};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.2}\selectfont,text=scink,inner sep=0pt] at (2,360) {Shared 4D $S^3$ geometry: \textcolor{scmuted}{exact $Q_8$ \& conjugation closure ($V_4 \subset A_4$)}};
+
+  % =========================================================================
+  % PANEL B (Row 1 Right): Twindragon-24 (Td-24, 1.50 bpw, T24 select-add)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (253,506) {b};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,506) {Twindragon-24: 1.50\,bpw pure select-add ($T_{24}$)};
+
+  % Concentric 3-shell schematic
+  \begin{scope}[shift={(310,436)}]
+    \fill[scwashplum,fill opacity=0.10] (0,0) circle (42pt);
+    \draw[scaccent,line width=0.9pt] (0,0) circle (42pt);
+    \draw[sccatslate,line width=0.85pt] (0,0) circle (30pt);
+    \draw[scgraphite,line width=0.75pt,dash pattern=on 2pt off 1.5pt] (0,0) circle (21pt);
+    % Outer 24 points (12 plotted)
+    \foreach \ang in {15,45,75,105,135,165,195,225,255,285,315,345} {
+      \fill[scaccent] (\ang:42pt) circle (1.8pt);
+    }
+    % Mid 24 points (12 plotted)
+    \foreach \ang in {0,30,60,90,120,150,180,210,240,270,300,330} {
+      \fill[sccomparand] (\ang:30pt) circle (1.8pt);
+      \draw[scink,line width=0.45pt] (\ang:30pt) circle (1.8pt);
+    }
+    % Inner 16 points (8 plotted)
+    \foreach \ang in {22.5,67.5,112.5,157.5,202.5,247.5,292.5,337.5} {
+      \fill[scink] (\ang:21pt) circle (1.4pt);
+    }
+    \node[anchor=center,font=\sffamily\bfseries\fontsize{7.4}{8.6}\selectfont,text=scink] at (0,0) {64 pts};
+  \end{scope}
+
+  % Shell breakdown right of circle
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scaccent,inner sep=0pt] at (362,475) {$\beta\mathcal{U}_{24}$ ($24$ pts, $r{=}2\sqrt{2}$)};
+  \node[anchor=west,font=\sffamily\fontsize{7.3}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (362,464) {dual 24-cell ($\beta{=}-(1{+}i)$)};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=sccatslate,inner sep=0pt] at (362,447) {$\mathcal{U}_{24}$ ($24$ pts, $r{=}2$)};
+  \node[anchor=west,font=\sffamily\fontsize{7.3}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (362,436) {24-cell ($2Q_8 \cup \Uhalf$)};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink,inner sep=0pt] at (362,419) {$\tfrac{1}{2}\beta\Uhalf$ ($16$ pts, $r{=}\sqrt{2}$)};
+  \node[anchor=west,font=\sffamily\fontsize{7.3}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (362,408) {inner shell (\texttt{>>1} on $T_{24}$)};
+  \draw[scrule,line width=0.45pt] (362,398) -- (484,398);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont,text=scink,inner sep=0pt] at (362,387) {$7.16$\,dB ($4.78$\,dB/bpw)};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.2}\selectfont,text=scink,inner sep=0pt] at (255,360) {$64 = 2^6$ in $[-2,+2]^4$: \textcolor{scmuted}{$0\%$ waste, 0 extra adds over $T_{16}$}};
+
+  % =========================================================================
+  % PANEL C (Row 2 Left): Twindragon-600 (Td-600, 2.00 bpw, 1:2:3 Fibonacci)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (0,330) {c};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (13,330) {Twindragon-600: 2.00\,bpw Fibonacci 600-cell};
+
+  % Exact 1:2:3 shell ladder bars
+  \fill[scwashslate,fill opacity=0.22] (4,284) rectangle (72,312);
+  \draw[scink,line width=0.7pt] (4,284) rectangle (72,312);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink] at (38,303) {Inner ($1\times$)};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scmuted] at (38,292) {16 pts: $(\pm 5)^4$};
+
+  \fill[scwashplum,fill opacity=0.16] (78,284) rectangle (154,312);
+  \draw[scaccent,line width=0.8pt] (78,284) rectangle (154,312);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink] at (116,303) {Mid ($2\times S_{120}$)};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scmuted] at (116,292) {120 pts ($r{\approx}20$)};
+
+  \fill[scwashplum,fill opacity=0.28] (160,284) rectangle (236,312);
+  \draw[scaccent,line width=1.0pt] (160,284) rectangle (236,312);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scaccent] at (198,303) {Outer ($3\times S_{120}$)};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scink] at (198,292) {120 pts ($r{\approx}30$)};
+
+  % Fibonacci vertex formula box
+  \fill[scwashslate,fill opacity=0.12] (4,224) rectangle (236,272);
+  \draw[scrule,line width=0.65pt] (4,224) rectangle (236,272);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scink,inner sep=0pt] at (12,261) {Fibonacci 600-cell $S_{120}$ ($<1\%$ radial error):};
+  \node[anchor=west,font=\sffamily\fontsize{7.5}{9.0}\selectfont,text=scmuted,inner sep=0pt] at (12,248) {$\bullet$ 24 inscribed 24-cell: $(\pm 10,0,0,0)$ \& $(\pm 5)^4$ ($r^2{=}100$)};
+  \node[anchor=west,font=\sffamily\fontsize{7.5}{9.0}\selectfont,text=scmuted,inner sep=0pt] at (12,235) {$\bullet$ 96 even-perm ($A_4$) golden: $(\pm 8,\pm 5,\pm 3,0)$ ($r^2{=}98$)};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (2,206) {Gaussian SQNR: \textcolor{scaccent}{\textbf{10.01\,dB}} ($5.01$\,dB/bpw; beats $D_4^*$ ball $9.85$\,dB)};
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.2}\selectfont,text=scmuted,inner sep=0pt] at (2,188) {$256 = 2^8$ codewords in $[-30,+30]^4$: $1\,\text{B}/4\text{w}$, $1\,\text{KB}$ \texttt{int8x4} LUT};
+
+  % =========================================================================
+  % PANEL D (Row 2 Right): Exact Global 4D Hessian LDLQ + E2E KL pipeline
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (253,330) {d};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,330) {Exact global 4D LDLQ + blockwise \& E2E KL};
+
+  % 3-stage pipeline boxes
+  \fill[scwashslate,fill opacity=0.20] (257,264) rectangle (325,310);
+  \draw[scink,line width=0.7pt] (257,264) rectangle (325,310);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont,text=scink] at (291,299) {1.\ RHT-64};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scmuted] at (291,287) {Exact 4D};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scmuted] at (291,276) {global LDLQ};
+
+  \draw[scink,line width=0.8pt] (325,287) -- (338,287);
+  \draw[scink,line width=0.8pt] (334.5,289.8) -- (338,287) -- (334.5,284.2);
+
+  \fill[scwashplum,fill opacity=0.16] (340,264) rectangle (408,310);
+  \draw[scaccent,line width=0.85pt] (340,264) rectangle (408,310);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont,text=scink] at (374,299) {2.\ Blockwise};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scmuted] at (374,287) {4D coord desc};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scmuted] at (374,276) {$+$ SPD scale};
+
+  \draw[scaccent,line width=0.85pt] (408,287) -- (421,287);
+  \draw[scaccent,line width=0.85pt] (417.5,289.8) -- (421,287) -- (417.5,284.2);
+
+  \fill[scwashplum,fill opacity=0.28] (423,264) rectangle (487,310);
+  \draw[scaccent,line width=1.0pt] (423,264) rectangle (487,310);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont,text=scaccent] at (455,299) {3.\ E2E KL};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scink] at (455,287) {\texttt{sat-unif8p}};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scink] at (455,276) {$-$26.5\% KL};
+
+  % Quantitative progression bar strip
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.0}\selectfont,text=scmuted,inner sep=0pt] at (257,246) {Qwen3-30B \texttt{Td-24} (1.75\,bpw):};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont\sclining,text=scaccent,inner sep=0pt] at (485,246) {PPL 9.34 $\to$ 6.82};
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.0}\selectfont,text=scmuted,inner sep=0pt] at (257,228) {Qwen3-30B \texttt{Td-600} (2.24\,bpw):};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont\sclining,text=scaccent,inner sep=0pt] at (485,228) {PPL 6.28 $\to$ 6.04 (59\% HE)};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (255,206) {Exact 64- and 256-candidate anisotropic $D_c$ search on GPU};
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.2}\selectfont,text=scmuted,inner sep=0pt] at (255,188) {Same 256-weight super-blocks (\texttt{48\,B} / \texttt{64\,B}) as runtime};
+
+  % =========================================================================
+  % PANEL E (Row 3 Left): Live Single-H200 Runtime Footprint & Speed (235B)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (0,156) {e};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (13,156) {Single-H200 runtime: 235B MoE in 48.5--62\,GB};
+
+  % Model size compression bars (BF16 470 GB vs F600 62.0 GB vs F24 48.5 GB)
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.0}\selectfont,text=scmuted,inner sep=0pt] at (4,138) {BF16 body (16.0\,bpw $\cdot$ OOM on 141\,GiB H200)};
+  \fill[sccomparand,fill opacity=0.55] (4,123) rectangle (196,132);
+  \draw[scink,line width=0.6pt] (4,123) rectangle (196,132);
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.0}\selectfont\sclining,text=scmuted,inner sep=0pt] at (200,127.5) {470\,GB};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.0}\selectfont,text=scink,inner sep=0pt] at (4,108) {Twindragon-600 (2.22\,bpw $\cdot$ $7.6\times$ smaller)};
+  \fill[scwashplum,fill opacity=0.28] (4,93) rectangle (29,102);
+  \draw[scaccent,line width=0.95pt] (4,93) rectangle (29,102);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont\sclining,text=scink,inner sep=0pt] at (34,97.5) {62.0\,GB $\cdot$ 103\,tg / 4.21k pp2k (2.5$\times$)};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.0}\selectfont,text=scink,inner sep=0pt] at (4,78) {Twindragon-24 (1.74\,bpw $\cdot$ $9.7\times$ smaller)};
+  \fill[scwashplum,fill opacity=0.35] (4,63) rectangle (24,72);
+  \draw[scaccent,line width=1.0pt] (4,63) rectangle (24,72);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.2}\selectfont\sclining,text=scaccent,inner sep=0pt] at (29,67.5) {48.5\,GB $\cdot$ 105\,tg / 4.01k pp2k (4.5$\times$)};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (2,40) {Bit-exact \texttt{int8x4}$\to$\texttt{int64} dot products (\texttt{\_\_dp4a} / \texttt{sdot})};
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.2}\selectfont,text=scmuted,inner sep=0pt] at (2,16) {235B \texttt{rt\_v2}: Td-24 $+$6 to $+$29\,pts vs.\ \texttt{IQ1\_M} (100\% RULER)};
+
+  % =========================================================================
+  % PANEL F (Row 3 Right): Unified 4D Ladder -> Forward Bridge to Part 2
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.4}{11}\selectfont,text=scink,inner sep=0pt] at (253,156) {f};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,156) {Unified 4D ladder (Part 1 H-Twist + Part 2)};
+
+  % Horizontal rate ladder from 1.25 to 5.25 bpw
+  \draw[scink,line width=0.9pt] (262,92) -- (476,92);
+  \draw[scink,line width=0.9pt] (472,95) -- (476,92) -- (472,89);
+
+  % Part 1 highlight bracket (1.25..2.00)
+  \fill[scwashplum,fill opacity=0.22] (264,96) rectangle (346,136);
+  \draw[scaccent,line width=0.95pt] (264,96) rectangle (346,136);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scaccent] at (305,125) {Part 2 (This Paper)};
+  \node[anchor=center,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink] at (305,113) {Polytope shells};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted] at (305,103) {-24 ($T_{24}$) \& -600 ($2I$)};
+
+  % Part 2 highlight bracket (2.25..5.25)
+  \fill[scwashslate,fill opacity=0.24] (356,96) rectangle (478,136);
+  \draw[sccatslate,line width=0.9pt,dash pattern=on 3pt off 2pt] (356,96) rectangle (478,136);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=sccatslate] at (417,125) {Part 1 (H-Twist)};
+  \node[anchor=center,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink] at (417,113) {Radix $-(1{+}i)$ positional};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted] at (417,103) {H2--H5 ($T_{16}$), gauge, FPGA};
+
+  % Rate ticks along line
+  \foreach \x/\lbl/\sub in {282/1.50/-24, 330/2.00/-600, 372/2.25/H2, 405/3.25/H3, 438/4.25/H4, 468/5.25/H5} {
+    \fill[scink] (\x,92) circle (2.0pt);
+    \node[anchor=north,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,85) {\lbl};
+    \node[anchor=north,font=\sffamily\fontsize{6.7}{8.0}\selectfont,text=scmuted,inner sep=0pt] at (\x,75) {\sub};
+  }
+
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (255,40) {Why split at 2\,bpw: \textcolor{scmuted}{spherical tables saturate; positional scales}};
+  \node[anchor=west,font=\sffamily\fontsize{7.6}{9.2}\selectfont,text=scmuted,inner sep=0pt] at (255,16) {Both parts share \texttt{.tdgn}, RHT-64, LDLQ, and \texttt{int64} exactness};
+
+  \path (0,0) rectangle (489,516);
+\end{tikzpicture}

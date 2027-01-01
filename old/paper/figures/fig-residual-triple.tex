@@ -1,0 +1,37 @@
+% Conceptual figure: the exact residual triple factorization 2Q = 2^t elt(v) rho.
+% \input into a {figure} environment; requires tikz with arrows.meta.
+\begin{tikzpicture}[
+  font=\small,
+  blk/.style={draw, rounded corners=1pt, minimum height=2.4em, inner sep=5pt, align=center},
+  note/.style={font=\scriptsize, text=black!60, align=center},
+  >={Stealth[length=2mm]},
+  node distance=0.5cm and 0.9cm
+]
+  \node[blk, fill=blue!8] (q) {integer-lattice chunk\\ $2Q \in \mathbb{Z}^4$ (doubled)};
+
+  \node[blk, fill=black!4, right=of q] (val)
+    {$\sigma$-valuation\\ \scriptsize $a = \nu_2(N(2Q))$;\\ \scriptsize divide out $\sigma^a$};
+
+  \node[blk, fill=black!4, right=of val] (argmax)
+    {nearest unit\\ \scriptsize $u^\ast = \arg\max_{u \in V_{24}} \mathrm{Re}(\bar u\, g)$\\
+     \scriptsize fixed tie-break order};
+
+  \node[blk, fill=orange!12, right=of argmax, minimum width=10.5em] (out)
+    {\textbf{the triple} $(t,\ v,\ \rho)$\\[1pt]
+     $2Q = 2^{t}\,\mathrm{elt}(v)\,\rho$\\[-1pt]
+     \scriptsize exact, lossless; $\rho$ has odd norm};
+
+  \draw[->] (q) -- (val);
+  \draw[->] (val) -- (argmax);
+  \draw[->] (argmax) -- (out);
+
+  % the dial
+  \node[blk, fill=red!8, below=0.9 of out, minimum width=10.5em] (dial)
+    {the residual dial $b$\\[-1pt]
+     \scriptsize $b=\infty$: exact \ $\cdot$ \ $b=k$: top-$k$ bits \ $\cdot$ \ $b=0$: skeleton $\rho\!=\!1$\\
+     \scriptsize every lossy setting is a named, declared mode};
+  \draw[->] (out) -- (dial);
+
+  \node[note, below=0.9 of argmax, xshift=-1.8cm]
+    {$t$ carries scale \quad $v$ carries direction \quad $\rho$ carries everything else};
+\end{tikzpicture}

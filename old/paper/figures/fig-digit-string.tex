@@ -1,0 +1,41 @@
+% Conceptual figure: anatomy of a Feldspar codeword (spec v3.0 form) and the
+% three readings of the string. Requires tikz with arrows.meta, positioning, calc.
+\begin{tikzpicture}[
+  font=\small,
+  cell/.style={draw, minimum height=2.3em, inner sep=4pt, align=center},
+  lab/.style={font=\scriptsize, text=black!60, align=center},
+  blk/.style={draw, rounded corners=1pt, inner sep=5pt, align=center},
+  >={Stealth[length=2mm]}
+]
+  % ---- the string ------------------------------------------------------
+  \node[cell, fill=black!6,  minimum width=6.2em] (row) {row header\\ \scriptsize scale $2^{e}$, rate class};
+  \node[cell, fill=orange!15, minimum width=3.4em, right=0.4 of row] (twist) {twist\\ \scriptsize 1 bit};
+  \node[cell, fill=blue!10,  minimum width=6.4em, right=0.05 of twist] (head) {unit head $u$\\ \scriptsize 5-bit symbol, 24 units};
+  \node[cell, fill=green!12, minimum width=3.0em, right=0.05 of head] (d1) {$d_{T-1}$\\ \scriptsize 2 bits};
+  \node[cell, fill=green!12, minimum width=3.0em, right=0.05 of d1] (d2) {$\cdots$};
+  \node[cell, fill=green!12, minimum width=3.0em, right=0.05 of d2] (d3) {$d_{0}$\\ \scriptsize 2 bits};
+  \node[cell, fill=red!10, minimum width=3.4em, right=0.45 of d3, dashed] (glue) {glue\\ \scriptsize 2 bits/pair};
+
+  \node[lab, above=0.15 of head] {\textbf{head}: group orbit (symbolic)};
+  \node[lab, above=0.15 of d2] {\textbf{tail}: positional digits, radix $\beta$};
+  \node[lab, above=0.15 of glue] {$E_8$ pairing};
+
+  \draw[->, black!60] ($(d3.east)+(0.05,-0.55)$) -- ++(1.7,0)
+    node[lab, right] {append $\to$ refine\\ $+0.5$ bpw, $+3.01$ dB per digit;\\ truncate $\to$ coarsen, never re-encode};
+
+  \node[lab, below=0.5 of head, xshift=2.2em]
+    {$V = \beta^{t}\bigl(\beta^{T} u + \textstyle\sum_{k<T} \beta^{k} d_k\bigr)$
+     \quad --- an exact element of $2^{e}\Hq$};
+
+  % ---- three readings --------------------------------------------------
+  \node[blk, fill=blue!8,  below=1.7 of twist, xshift=-1.2em, text width=9.5em] (numeral)
+    {\textbf{numeral}\\ \scriptsize the value, exactly; suffix truncation = projection onto a $(\sqrt2)^{m}$-coarser lattice};
+  \node[blk, fill=orange!12, right=0.7 of numeral, text width=9.5em] (addr)
+    {\textbf{address}\\ \scriptsize length-$k$ prefix names a tile, diameter $\propto (\sqrt2)^{-k}$; branch-and-bound search};
+  \node[blk, fill=green!12, right=0.7 of addr, text width=9.5em] (sort)
+    {\textbf{sort key}\\ \scriptsize strings sort as integers into a space-filling order; prefix runs = shared partial sums};
+
+  \draw[->, black!50] ($(head.south)+(-0.4,0)$) -- (numeral.north);
+  \draw[->, black!50] ($(head.south)+(0.6,0)$) .. controls +(0.3,-0.5) .. (addr.north);
+  \draw[->, black!50] ($(d3.south)+(0,0)$) .. controls +(0.3,-0.7) .. (sort.north);
+\end{tikzpicture}

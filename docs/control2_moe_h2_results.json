@@ -1,0 +1,826 @@
+{
+  "control_key": "control_2_stage1_gauge_ablation",
+  "profile": "moe-h2",
+  "status": "complete",
+  "results": [
+    {
+      "id": "moe-h2__2a_full_ldlq",
+      "model": "qwen3-30b-a3b",
+      "engine": "twindragon-runtime-cuda",
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h2-c2-2a_full_ldlq.fspr",
+      "calibration": {
+        "pool": "cal6p_mix_bal",
+        "sources": [
+          "cal6p_mix_bal_qwen3_512x2048.pt"
+        ],
+        "pillars": [],
+        "contamination_guard_passed": true,
+        "prompt_hash_overlaps": 0,
+        "forbidden_splits_excluded": [
+          "wikitext2_test",
+          "wikitext2_any",
+          "gsm8k_test",
+          "mbpp_plus",
+          "humaneval_plus",
+          "math500",
+          "gpqa_diamond",
+          "simpleqa",
+          "ruler_eval",
+          "c4_val_eval"
+        ]
+      },
+      "storage": {
+        "total_params": 30532122624,
+        "file_bytes": 10129680366,
+        "file_gib": 9.434,
+        "whole_file_effective_bpw": 2.6542,
+        "body_bpw": 2.478,
+        "wire_bpw": 2.25,
+        "resident_ram_gib": 8.9794
+      },
+      "fidelity": {
+        "overall_ppl": 6.3682,
+        "wt2_ppl": 9.2114,
+        "teacher_kl": 0.1566,
+        "kl_se": 0.00813,
+        "teacher_kl_ci95": [
+          0.140665,
+          0.172535
+        ],
+        "top1_agree_pct": 87.01,
+        "top5_agree_pct": 99.14,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 9.2114,
+            "kl": 0.19854,
+            "top1": 82.94,
+            "top5": 98.63,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 21.525,
+            "kl": 0.14727,
+            "top1": 81.18,
+            "top5": 99.12,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.4483,
+            "kl": 0.08505,
+            "top1": 92.84,
+            "top5": 99.71,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 3.3879,
+            "kl": 0.19553,
+            "top1": 91.08,
+            "top5": 99.12,
+            "tokens": 1020
+          }
+        }
+      },
+      "summary": {
+        "humaneval_plus": {
+          "pass_at_1": 82.32,
+          "passed": 135,
+          "n": 164,
+          "loops": 0,
+          "se": 2.98,
+          "wilson_ci95": [
+            75.76,
+            87.4
+          ]
+        },
+        "mbpp_plus": {
+          "pass_at_1": 73.54,
+          "passed": 278,
+          "n": 378,
+          "loops": 0,
+          "se": 2.27,
+          "wilson_ci95": [
+            68.87,
+            77.73
+          ]
+        },
+        "math500": {
+          "acc": 82.0,
+          "correct": 410,
+          "n": 500,
+          "se": 1.72,
+          "wilson_ci95": [
+            78.39,
+            85.12
+          ]
+        },
+        "gpqa_diamond": {
+          "acc": 48.48,
+          "correct": 96,
+          "n": 198,
+          "se": 3.55,
+          "wilson_ci95": [
+            41.61,
+            55.4
+          ]
+        },
+        "simpleqa": {
+          "acc": 2.0,
+          "correct": 10,
+          "n": 500,
+          "se": 0.63,
+          "wilson_ci95": [
+            1.09,
+            3.64
+          ]
+        },
+        "ruler_longctx": {
+          "acc": 99.07,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 20344.1,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 97.22,
+              "correct": 35,
+              "n": 36,
+              "prefill_tok_s": 16741.3,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 91.67
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 12563.9,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 97.22
+          },
+          "n": 108,
+          "se": 0.92,
+          "wilson_ci95": [
+            94.93,
+            99.84
+          ]
+        }
+      },
+      "determinism": {
+        "det_mode": 2,
+        "backend": "x86_64-cuda",
+        "engine": "twindragon-runtime",
+        "n_prompts": 4,
+        "gen_tokens_per_prompt": 64,
+        "all_logits_fnv64": "1538e9c7170aef5f",
+        "all_gen_fnv64": "fa0bfe12b6e67745"
+      },
+      "eval_elapsed_s": 2384.7,
+      "status": "complete",
+      "profile": "moe-h2",
+      "variant": "2a_full_ldlq",
+      "label": "full-ldlq (0 gauge, 0 GD)",
+      "wall_time_s": {
+        "hessian_s": 351.7,
+        "cs_gauge_s": 0.0,
+        "ldlq_and_soft_relax_s": 556.3,
+        "total_stage1_s": 1067.1
+      }
+    },
+    {
+      "id": "moe-h2__2b_full_ldlq_cs_gauge",
+      "model": "qwen3-30b-a3b",
+      "engine": "twindragon-runtime-cuda",
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h2-c2-2b_full_ldlq_cs_gauge.fspr",
+      "calibration": {
+        "pool": "cal6p_mix_bal",
+        "sources": [
+          "cal6p_mix_bal_qwen3_512x2048.pt"
+        ],
+        "pillars": [],
+        "contamination_guard_passed": true,
+        "prompt_hash_overlaps": 0,
+        "forbidden_splits_excluded": [
+          "wikitext2_test",
+          "wikitext2_any",
+          "gsm8k_test",
+          "mbpp_plus",
+          "humaneval_plus",
+          "math500",
+          "gpqa_diamond",
+          "simpleqa",
+          "ruler_eval",
+          "c4_val_eval"
+        ]
+      },
+      "storage": {
+        "total_params": 30532122624,
+        "file_bytes": 10129680366,
+        "file_gib": 9.434,
+        "whole_file_effective_bpw": 2.6542,
+        "body_bpw": 2.478,
+        "wire_bpw": 2.25,
+        "resident_ram_gib": 8.9794
+      },
+      "fidelity": {
+        "overall_ppl": 6.4654,
+        "wt2_ppl": 9.2715,
+        "teacher_kl": 0.16214,
+        "kl_se": 0.00875,
+        "teacher_kl_ci95": [
+          0.14499,
+          0.17929
+        ],
+        "top1_agree_pct": 86.79,
+        "top5_agree_pct": 98.9,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 9.2715,
+            "kl": 0.20117,
+            "top1": 82.75,
+            "top5": 98.63,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 21.5277,
+            "kl": 0.14927,
+            "top1": 80.69,
+            "top5": 98.63,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.5422,
+            "kl": 0.08454,
+            "top1": 93.63,
+            "top5": 99.71,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 3.4436,
+            "kl": 0.21357,
+            "top1": 90.1,
+            "top5": 98.63,
+            "tokens": 1020
+          }
+        }
+      },
+      "summary": {
+        "humaneval_plus": {
+          "pass_at_1": 84.15,
+          "passed": 138,
+          "n": 164,
+          "loops": 0,
+          "se": 2.85,
+          "wilson_ci95": [
+            77.79,
+            88.95
+          ]
+        },
+        "mbpp_plus": {
+          "pass_at_1": 72.75,
+          "passed": 275,
+          "n": 378,
+          "loops": 0,
+          "se": 2.29,
+          "wilson_ci95": [
+            68.05,
+            76.99
+          ]
+        },
+        "math500": {
+          "acc": 82.6,
+          "correct": 413,
+          "n": 500,
+          "se": 1.7,
+          "wilson_ci95": [
+            79.03,
+            85.67
+          ]
+        },
+        "gpqa_diamond": {
+          "acc": 41.92,
+          "correct": 83,
+          "n": 198,
+          "se": 3.51,
+          "wilson_ci95": [
+            35.26,
+            48.88
+          ]
+        },
+        "simpleqa": {
+          "acc": 2.6,
+          "correct": 13,
+          "n": 500,
+          "se": 0.71,
+          "wilson_ci95": [
+            1.53,
+            4.4
+          ]
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 20307.1,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 16709.8,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 12572.0,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          },
+          "n": 108,
+          "se": 0.0,
+          "wilson_ci95": [
+            96.57,
+            100.0
+          ]
+        }
+      },
+      "determinism": {
+        "det_mode": 2,
+        "backend": "x86_64-cuda",
+        "engine": "twindragon-runtime",
+        "n_prompts": 4,
+        "gen_tokens_per_prompt": 64,
+        "all_logits_fnv64": "d312b5d01daaabd4",
+        "all_gen_fnv64": "50f0f660a3e54d8d"
+      },
+      "eval_elapsed_s": 2583.0,
+      "status": "complete",
+      "profile": "moe-h2",
+      "variant": "2b_full_ldlq_cs_gauge",
+      "label": "full-ldlq + Theorem 5 CS gauge only (0 GD)",
+      "wall_time_s": {
+        "hessian_s": 681.5,
+        "cs_gauge_s": 0.1,
+        "ldlq_and_soft_relax_s": 967.1,
+        "total_stage1_s": 1801.1
+      }
+    },
+    {
+      "id": "moe-h2__2c_full_ldlq_cs_gauge_soft",
+      "model": "qwen3-30b-a3b",
+      "engine": "twindragon-runtime-cuda",
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h2-c2-2c_full_ldlq_cs_gauge_soft.fspr",
+      "calibration": {
+        "pool": "cal6p_mix_bal",
+        "sources": [
+          "cal6p_mix_bal_qwen3_512x2048.pt"
+        ],
+        "pillars": [],
+        "contamination_guard_passed": true,
+        "prompt_hash_overlaps": 0,
+        "forbidden_splits_excluded": [
+          "wikitext2_test",
+          "wikitext2_any",
+          "gsm8k_test",
+          "mbpp_plus",
+          "humaneval_plus",
+          "math500",
+          "gpqa_diamond",
+          "simpleqa",
+          "ruler_eval",
+          "c4_val_eval"
+        ]
+      },
+      "storage": {
+        "total_params": 30532122624,
+        "file_bytes": 10129680366,
+        "file_gib": 9.434,
+        "whole_file_effective_bpw": 2.6542,
+        "body_bpw": 2.478,
+        "wire_bpw": 2.25,
+        "resident_ram_gib": 8.9794
+      },
+      "fidelity": {
+        "overall_ppl": 6.3345,
+        "wt2_ppl": 9.0428,
+        "teacher_kl": 0.15172,
+        "kl_se": 0.00829,
+        "teacher_kl_ci95": [
+          0.135472,
+          0.167968
+        ],
+        "top1_agree_pct": 86.81,
+        "top5_agree_pct": 99.17,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 9.0428,
+            "kl": 0.19614,
+            "top1": 83.04,
+            "top5": 98.92,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 21.1394,
+            "kl": 0.13431,
+            "top1": 80.69,
+            "top5": 99.31,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.507,
+            "kl": 0.08065,
+            "top1": 93.14,
+            "top5": 99.61,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 3.3596,
+            "kl": 0.19577,
+            "top1": 90.39,
+            "top5": 98.82,
+            "tokens": 1020
+          }
+        }
+      },
+      "summary": {
+        "humaneval_plus": {
+          "pass_at_1": 84.15,
+          "passed": 138,
+          "n": 164,
+          "loops": 0,
+          "se": 2.85,
+          "wilson_ci95": [
+            77.79,
+            88.95
+          ]
+        },
+        "mbpp_plus": {
+          "pass_at_1": 71.96,
+          "passed": 272,
+          "n": 378,
+          "loops": 0,
+          "se": 2.31,
+          "wilson_ci95": [
+            67.23,
+            76.25
+          ]
+        },
+        "math500": {
+          "acc": 81.0,
+          "correct": 405,
+          "n": 500,
+          "se": 1.75,
+          "wilson_ci95": [
+            77.33,
+            84.2
+          ]
+        },
+        "gpqa_diamond": {
+          "acc": 48.99,
+          "correct": 97,
+          "n": 198,
+          "se": 3.55,
+          "wilson_ci95": [
+            42.11,
+            55.91
+          ]
+        },
+        "simpleqa": {
+          "acc": 2.2,
+          "correct": 11,
+          "n": 500,
+          "se": 0.66,
+          "wilson_ci95": [
+            1.23,
+            3.9
+          ]
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 20380.8,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 16750.2,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 12604.6,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          },
+          "n": 108,
+          "se": 0.0,
+          "wilson_ci95": [
+            96.57,
+            100.0
+          ]
+        }
+      },
+      "determinism": {
+        "det_mode": 2,
+        "backend": "x86_64-cuda",
+        "engine": "twindragon-runtime",
+        "n_prompts": 4,
+        "gen_tokens_per_prompt": 64,
+        "all_logits_fnv64": "c48ee98b13382491",
+        "all_gen_fnv64": "0cf8bcf23b322665"
+      },
+      "eval_elapsed_s": 2647.8,
+      "status": "complete",
+      "profile": "moe-h2",
+      "variant": "2c_full_ldlq_cs_gauge_soft",
+      "label": "full-ldlq + Theorem 5 CS gauge + Soft H-Twist (100 GD)",
+      "wall_time_s": {
+        "hessian_s": 692.0,
+        "cs_gauge_s": 0.1,
+        "ldlq_and_soft_relax_s": 2786.0,
+        "total_stage1_s": 3635.0
+      }
+    },
+    {
+      "id": "moe-h2__2d_seq_plain_cs_gauge_kl",
+      "model": "qwen3-30b-a3b",
+      "engine": "twindragon-runtime-cuda",
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-moe-h2-c2-2d_seq_plain_cs_gauge_kl-kl960.fspr",
+      "calibration": {
+        "pool": "cal6p_mix_bal+uniform-8p",
+        "sources": [
+          "cal6p_mix_bal_qwen3_512x2048.pt",
+          "pillar_pool/qwen3-30b-a3b__*__256x1024_k64.pt"
+        ],
+        "pillars": [
+          "olmoe_dclm",
+          "olmoe_starcoder",
+          "olmoe_stem_wiki",
+          "olmoe_math",
+          "dolmino_qa_tagged",
+          "onpolicy_chat_qa",
+          "onpolicy_code",
+          "onpolicy_think_math"
+        ],
+        "contamination_guard_passed": true,
+        "prompt_hash_overlaps": 0,
+        "forbidden_splits_excluded": [
+          "wikitext2_test",
+          "wikitext2_any",
+          "gsm8k_test",
+          "mbpp_plus",
+          "humaneval_plus",
+          "math500",
+          "gpqa_diamond",
+          "simpleqa",
+          "ruler_eval",
+          "c4_val_eval"
+        ]
+      },
+      "storage": {
+        "total_params": 30532122624,
+        "file_bytes": 10129680366,
+        "file_gib": 9.434,
+        "whole_file_effective_bpw": 2.6542,
+        "body_bpw": 2.478,
+        "wire_bpw": 2.25,
+        "resident_ram_gib": 8.9794
+      },
+      "fidelity": {
+        "overall_ppl": 5.6706,
+        "wt2_ppl": 8.1749,
+        "teacher_kl": 0.1182,
+        "kl_se": 0.00601,
+        "teacher_kl_ci95": [
+          0.10642,
+          0.12998
+        ],
+        "top1_agree_pct": 88.97,
+        "top5_agree_pct": 99.24,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 8.1749,
+            "kl": 0.16105,
+            "top1": 85.39,
+            "top5": 98.53,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 19.7083,
+            "kl": 0.09433,
+            "top1": 85.69,
+            "top5": 99.61,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.247,
+            "kl": 0.06232,
+            "top1": 94.02,
+            "top5": 99.71,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 2.8561,
+            "kl": 0.1551,
+            "top1": 90.78,
+            "top5": 99.12,
+            "tokens": 1020
+          }
+        }
+      },
+      "summary": {
+        "humaneval_plus": {
+          "pass_at_1": 81.1,
+          "passed": 133,
+          "n": 164,
+          "loops": 0,
+          "se": 3.06,
+          "wilson_ci95": [
+            74.42,
+            86.35
+          ]
+        },
+        "mbpp_plus": {
+          "pass_at_1": 73.28,
+          "passed": 277,
+          "n": 378,
+          "loops": 0,
+          "se": 2.28,
+          "wilson_ci95": [
+            68.6,
+            77.49
+          ]
+        },
+        "math500": {
+          "acc": 83.4,
+          "correct": 417,
+          "n": 500,
+          "se": 1.66,
+          "wilson_ci95": [
+            79.89,
+            86.4
+          ]
+        },
+        "gpqa_diamond": {
+          "acc": 43.94,
+          "correct": 87,
+          "n": 198,
+          "se": 3.53,
+          "wilson_ci95": [
+            37.21,
+            50.9
+          ]
+        },
+        "simpleqa": {
+          "acc": 3.2,
+          "correct": 16,
+          "n": 500,
+          "se": 0.79,
+          "wilson_ci95": [
+            1.98,
+            5.13
+          ]
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 20249.3,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 16678.1,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 12633.2,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          },
+          "n": 108,
+          "se": 0.0,
+          "wilson_ci95": [
+            96.57,
+            100.0
+          ]
+        }
+      },
+      "determinism": {
+        "det_mode": 2,
+        "backend": "x86_64-cuda",
+        "engine": "twindragon-runtime",
+        "n_prompts": 4,
+        "gen_tokens_per_prompt": 64,
+        "all_logits_fnv64": "591d6428e86b8189",
+        "all_gen_fnv64": "7a6d7e1bc03ca2d6"
+      },
+      "eval_elapsed_s": 2703.5,
+      "status": "complete",
+      "profile": "moe-h2",
+      "variant": "2d_seq_plain_cs_gauge_kl",
+      "label": "seq-plain + Theorem 5 CS gauge + Stage 3 KL (0 Soft GD, 0 BCD)",
+      "wall_time_s": {
+        "hessian_s": 613.3,
+        "cs_gauge_s": 0.2,
+        "ldlq_and_soft_relax_s": 1091.8,
+        "total_stage1_s": 1993.4,
+        "stage3_kl_s": 16348.8
+      }
+    }
+  ]
+}

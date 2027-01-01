@@ -1,0 +1,13 @@
+config	prefill
+Td-h3	3638
+Td-h23	3822
+Td-h2	3850
+Twindragon-600	4208
+Twindragon-24	4006
+llama.cpp Q3_K_M	1636
+llama.cpp Q2_K	1748
+llama.cpp IQ2_XS	1662
+llama.cpp IQ1_M	882
+vLLM AWQ-W4A16	8466
+vLLM W4A16 (CT)	9368
+vLLM MXFP4	6001

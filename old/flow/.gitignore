@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data.txt
+data/
+*.zip
+.modal.toml
+results/smoke_r2/

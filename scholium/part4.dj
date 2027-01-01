@@ -1,0 +1,177 @@
+{kind="Paper" version="0.2" date="2026-12-28" author="David Cox; Daniel Weidele" short="Part 4: Hardware RTL" order="4"}
+# Twindragon, part 4: Multiplier-free, floating-point-free RTL for LLM inference
+
+{.lede}
+Synthesizable, zero-DSP, bit-exact int64 SystemVerilog datapaths on LUT6 FPGAs, covering runtime-table H-Twist, code-to-code compute, and zero-FP emission.
+
+{title="Abstract"}
+::: note
+This paper presents and evaluates synthesizable, bit-exact `int64` SystemVerilog RTL datapaths for Twindragon H-Twist (Part 1, $`T_{16}`), Twindragon-24 (Part 2, $`T_{24}`), and Part 3's fully codebook-resident code-to-code (`gemv_coded` + `fld_emit_nearest`) arithmetic with zero multipliers and zero floating-point units. On an AMD `XCVU47P` FPGA (Vivado 2025.2, DSP packing enabled), a four-channel (128-PE) H-Twist build closes timing in the pipelined compute core (272.6 MHz at `A8`), matches our Rust reference with 0 bit errors in Verilator co-simulation, uses 0/9,024 `DSP48E2` blocks (11.3% LUTs), and yields an `available` AWS F2 bitstream (`agfi-08859392178899d76`). Controlled 250 MHz post-route comparisons across nine 128-lane (512 weights/cycle) cores show that the cost on `LUT6` FPGAs depends on the activation format: runtime $`T_{16}` tables for `INT8`/`INT16` activations map to discrete `LUT6+MUXF7` trees (1.37x LUTs and 2.46x dynamic power vs. a LUT multiplier, or 2.09x vs. `mac_dsp_a8`, at $`K=4`), whereas keeping activations in the Hurwitz codebook (2.75 bpa) replaces the runtime table with a fixed 24x24x4-bit ROM (~29 LUTs/ch, 0 BRAM). The code-to-code cores (`coded_t0_4ch` at 2.0 bpw; `coded_t2_4ch` at 3.0 bpw) close 275.0-277.3 MHz with 0 `DSP48E2`, 18,586-26,886 LUTs (1.17x-1.69x fewer than `mac_lut_a8`), 1,024 `CARRY8` (3.25x fewer), and 0.397-0.612 W dynamic power—1.33x-2.05x lower dynamic power than hardened `DSP48E2` INT4xINT8 MACs (0.814 W)—paired with a zero-FP codebook emitter (`emit_4ch`, ~3.38k LUTs and ~0.10 W/unit, 0 mismatches across 26,705 vectors).
+:::
+
+## Introduction
+
+[Part 1](part1.dj), [Part 2](part2.dj), and [Part 3](part3.dj) run Twindragon on commodity CPUs and GPUs, which already contain multiply-accumulate units. This study evaluates the underlying select-add arithmetic on commercial `LUT6` FPGAs. There are three findings: (1) runtime-table H-Twist (`A8`/`A16`, $`K=4`) uses zero `DSP48E2` blocks, agrees with Rust in `int64` with 0 bit errors, and has a shared 20-adder $`T_{16}+T_{24}` butterfly, conjugated backward reuse, and a working AWS F2 bitstream, but costs 1.37x LUTs and 2.46x dynamic power vs. a LUT multiplier (2.09x vs. `mac_dsp_a8`) under discrete `LUT6+MUXF7` trees; (2) keeping activations inside the Hurwitz codebook (`coded_t0_4ch` / `coded_t2_4ch` + zero-FP `emit_4ch`) eliminates the runtime table builder and gives 2.05x lower dynamic power than hardened `DSP48E2` INT4xINT8 MACs (0.397 W vs. 0.814 W) with 0 DSPs; and (3) generic near-memory placement gives a 28x to 218x off-memory host-link traffic reduction regardless of weight format ([](#nmp-flow)).
+
+{#nmp-flow .wide caption="Near-memory matrix-vector data path: weights stay inside 64-byte-aligned local memory channels while only activations and exact int64 outputs cross the host link."}
+``` diagram
+flow
+lane "Host"
+  outside host "Host CPU" "broadcasts x once"
+lane "Near-memory (128 PEs)"
+  do csr "BAR0 CSR & broadcast" "1,750 LUT"
+  do rht "Online RHT-64" "7 cycles, 0 DSP"
+  do tbl "Shared T16/T24 butterfly" "20 adders, 162 LUT"
+  do pe "32 select-add PEs / ch" "exact int64 accum."
+  store mem "Local HBM / DRAM" "64 B cachelines"
+host > csr "x"
+csr > rht > tbl > pe
+pe > host "int64 result y"
+mem > pe "local weights"
+main host csr rht tbl pe
+mark tbl pe
+```
+
+## Unified butterfly and conjugated backward reuse
+
+Given an activation 4-vector $`(a, b, c, d)`, our 20-adder RTL butterfly computes 4 pair sums/differences in Stage 1, 8 sums for $`T_{16}[0..7]`, and 8 sums for $`T_{16}[8..15]`. Tapping Stage 1 wires and adding wired 1-bit shifts generates all 32 sign-folded entries of Twindragon-24 with zero extra adders, fitting in eleven `RAM32X1D` LUTRAMs. Inside each unified processing element, transposing an isoclinic $`4 \times 4` H-Twist block for backward passes reduces to conditionally flipping at most four bits per nibble with no lookup table.
+
+## Co-simulation and link-traffic scaling
+
+Cycle-accurate Verilator 5.054 co-simulation matches our Rust and C references with zero bit errors across all `int64` lanes: five H2/H3/H4/RHT64 matvecs up to $`512 \times 512` against `matvec_htwist_ref`, exhaustive verification of all 64 Twindragon-24 codewords across 32 signed `int8` vectors (2,048 dots) and all 32 conjugated H-Twist nibble states, 32,768 four-weight dot products each for `coded_t0_4ch` and `coded_t2_4ch` against `fld_symbol_dot2`, and 26,705 residual vectors at 1/cycle for `twindragon_emit_nearest` against `fld_emit_nearest`.
+
+{#cosim-table .wide}
+| workload | bit errors | cycles | latency @250 MHz | throughput @250 MHz | local HDM | host link |
+|---|---:|---:|---:|---:|---:|---:|
+| H2-Twist 140x64 | 0 | 108 | 0.43 us | 20.74 GW/s | 80 lines | 34 lines (2.35x) |
+| H3-Twist 180x108 | 0 | 273 | 1.09 us | 17.80 GW/s | 312 lines | 36 lines (8.67x) |
+| H4+RHT64 256x256 | 0 | 492 | 1.97 us | 33.30 GW/s | 580 lines | 40 lines (14.50x) |
+{.main}
+| H4-Twist 512x512 | 0 | 1,733 | 6.93 us | 37.82 GW/s | 2,240 lines | 80 lines (28.00x) |
+{.subject}
+| H4+RHT64 512x512 | 0 | 1,814 | 7.26 us | 36.13 GW/s | 2,244 lines | 80 lines (28.05x) |
+
+^ Verilator 5.054 co-simulation of the unpipelined 4-channel baseline evaluated at 250 MHz (the pipelined v3 Vivado build closes 250 MHz post-route at 36.39 GW/s with +4 drain cycles on 512x512).
+
+Keeping weights inside local memory causes local reads to grow as $`O(d^2)` while host link traffic grows only as $`O(d)`, cutting off-memory link bytes by 28 times at $`512^2` and 218 times at $`4{,}096^2` in `A16/i64` (435 times in `A8/i32`; [](#hw-link)). That reduction is a property of near-memory compute; Twindragon makes the local datapath multiplier-free and bit-exact with software.
+
+{#hw-link .evidence caption="Local weight reads vs. host-link traffic per d x d H4-Twist matrix-vector product (KiB, log-log scale). Local reads scale quadratically while host-link traffic scales linearly."}
+``` figure
+line hw-link-data
+x dim "matrix dimension d" log
+y "traffic per matvec, KiB" log
+subject local_kib "Local memory reads" "Local"
+target link_a16_kib "Host link (A16/i64)" "Link A16"
+comparand link_a8_kib "Host link (A8/i32)" "Link A8"
+wash local_kib link_a16_kib
+points
+claim local_kib above link_a16_kib, at the end
+```
+
+{#hw-link-data file="data/hw_link_traffic.tsv"}
+``` tsv
+dim	local_kib	link_a16_kib	link_a8_kib
+64	2.12	0.62	0.31
+128	8.50	1.25	0.62
+256	34.00	2.50	1.25
+512	136.00	5.00	2.50
+1024	544.00	10.00	5.00
+2048	2176.00	20.00	10.00
+4096	8704.00	40.00	20.00
+```
+
+## UltraScale+ resource budget and Vivado place-and-route
+
+Yosys 0.72 UltraScale+ pre-layout synthesis (`ACT_W=8`, DSP packing enabled) infers zero `DSP48` blocks across every module. Per channel (26,562 LUTs = 2.04 percent of an XCVU47P), the 32 select-add processing elements account for 56.4 percent of logic. Unifying the processing element to support H-Twist, conjugation, and Twindragon-24 adds 157 LUTs per lane (468 to 625 LUTs, +34 percent). Linearly projecting to 16 channels (512 PEs) uses 32.6 percent of an XCVU47P's LUTs and 0 of 9,024 `DSP48` blocks ([](#hw-stage)).
+
+{#hw-luts .held}
+``` figure
+bars hw-luts-data
+name module
+value luts "pre-layout LUTs per channel"
+first greatest
+subject "32 select-add PEs" "32 PEs"
+claim "32 select-add PEs" highest
+```
+
+{#hw-luts-data file="data/hw_lut_modules.tsv"}
+``` tsv
+module	luts
+32 select-add PEs	14976
+Online RHT-64	5315
+Engine control & SRAM	4364
+CXL CSR & arbiter	1750
+Shared T16 builder	157
+```
+
+{#hw-scale .held}
+``` figure
+bars hw-scale-data
+name config
+value vu47p "share of XCVU47P LUTs"
+first least
+subject "4 channels (128 PEs, co-sim)" "4 channels (128 PEs)"
+```
+
+{#hw-scale-data file="data/hw_channel_scale.tsv"}
+``` tsv
+config	vu47p:%
+1 channel (32 PEs)	2.04
+4 channels (128 PEs, co-sim)	8.15
+16 channels (512 PEs, proj.)	32.60
+```
+
+{#hw-stage .wide caption="Pre-layout Yosys 0.72 UltraScale+ LUT budget (0 DSP48 blocks across every module). Left: per-channel breakdown (26,562 LUTs). Right: scaling to 16 channels (projected)."}
+``` stage
+together hw-luts hw-scale
+order hw-luts hw-scale
+panel hw-luts "LUTs per channel by module"
+panel hw-scale "Share of XCVU47P capacity"
+```
+
+### End-to-end AMD Vivado 2025.2 place-and-route and AWS F2 AFI
+
+Wrapping the four-channel (128-PE, `ACT_W=16`, 4x online RHT-64) H-Twist engine as an AWS EC2 F2 Custom Logic top (`cl_twindragon`) inside `xdma_shell` targeting `xcvu47p-fsvh2892-2-e` with 2 MiB on-chip URAM HDM, two-stage SLR-crossing AXI4 skid slices, and a per-channel registered reset tree confirms 0/9,024 `DSP48E2` blocks under DSP packing enabled ([](#vivado-table)). Pipelining the compute datapath with four-way fanout-replicated $`T_{16}` registers, a per-PE delta register (+4 cycles / 0.22% on 512x512), and algebraic two's-complement sign folding eliminates 512 negator `CARRY8` chains across 128 PEs. This cuts full-chip `CARRY8` count by 22% (5,211 to 4,059) and reduces LUTs to 147,280 (11.3%). 100% of compute-core paths meet 250 MHz, and full-chip TNS falls by 84% from v1 to v3 (`WHS = 0.000 ns` across 142,107 endpoints; full-chip $`F_{\max} = 181.4` MHz bounded solely by the cross-channel broadcast URAM arbiter). Both v2 and v3 checkpoints passed AWS `pr_verify`, DRC, and encrypted bitstream generation, producing `available` F2 AFIs (`agfi-08859392178899d76`; `afi-0257863a74578f4ba` in `us-east-1`, `afi-0ef52f9d0a1e75e6f` in `us-west-2`).
+
+{#vivado-table .wide}
+| metric (cl_twindragon v3, XCVU47P) | used / meas. | avail. / tgt. | share / status |
+|---|---:|---:|---|
+{.main}
+| DSP48E2 blocks (DSP packing on) | 0 | 9,024 | 0.00% (verified 0-DSP) |
+| LUTs (LUT1-LUT6) + MUX + C8 | 147,280 | 1,303,680 | 11.3% (-22% C8: 4,059 vs. 5,211) |
+| Flip-flops (FDCE/FDRE/FDPE) | 48,425 | 2,607,360 | 1.86% (SLR slices + 3-stg PE pipe) |
+| URAM288 (local HDM) | 64 | 960 | 6.67% (exact 2 MiB HDM) |
+| Block RAM (RAMB36E2/18E2) | 28 / 4 | 2,016 | 1.49% (4x 16 KiB act_sram) |
+| Post-route hold (WHS / THS) | 0.000 ns / 0.000 | >= 0 ns (142k ep) | MET (0 failing) |
+| Compute-core setup (pipelined) | 272.6 / 235.8 MHz | 250 MHz | MET @A8 (+0.332 ns), 0 core viol. |
+| Full-chip setup (URAM bcast) | 181.4 MHz (-1.514) | 4.0 / 8.0 ns | TNS -84% v1->v3 (+2.49 ns @125) |
+{.subject}
+| AWS F2 AFI (pr_verify + bitstream) | available | xdma_shell | agfi-08859392178899d76 |
+
+^ End-to-end AMD Vivado 2025.2 `XCVU47P` place-and-route, timing, and encrypted AWS EC2 F2 AFI verification.
+
+### Controlled nine-way post-route comparison: H-Twist, INT4 MACs, and Code-to-Code + Zero-FP Emitter
+
+Under identical Vivado 2025.2 `xcvu47p-fsvh2892-2-e` out-of-context place-and-route and power analysis at 250 MHz across eight iso-throughput 128-lane (512 weights/cycle, `int64` acc.) compute cores plus a 4-channel zero-FP codebook emitter array ([](#mac-table)), the cost depends strongly on how activations are represented. Runtime-table H-Twist (`htwist_a8`) maps to discrete `LUT6+MUXF7` trees (1.37x LUTs and 2.46x dynamic power vs. `mac_lut_a8`, or 2.09x vs. `mac_dsp_a8`). Keeping activations as 2.75 bpa Hurwitz numerals replaces the runtime table builder with a fixed sign-folded 24x24x4-bit ROM per channel (114 LUTs across 4 channels ~29 LUTs/ch, 0 BRAM). Verified bit-exact (0 mismatches across 32,768 4-weight dot products each vs. our C reference), `coded_t0_4ch` ($`T=0`, 2.0 bpw) closes 275.0 MHz using 18,586 LUTs (1.69x fewer than `mac_lut_a8`), 13,607 FFs (38% fewer than `mac_dsp_a8`), 1,024 `CARRY8` (accumulator-only), 0 `DSP48E2`, and 0.397 W dynamic power—2.05x lower than hardened `DSP48E2` INT4xINT8 MACs (0.814 W). Even 3.0 bpw `coded_t2_4ch` (26,886 LUTs, 277.3 MHz, 0.612 W dynamic) beats both `mac_lut_a8` and `mac_dsp_a8` on dynamic power with 0 DSPs. Paired with `emit_4ch` (4 parallel $`W=48` zero-FP, zero-multiplier `fld_emit_nearest` units, 0 mismatches across 26,705 vectors; ~3.38k LUTs and ~0.10 W per unit, amortizing one emitter over an entire 128-lane core), one layer's outputs reach the next with zero multipliers and zero floating point.
+
+{#mac-table .wide}
+| core (512 w/cyc, XCVU47P) | clb luts | clb ffs | carry8 | dsp48 | Fmax (WNS) | dyn. (W) | tot. (W) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+{.subject}
+| coded_t0_4ch (T=0, 2.0 bpw) | 18,586 | 13,607 | 1,024 | 0 | 275.0 (+0.36) | 0.397 | 3.678 |
+{.subject}
+| coded_t2_4ch (T=2, 3.0 bpw) | 26,886 | 15,891 | 1,024 | 0 | 277.3 (+0.39) | 0.612 | 3.897 |
+| htwist_a8 (H2-H4, 0-DSP) | 43,086 | 15,325 | 1,600 | 0 | 272.6 (+0.33) | 1.703 | 5.012 |
+| mac_dsp_a8 (INT4xINT8) | 17,125 | 22,045 | 1,280 | 512 | 297.6 (+0.64) | 0.814 | 4.103 |
+| mac_lut_a8 (INT4xINT8, 0-DSP) | 31,452 | 20,804 | 3,328 | 0 | 292.0 (+0.58) | 0.691 | 3.978 |
+| htwist_a16 (H2-H4, 0-DSP) | 67,147 | 18,523 | 2,032 | 0 | 235.8 (-0.24) | 3.288 | 6.631 |
+| mac_dsp_a16 (INT4xINT16) | 20,955 | 26,693 | 1,408 | 512 | 269.3 (+0.29) | 0.992 | 4.285 |
+| mac_lut_a16 (INT4xINT16, 0-DSP) | 49,911 | 26,435 | 4,480 | 0 | 276.0 (+0.38) | 0.977 | 4.270 |
+{.subject}
+| emit_4ch (4x W=48 zero-FP) | 13,535 | 4,328 | 788 | 0 | 191.9 (-1.21) | 0.411 | 3.692 |
+
+^ Controlled Vivado 2025.2 `XCVU47P` post-route utilization, timing (250 MHz target), and power across eight 128-lane (512 weights/cycle) compute cores plus the 4-channel zero-FP codebook emitter.
+
+## Limitations and wall-clock scope
+
+These measurements have four main limitations: (1) wall-clock throughput on an FPGA remains bounded by board memory bandwidth and clock rate—15 instances of `coded_t0_4ch` (~279k LUTs = 21% of `XCVU47P`, 0 DSPs, ~6 W dynamic) saturate all 460 GB/s of HBM2 for 2.0 bpw batch-1 decode (~260 tok/s ceiling on a 7B model, 2x INT4 on the same HBM2 pins), while compute-bound prefill and HBM3e datacenter GPUs (3.35-8 TB/s) remain faster in absolute wall-clock time without matching HBM3e/CXL bandwidth or ASIC silicon; (2) explicit `RAM32X1D` distributed `LUTRAM` mapping for runtime-table H-Twist ($`K=4`) remains unmeasured; (3) pipelining the cross-channel broadcast URAM arbiter in `cl_twindragon` (181.4 MHz) and Stage 1 of `emit_4ch` (191.9 MHz) past 250 MHz is left to future work; and (4) physical board execution on `f2.6xlarge` / HBM2 silicon awaits cloud quota activation.

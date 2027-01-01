@@ -1,0 +1,302 @@
+\documentclass[numbered]{scholium}
+
+% Additional Scholium v0.63 color tokens
+\definecolor{sccomparand}{HTML}{9BBBDC}
+\definecolor{sccatslate}{HTML}{1D4A86}
+\definecolor{scsecondary}{HTML}{3F7366}
+\definecolor{scwarning}{HTML}{8C2D63}
+\definecolor{scwashplum}{HTML}{763E94}
+\definecolor{scwashslate}{HTML}{467DBE}
+\definecolor{scwashlavender}{HTML}{7876A5}
+\definecolor{scplanned}{HTML}{C62828}
+\definecolor{scamber}{HTML}{C67D24}
+
+% Full-page Scholium Plate (exclusive to Part 2)
+\newcounter{scplate}
+\makeatletter
+\newcommand{\scplatecaption}[1]{%
+  \par\vspace{10pt}%
+  {\fontsize{9.3}{12.8}\selectfont\color{scmuted}%
+   \textcolor{scink}{\sc@caps plate \thescplate.}\enspace #1\par}%
+}
+\makeatother
+\newenvironment{scplate}{%
+  \clearpage\thispagestyle{empty}\refstepcounter{scplate}%
+  \vspace*{-0.18in}\noindent%
+}{%
+  \clearpage%
+}
+
+% Keep framed blocks from splitting across pages
+\makeatletter
+\renewenvironment{sc@block}[1]{%
+  \par\addvspace{8pt}\noindent\begin{minipage}{\linewidth}%
+  {\color{scink}\hrule height .75pt}\nobreak\vskip 5pt%
+  {\sffamily\bfseries\fontsize{9}{12}\selectfont #1}\enspace\ignorespaces%
+}{%
+  \par\nobreak\vskip 5pt{\color{scrule}\hrule height .5pt}%
+  \end{minipage}\par\addvspace{9pt}%
+}
+% Full-width (6.8in) Abstract on Page 1
+\newsavebox\sc@absbox
+\renewenvironment{abstract}{%
+  \par\addvspace{6pt}\noindent\begin{lrbox}\sc@absbox\begin{minipage}{6.8in}%
+  {\color{scink}\hrule height .75pt}\nobreak\vskip 5pt%
+  {\sffamily\bfseries\fontsize{9}{12}\selectfont Abstract}\enspace\ignorespaces%
+}{%
+  \par\nobreak\vskip 5pt{\color{scrule}\hrule height .5pt}%
+  \end{minipage}\end{lrbox}\noindent\makebox[\textwidth][l]{\usebox\sc@absbox}\par\addvspace{6pt}%
+}
+\renewcommand\sc@glyph{\tikz[x=.065em,y=.065em,baseline=-.3em]{\begin{scope}[rotate=45,rounded corners=.115em]\draw[scaccent,line width=.1em](-5.1,-1.9)rectangle++(5.9,3.8);\draw[scaccent,line width=.1em](-.8,-1.9)rectangle++(5.9,3.8);\end{scope}}\nobreak\hspace{.22em}}
+\renewcommand\link[2]{\href{#1}{\mbox{\sc@glyph\textcolor{scaccent}{#2}}}}
+\renewcommand\maketitle{\thispagestyle{plain}\begingroup\parskip0pt
+ \noindent\makebox[\textwidth][l]{\begin{minipage}{6.8in}%
+  \begin{minipage}[b]{5.10in}%
+   \sc@mark\hspace{4pt}{\fontsize{10.5}{13}\selectfont\color{scmuted}\sc@caps\MakeLowercase{\@kind} · \MakeLowercase{\@date}}\par\vskip 12pt
+   {\raggedright\hyphenpenalty10000 \sc@title\fontsize{23}{26}\selectfont\@title\par}\vskip 9pt
+   {\raggedright\hyphenpenalty10000 \sffamily\fontsize{11}{15}\selectfont\@author\par}\vskip 3pt
+   {\raggedright\hyphenpenalty10000 \fontsize{9.3}{12.8}\selectfont\color{scmuted}\@affil\par}%
+  \end{minipage}\hfill%
+  \begin{minipage}[b]{1.45in}%
+   \raggedleft\raisebox{-2pt}{\includegraphics[height=1.22in]{figures/twindragon_glyph_simple.png}}%
+  \end{minipage}%
+ \end{minipage}}\par\vskip 12pt\endgroup}
+\makeatother
+
+% Mathematical notation
+\newcommand{\Hring}{\mathcal{H}}
+\newcommand{\Uhalf}{\mathcal{U}_{\mathrm{half}}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+
+\kind{Preprint}
+\title{Twindragon, part 2: Regular\texorpdfstring{\\}{ }4-polytopes for 1.5- and 2-bit LLMs}
+\shorttitle{Twindragon, part 2: Regular 4-polytopes for 1.5- and 2-bit LLMs}
+\author{David Cox\aff{1,2,$\ast$} and Daniel Weidele\aff{1,2}}
+\affiliations{\aff{1}\,IBM Research\qquad\aff{2}\,MIT-IBM Computing Research Lab}
+\date{26 December 2026}
+
+\begin{document}
+\maketitle
+\begingroup
+\makeatletter
+\renewcommand\@makefntext[1]{\noindent #1}%
+\makeatother
+\renewcommand\thefootnote{}%
+\footnotetext{\makebox[\textwidth][l]{\begin{minipage}[t]{6.8in}\raggedright\fontsize{8.1}{10.5}\selectfont\color{scmuted}\textsuperscript{$\ast$}\,To whom correspondence should be addressed: \href{mailto:david.daniel.cox@gmail.com}{\textcolor{scaccent}{david.daniel.cox@gmail.com}}.\\Code and specifications at \link{https://github.com/ibm-foundation/feldspar-multiplier-free}{github.com/ibm-foundation/feldspar-multiplier-free}.\\Typeset in Scholium (\link{https://github.com/davidcox/scholium}{github.com/davidcox/scholium}). Source manuscripts at \link{https://github.com/ibm-foundation/feldspar-multiplier-free/tree/main/paper}{github.com/ibm-foundation/feldspar-multiplier-free/tree/main/paper}.\end{minipage}}}%
+\endgroup
+
+\begin{abstract}
+Below two bits per weight, scalar grids waste capacity on hypercube corners, while higher-dimensional lattice and trellis codes decode to floating-point weights. Extending Part~1's H-Twist system below two bits, we introduce two integer 4-polytope weight formats from the exceptional finite subgroups of $\mathrm{SU}(2)$: \textbf{Twindragon-24} ($1.50$ base bpw, from the 24-cell and its radix-$\beta$ dual) and \textbf{Twindragon-600} ($2.00$ base bpw, from two Fibonacci 600-cell shells). Both decode to small integers for exact \texttt{int64} accumulation across CPUs and GPUs, and both rely on Part~1's distillation stage for task quality. The disadvantages are higher distortion and weaker factual recall. On dense 70B Llama at equal size, \texttt{QTIP-2Bit} leads Twindragon-600 on the code-and-math mean ($72.4\%$ vs.\ $68.6\%$), while short-form factual recall trails size-matched GGUFs. The advantages are decode speed and integer arithmetic. On Qwen3-235B, Twindragon-24 fits on one 80\,GiB GPU and leads \texttt{IQ1\_M} by $+28.6$ points on \texttt{MBPP+}, while Twindragon-600 leads \texttt{IQ2\_XS} by $+18.0$ points at $2.5\times$ faster prefill.
+\end{abstract}
+
+% Page 1 Hero Figure (2 panels: KL < 3.2 bpw + size-matched dumbbell plot)
+\enlargethispage{12pt}%
+\par\vspace{4pt}\noindent\makebox[\textwidth][l]{\begin{minipage}{6.8in}\captionsetup{width=6.8in,hypcap=false,skip=6pt}
+\input{figures/fig_p2_hero}
+\captionof{figure}{\lead{At matched size below 2.5 bits per weight, the polytope codes gain most on code generation.} Qwen3-235B-A22B. \lead{a,} 4-domain pooled perplexity below $3.2$ bits per weight (linear scale, 4,080 scored tokens; dashed, BF16 $3.00$; \texttt{Td-24}/\texttt{Td-600} plotted separately from the H-Twist curve). \lead{b,} Pass rates and $95\%$ Wilson intervals for two size-matched pairs: Twindragon-24 ($48.5\,\text{GB}$) against \texttt{IQ1\_M} ($50.8\,\text{GB}$), and Twindragon-600 ($62.0\,\text{GB}$) against \texttt{IQ2\_XS} ($62.6\,\text{GB}$); vertical ticks mark BF16. Twindragon checkpoints were refined by KL distillation; comparison checkpoints are as released.}\label{fig:p2_hero}
+\end{minipage}}
+\clearpage
+
+% =============================================================================
+\section{Introduction}
+\label{sec:p2_intro}
+
+At $1.5$--$2.0$ bits per weight, post-training quantization of large language models with scalar grids is limited by geometry. After randomized Hadamard incoherence spreads outlier energy isotropically across channels \citep{tseng2024quipsharp,ashkboos2024quarot}, 4D weight subvectors concentrate on a narrow radial band whose norm follows the $\chi(4)$ distribution. Scalar ternary $\{-1,0,+1\}$ ($1.585$ ideal bpw, $7.22$\,dB) and 2-bit scalar grids ($2.00$\,bpw, $9.26$\,dB) pack poorly onto these shells and waste bit-rate on base-$3$ unpacking or hypercube corners.
+
+This four-part series develops \textbf{Twindragon},\footnote{The name \emph{Twindragon} honors the Davis--Knuth \emph{twindragon} fractal \citep{davis1970number,knuth1981taocp2} in prime radix $-1+i$ \citep{penney1965binary}; our Hurwitz prime $\beta = -(1+i)$ is its conjugate. Extending our earlier standalone 24-cell study \citep{cox2026cell24}, left multiplication by $\beta$ rotates any 4D shell by $45^\circ$ and scales it by $\sqrt{2}$, generating both Part~1's switched H-Twist grids and the $\beta$-dual 24-cell shell here.} a quaternion weight-coding family on $\mathrm{SU}(2) \cong S^3$ and the Hurwitz integers $\Hring$:
+\begin{itemize}
+  \item \runin{Part~1: H-Twist positional arithmetic ($2.25$--$5.25$ base bpw) and refinement} Two-scale $\beta$-rotated bit planes evaluated via one 16-entry table $T_{16}$, paired with cross-hardware CPU/GPU runtimes and a shared three-stage refinement pipeline (gauge rescaling, blockwise 4D coordinate descent, and end-to-end KL distillation).
+  \item \runin{Part~2 (this paper): regular 4-polytopes ($1.50$--$2.00$ base bpw)} When only $6$--$8$ bits are available per 4D chunk, H-Twist's single-digit $K{=}1$ hypercube leaves a $49.2^\circ$ angular gap along the coordinate axes ($5.58$\,dB). We replace it with two zero-waste integer polytope formats from the exceptional finite subgroups of $\mathrm{SU}(2)$: \textbf{Twindragon-24} ($1.50$ base bpw, $64$ vectors in $[-2,+2]^4$, $T_{24}$ select-add) from the 24-cell ($2T$) and its $\beta$-dual ($2O$), and \textbf{Twindragon-600} ($2.00$ base bpw, $256$ vectors in $[-30,+30]^4$, $1\,\text{KB}$ LUT) from the Fibonacci-approximated 600-cell ($2I$).
+\end{itemize}
+\textbf{Part~3} extends the radix $-(1+i)$ framework to end-to-end zero-float in-codebook transformers (\texttt{E-Twist} and coded H-Twist), and \textbf{Part~4} maps the unified $T_{16}+T_{24}$ and codebook-resident code-to-code datapaths onto zero-DSP, zero-floating-point SystemVerilog RTL on AMD \texttt{XCVU47P} FPGAs.
+
+% =============================================================================
+\section{Related work}
+\label{sec:p2_related}
+
+Part~1 (\S2) positions Twindragon against scalar block-scaled formats, table-lookup inference, and refinement; here we cover only sub-2-bit and 2-bit spherical, lattice, and trellis codes.
+
+\runin{Sub-2-bit ternary and I-quant codes} BitNet b1.58 \citep{ma2024bitnet} trains ternary weights $\{-1,0,+1\}$ ($1.585$ ideal bpw, $7.22$\,dB Gaussian) from scratch, and T-MAC \citep{wei2024tmac} evaluates 3 ternary weights per 16-entry lookup table with base-3 unpacking. In post-training quantization, \texttt{llama.cpp} \texttt{IQ1\_M} and \texttt{IQ2\_XS} \citep{llamacpp} pair 8D importance-weighted grid tables with per-block scales. Twindragon-24 narrows the gap to the Gaussian rate--distortion bound ($1.86$ vs.\ $2.32$\,dB for ternary) at an exact $1.50$ base bpw ($6$ bits / 4 weights, no base-3 unpacking) and evaluates via a $32$-entry $T_{24}$ select-add table or a $256\,\text{B}$ \texttt{int8x4} LUT.
+
+\runin{Higher-dimensional lattice and trellis codes} QuIP\# \citep{tseng2024quipsharp} uses the 8D $E_8$ codebook \texttt{E8P} ($10.5$\,dB on a 2-bit Gaussian source), NestQuant \citep{savkin2025nestquant} applies nested $E_8$ lattices \citep{conway1982fast}, and QTIP \citep{tseng2024qtip} uses trellis-coded quantization \citep{marcellin1990tcq} ($11.6$\,dB at 2 bits). Twindragon-600 reaches $10.03$\,dB at 2 bits ($0.5$--$1.6$\,dB behind \texttt{E8P} and QTIP; Figure~\ref{fig:p2_rd_sub2}), in exchange for a $1\,\text{KB}$ exact \texttt{int8x4} LUT (1 byte / 4 weights, no Viterbi state), associative \texttt{int64} accumulation, and $Q_8$/conjugation closure. Extending our earlier standalone 24-cell study \citep{cox2026cell24}, both codebooks use Part~1's container format and refinement pipeline.
+
+% =============================================================================
+\section{Regular 4-polytopes on \texorpdfstring{$S^3$}{S3}}
+\label{sec:p2_polytopes}
+
+Partition each weight row $W \in \R^{R \times D}$ ($D = 4C$) into 4D chunks $w_c \in \R^4$, identified with real quaternions $\mathbb{H} = \{a + bi + cj + dk\}$. On $S^3 \cong \mathrm{SU}(2)$, the $ADE$/McKay classification gives exactly three exceptional finite subgroups containing $Q_8 = \{\pm 1,\pm i,\pm j,\pm k\}$: the \emph{binary tetrahedral group} $2T$ (order $24$, vertices of the 24-cell), the \emph{binary octahedral group} $2O$ (order $48$, vertices of the 24-cell and its $\beta$-dual), and the \emph{binary icosahedral group} $2I$ (order $120$, vertices of the 600-cell) \citep{coxeter1973regular,conway1999sphere}. Let $\Uhalf = \{(\pm 1,\pm 1,\pm 1,\pm 1)\}$ and $\beta = -(1+i)$ with $\beta(a,b,c,d) = (-a+b,-a-b,-c+d,-c-d)$ and exact adjoint $\langle \beta u, x\rangle = \langle u, \bar{\beta}x\rangle$.
+
+\begin{definition}[Twindragon-24 (\texttt{Td-24}): 24-cell / $2T$ and $\beta$-dual / $2O$ ($1.50$ base bpw)]
+\label{def:td24}
+Let $\mathcal{U}_{24} = 2Q_8 \cup \Uhalf \subset \Z^4$ be the doubled \textbf{24-cell} ($24$ vertices of norm $2$; Plate~\ref{plate:24cell}). Left multiplication by $\beta = -(1+i)$ generates its $\sqrt{2}$-expanded, $45^\circ$-rotated \emph{dual 24-cell} $\beta\mathcal{U}_{24}$ ($24$ vertices of norm $2\sqrt{2}$, completing all $48$ directions of $2O$). Adding the $16$-point inner half-octave shell $\tfrac{1}{2}\beta\Uhalf$ (norm $\sqrt{2}$) forms the $64 = 2^6$-point codebook ($0\%$ bit waste, $31.1^\circ$ max angular gap):
+\begin{equation}
+  \mathcal{C}_{24} \;=\; \tfrac{1}{2}\beta\Uhalf \;\cup\; \mathcal{U}_{24} \;\cup\; \beta\mathcal{U}_{24} \;\subset\; [-2, +2]^4.
+  \label{eq:f24}
+\end{equation}
+\end{definition}
+
+Because all $48$ directions of $2O$ have an angular ceiling of $8.90$\,dB even with infinite radial precision, advancing to a full byte per 4 weights ($2.00$ base bpw) requires finer spherical directions on $S^3$—namely $2I$.
+
+\begin{definition}[Twindragon-600 (\texttt{Td-600}): Fibonacci 600-cell / $2I$ ($2.00$ base bpw)]
+\label{def:td600}
+The regular \textbf{600-cell} (Schläfli $\{3,3,5\}$ \citep{coxeter1973regular}) has $120$ vertices on $S^3$ forming $2I$: one inscribed 24-cell ($2T$) plus $96$ golden-ratio vertices given by the $12$ even permutations ($A_4$) and $8$ sign choices of $(\pm\tfrac{\varphi}{2},\pm\tfrac{1}{2},\pm\tfrac{\varphi^{-1}}{2},0)$. Replacing the golden coordinates with the Fibonacci convergent $(8,5,3,0)$ alongside $(\pm 10,0,0,0)$ and $(\pm 5)^4$ gives $24$ vertices of norm $10$ and $96$ vertices of norm $\sqrt{98} \approx 9.90$ ($1.0\%$ radial deviation), defining the integer shell $S_{120} \subset [-10,+10]^4$. \textbf{Twindragon-600} packs $256 = 2^8$ exact \texttt{int8} 4-vectors in approximate $1{:}2{:}3$ radial ratios:
+\begin{equation}
+  \mathcal{C}_{600} \;=\; \{(\pm 5)^4\} \;\cup\; 2 S_{120} \;\cup\; 3 S_{120} \;\subset\; [-30, +30]^4.
+  \label{eq:f600}
+\end{equation}
+\end{definition}
+
+\begin{widetable}[tb]
+\caption{Polytope codebook definitions: shells, integer radii, index layout, and table sizes. Both codebooks decode to signed \texttt{int8} 4-vectors with zero wasted index bits.}\label{tab:codebook_defs}
+{\fontsize{7.8}{9.4}\selectfont\renewcommand{\arraystretch}{0.88}%
+\begin{tabular}{L{1.12in}R{0.62in}L{1.95in}L{1.18in}L{0.92in}R{0.70in}}
+\tophead \head{codebook} & \head{base bpw} & \head{shells (points, integer norm)} & \head{index layout} & \head{lut / eval} & \head{coord max}\\\hline
+\subject\main{Twindragon-24} & 1.500 & 16 inner ($\sqrt{2}$), 24 mid ($2$), 24 outer ($2\sqrt{2}$) & 6b: \texttt{(sign<<5)|mag} & $T_{24}$+\texttt{>>1} / 256\,B & $\pm 2$\\\hline
+\subject\main{Twindragon-600} & 2.000 & 16 inner ($10$), 120 mid ($19.8$--$20$), 120 outer ($29.7$--$30$) & 8b: direct byte idx & 1\,KB \texttt{int8x4} & $\pm 30$\\
+\foot
+\end{tabular}}%
+\end{widetable}
+
+\begin{widefigure}[tb]
+\input{figures/fig_p2_codebooks}
+\caption{\lead{Both codebooks place three concentric shells near the radii where Gaussian 4-vectors concentrate.} \lead{a,} Twindragon-24: $16$ inner half-octave points, $24$ base 24-cell vertices ($2T$), and $24$ $\beta$-dual vertices ($2O$). \lead{b,} Twindragon-600: $16$ inner tesseract points plus two $120$-vertex Fibonacci 600-cell shells ($2I$). \lead{c,} Exact $\chi(4)$ norm density $f(r) = \tfrac{1}{2}r^3 e^{-r^2/2}$ of an isotropic Gaussian 4-vector overlaid with the optimal-scale shell radii of Twindragon-24 (solid plum: $1.21, 1.71, 2.41$) and Twindragon-600 (dashed blue: $0.84, 1.67, 2.50$); both place their middle shell close to the $\chi(4)$ mode $\sqrt{3} \approx 1.73$.}\label{fig:p2_codebooks}
+\end{widefigure}
+
+\begin{theorem}[Cross-hardware \texttt{int64} exactness and $Q_8$/conjugation closure]
+\label{thm:p2_closure}
+Both $\mathcal{C}_{24} \subset [-2,+2]^4$ and $\mathcal{C}_{600} \subset [-30,+30]^4$ decode to signed \texttt{int8} 4-vectors whose inner products $\sum_c \langle w_c, x_c\rangle$ accumulate bit-identically in \texttt{int64} across select-add and integer-MAC backends. Both codebooks are strictly closed under quaternion conjugation $q \mapsto \bar{q}$ and left/right multiplication by $Q_8 = \{\pm 1,\pm i,\pm j,\pm k\}$.
+\end{theorem}
+
+\begin{proof}
+Exactness follows from integrality and boundedness ($|w_m| \le 2$ and $|w_m| \le 30$). For $\mathcal{C}_{24}$, $2T$ contains $Q_8$ and is closed under conjugation, while $\beta$ normalizes $Q_8$ and $\overline{\beta h} = \beta(\beta^{-1}\bar{h}\bar{\beta})$ preserves $\beta\mathcal{U}_{24}$ and $\tfrac{1}{2}\beta\Uhalf$. For $\mathcal{C}_{600}$, conjugation negates $(b,c,d)$, and left/right multiplication by $i,j,k$ acts by sign flips composed with the Klein four-group $V_4 \subset A_4$, preserving both $S_{120}$ and $\{(\pm 5)^4\}$.
+\end{proof}
+
+Figure~\ref{fig:p2_rd_sub2} compares Gaussian rate--distortion performance below $2.25$ base bpw across $N = 4 \times 10^5$ isotropic Gaussian 4-vectors at each code's single optimal scale: \textbf{Twindragon-24} ($7.18$\,dB, $1.86$\,dB below $R(D)$) beats a 64-point $D_4^*$ ball ($7.06$\,dB, $1.97$\,dB gap) and narrows the gap vs.\ scalar ternary ($2.32$\,dB gap), while \textbf{Twindragon-600} ($10.03$\,dB, $2.01$\,dB gap) beats a 256-point $D_4^*$ ball ($9.80$\,dB) and 2-bit scalar ($9.26$\,dB) while trailing published 8D \texttt{E8P} ($10.5$\,dB) and 256D QTIP trellis ($11.6$\,dB) \citep{tseng2024qtip}.
+
+\begin{widefigure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/sc_p2_rd_sub2.pdf}
+\caption{\lead{The polytope codes beat scalar codes and $D_4^*$ balls of the same size; 8-dimensional and trellis codes remain closer to the bound.} Distance below the Gaussian Shannon rate--distortion bound ($N = 4 \times 10^5$ vectors, single optimal scale; lower is better). Published values for QuIP\# \texttt{E8P} ($10.5$\,dB) and QTIP trellis ($11.6$\,dB) at $2.00$ bits per weight are from \citet{tseng2024qtip}.}\label{fig:p2_rd_sub2}
+\end{widefigure}
+
+% PLATE 1: Exclusive home of the 24-cell & beta-dual plate
+\begin{scplate}
+\input{figures/plate_24cell}
+\scplatecaption{\lead{The 24-cell ($2T$) and its $\beta$-twisted dual ($2O$) in four dimensions.} \lead{Top,} Exact $F_4$ Coxeter-plane projection of both $D_4^*$ unit shells at shared scale: the $24$ minimal Hurwitz units $\mathcal{U}(\Hring)$ (radius $r=1$, blue squares: $16$ filled half-integer vertices and $8$ hollow $Q_8$ axis units) and their $\beta$-twisted images $\beta\,\mathcal{U}(\Hring)$ (radius $r=\sqrt{2}$, plum circles), forming $48$ vertices spanning the binary octahedral directions $2O$ on two concentric $12$-fold rings rotated by $15^\circ$. \lead{a--b,} The two shells separated at identical scale so the $\sqrt{2}$ expansion and $D_4^*$ edge structure read independently. \lead{c,} $B_4$ $8$-fold rotation of both shells. \lead{d,} Oblique 4D rotation revealing the 3D cross-sections of the nested 24-cells.}\label{plate:24cell}
+\end{scplate}
+
+% =============================================================================
+\section{Packing, kernels, and refinement}
+\label{sec:p2_systems}
+
+\runin{Zero-waste 256-weight super-blocks and cross-hardware SIMD/GPU kernels} Both formats pack directly into Part~1's 256-weight ($64$-chunk) super-block container (\texttt{HTwistDotMatrix}, Figure~\ref{fig:p2_pack}), adding $0.125$\,bpw for per-128-weight FP16 scales: $52$\,B per 256 weights for \texttt{Td-24} ($1.625$\,bpw; $256$\,B \texttt{int8x4} LUT or zero-DSP $T_{24}$), and $68$\,B per 256 weights for \texttt{Td-600} ($2.125$\,bpw; $1$\,KB \texttt{int8x4} LUT with zero bit-unpacking shifts). Beyond CUDA INT8 Tensor Cores and Apple Metal, \texttt{twindragon-kernels} implements dedicated native CPU SIMD paths for both polytopes: on x86\_64 AVX-512 VBMI+VNNI, a 9-instruction vectorized 6-bit unpack feeds four in-register 64-byte ZMM tables (\texttt{vpermb}, zero LUT loads) into \texttt{vpdpbusd} with hoisted per-group activation bias sums and 2-row unrolling; on AArch64 Arm NEON, in-register \texttt{vqtbl4q\_s8} (\texttt{Td-24}) and L1-resident \texttt{F600\_LUT} (\texttt{Td-600}) feed a 4-row unrolled \texttt{vdotq\_s32} (\texttt{sdot}) inner loop sharing activation loads across four rows. Both CPU SIMD kernels pass bit-exact parity tests natively on AMD EPYC Zen~5 and AWS Graviton4 hardware.
+
+\begin{widefigure}[tb]
+\input{figures/fig_part1_packing_t24}
+\caption{\lead{Twindragon-24 reuses the 20-adder H-Twist activation butterfly; both polytopes pack into compact 256-weight super-blocks.} \lead{a,} All $32$ sign-folded $T_{24}$ entries are formed from the $20$ sums of the shared H-Twist butterfly plus wired shifts, fitting inside eleven \texttt{RAM32X1D} LUTRAMs. \lead{b,} Contiguous super-block layouts ($52$\,B for Twindragon-24; $68$\,B for Twindragon-600, including scales) and the instructions used on each hardware target.}\label{fig:p2_pack}
+\end{widefigure}
+
+\runin{Exact global 4D LDLQ and dependence on KL distillation} Because both codebooks are small ($64$ or $256$ vectors), we evaluate the exact anisotropic Hessian distortion $\lVert R_c(v_c/s - q)\rVert_2^2$ across \emph{all} $64$ or $256$ candidates simultaneously at every chunk during RHT-64 Block-4 LDLQ, followed by Part~1's (\S4.3) blockwise 4D coordinate descent and multi-domain end-to-end KL distillation. The sub-2-bit and 2-bit polytope results below depend on the KL distillation stage: Figure~\ref{fig:p2_slope} shows that most of the KL and perplexity recovery on 30B comes from KL distillation (costing $\sim 2.5$\,h on one H100 for 30B and $\sim 5.1$\,h on one H200 for 235B). Figure~\ref{fig:p2_cal_mix} ablates calibration domain mixes and sequence budgets on 30B \texttt{Td-24}: a uniform 8-domain mix matches or exceeds knowledge-heavy and on-policy mixes (note that the 960- and 1,440-sequence runs plotted used different learning rates, $4\times 10^{-4}$ vs.\ $2\times 10^{-4}$; at matched LR, $960 \to 1{,}440$ sequences reduces 4-domain PPL from $7.12$ to $6.80$ and KL from $0.336$ to $0.297$).
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{figures/sc_p2_poly_slope.pdf}
+\caption{\lead{Most of the quality recovery at 1.5--2 bits comes from KL distillation.} 4-domain pooled perplexity (4,080 tokens; BF16 $= 5.50$) on Qwen3-30B-A3B after blockwise 4D coordinate descent vs.\ final uniform-8-domain KL distillation for Twindragon-24 ($10.63 \to 6.82$) and Twindragon-600 ($6.70 \to 6.04$).}\label{fig:p2_slope}
+\end{figure}
+
+\begin{widefigure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/sc_p2_cal_mix.pdf}
+\caption{\lead{A uniform 8-domain calibration mix matches or beats specialized and on-policy mixes.} Unweighted mean of HumanEval ($n{=}164$), GSM8K ($n{=}128$), and MMLU-Pro ($n{=}300$) for Twindragon-24 on Qwen3-30B-A3B (bars, $\pm 1.96$\,SE). Note the 960- and 1,440-sequence runs used different learning rates ($4\times 10^{-4}$ vs.\ $2\times 10^{-4}$).}\label{fig:p2_cal_mix}
+\end{widefigure}
+
+% =============================================================================
+\section{Empirical evaluation}
+\label{sec:p2_eval}
+
+Table~\ref{tab:p2_quality} lists every sub-3.2\,bpw checkpoint on Qwen3-30B-A3B and Qwen3-235B-A22B (one row per checkpoint, sorted by whole-file bpw, including \texttt{Q2\_K} and \texttt{IQ2\_M}), and Table~\ref{tab:p2_h200} reports full single-H200 throughput across all Twindragon profiles, all four \texttt{llama.cpp} GGUF quants, and all three \texttt{vLLM} builds.
+
+\begin{widetable}[tb]
+\caption{Sub-3.2\,bpw quality leaderboard on Qwen3-30B-A3B and Qwen3-235B-A22B (one row per checkpoint, sorted by whole-file effective bpw). PPL and KL ($\pm$SE) are on the 4,080-token 4-domain pool; \texttt{HE+} ($n{=}164$), \texttt{MBPP+} ($n{=}378$), and \texttt{MATH} ($n{=}500$) are from \texttt{rt\_v2}, alongside \texttt{rt\_v1} raw HumanEval (\texttt{HE v1}).}\label{tab:p2_quality}
+{\fontsize{7.2}{8.6}\selectfont\renewcommand{\arraystretch}{0.83}\setlength{\tabcolsep}{2.8pt}%
+\begin{tabular}{L{0.52in}L{1.06in}R{0.40in}R{0.46in}R{0.68in}R{0.46in}R{0.46in}R{0.46in}R{0.46in}R{0.52in}}
+\tophead \head{model} & \head{profile} & \head{bpw} & \head{4d ppl} & \head{kl $\pm$ se} & \head{he+} & \head{mbpp+} & \head{math} & \head{he v1} & \head{mmlu-p}\\\hline
+\key{30B} & \key{BF16} & 16.00 & 5.498 & .000 & 85.4\% & 75.1\% & 85.6\% & 57.3\% & 49.3\%\\\targetrule
+ & \key{UD-Q2\_K\_XL} & 3.10 & 6.105 & .110$\pm$.007 & 80.5\% & 74.6\% & 85.8\% & 53.7\% & 48.0\%\\\hline
+ & \key{Part 1: Td-h23} & 2.98 & \main{5.629} & \main{.085$\pm$.005} & 86.6\% & 73.0\% & 84.6\% & 60.4\% & 45.3\%\\\hline
+ & \key{Q2\_K} & 2.95 & 6.110 & .157$\pm$.008 & --- & --- & --- & 52.4\% & 44.3\%\\\hline
+ & \key{Part 1: Td-h2} & 2.65 & 5.754 & .116$\pm$.006 & 78.1\% & 73.0\% & 82.8\% & 51.8\% & 42.3\%\\\hline
+\subject & \main{Twindragon-600} & 2.42 & 6.039 & .147$\pm$.008 & 78.1\% & 72.8\% & 80.8\% & 59.1\% & 43.7\%\\\hline
+ & \key{UD-IQ1\_S} & 2.37 & 6.478 & .239$\pm$.010 & --- & --- & --- & 43.3\% & 35.3\%\\\hline
+ & \key{IQ2\_XXS} & 2.13 & 6.560 & .265$\pm$.011 & 76.2\% & 68.8\% & 78.4\% & 53.7\% & 25.7\%\\\hline
+\subject & \main{Twindragon-24} & 1.94 & 6.825 & .297$\pm$.013 & 72.6\% & 68.3\% & 73.4\% & 54.9\% & 35.7\%\\\hline
+\key{235B} & \key{BF16} & 16.00 & 2.997 & .000 & 94.5\% & 81.0\% & 90.8\% & 62.8\% & 62.7\%\\\targetrule
+ & \key{UD-Q2\_K\_XL} & 3.02 & 3.276 & .162$\pm$.009 & 92.7\% & 79.6\% & 91.8\% & 56.7\% & 61.3\%\\\hline
+ & \key{Q2\_K} & 2.92 & 3.393 & .209$\pm$.010 & --- & --- & --- & 54.9\% & 61.0\%\\\hline
+ & \key{Part 1: Td-h23} & 2.84 & 3.254 & .173$\pm$.009 & 91.5\% & 79.1\% & 90.4\% & 56.7\% & 61.7\%\\\hline
+ & \key{IQ2\_M} & 2.67 & 3.404 & .200$\pm$.010 & --- & --- & --- & 60.4\% & 60.0\%\\\hline
+ & \key{Part 1: Td-h2} & 2.52 & 3.425 & .227$\pm$.010 & 92.1\% & 79.1\% & 91.6\% & 50.0\% & 61.0\%\\\hline
+\subject & \main{Twindragon-600} & 2.27 & \main{3.575} & .275$\pm$.012 & 89.0\% & \main{77.5\%} & 89.8\% & 38.4\%\textsuperscript{$\dagger$} & 62.3\%\\\hline
+ & \key{IQ2\_XS} & 2.23 & 3.804 & .312$\pm$.014 & 83.5\% & 59.5\% & 88.0\% & 64.0\% & 59.3\%\\\hline
+ & \key{IQ1\_M} & 1.81 & 4.459 & .512$\pm$.019 & 75.6\% & 46.3\% & 80.4\% & 39.0\% & 55.3\%\\\hline
+\subject & \main{Twindragon-24} & 1.79 & \main{4.245} & .475$\pm$.017 & \main{91.5\%} & \main{74.9\%} & \main{86.6\%} & 56.1\% & 58.0\%\\
+\foot
+\end{tabular}}%
+\par\vspace{3pt}\noindent{\fontsize{6.9}{8.8}\selectfont\color{scmuted}All 235B \texttt{rt\_v2} rows share one unified harness (\texttt{docs/qwen3\_235b\_rt\_v2.json}). \textsuperscript{$\dagger$}In \texttt{rt\_v1}, 235B \texttt{Td-600} dropped to $38.4\%$ on raw HumanEval due to markdown-fence truncation on longer prompts ($82.5\%$ on items 0--39). 235B \texttt{SimpleQA} (BF16 $39.6\%$): $22.2\%$ (\texttt{Td-h23}) / $15.8\%$ (\texttt{Td-h2}) / $13.2\%$ (\texttt{Td-600}) / $4.8\%$ (\texttt{Td-24}) vs.\ $24.4\%$ (\texttt{UD-Q2\_K\_XL}) / $18.6\%$ (\texttt{IQ2\_XS}) / $7.4\%$ (\texttt{IQ1\_M}).}
+\end{widetable}
+
+\begin{widetable}[tb]
+\caption{Single-H200 (141\,GiB) throughput on Qwen3-235B-A22B across all measured Twindragon, \texttt{llama.cpp}, and \texttt{vLLM} configurations (\texttt{h200\_235b\_bench.json}, \texttt{vllm\_gpu\_sweep.json}).}\label{tab:p2_h200}
+{\fontsize{7.6}{9.0}\selectfont\renewcommand{\arraystretch}{0.84}\setlength{\tabcolsep}{4.0pt}%
+\begin{tabular}{L{1.05in}L{1.45in}R{0.78in}R{0.92in}R{0.96in}R{0.82in}}
+\tophead \head{engine} & \head{configuration} & \head{size (gib)} & \head{prefill 128} & \head{prefill 2048} & \head{decode}\\\hline
+\subject\main{Twindragon} & \main{Twindragon-24 (Td-24)} & 49.0 & \main{1,285} & 4,007 & 104.7\\\hline
+\subject\main{Twindragon} & \main{Twindragon-600 (Td-600)} & 62.2 & 1,165 & 4,208 & 103.4\\\hline
+\subject\key{Twindragon} & \key{Part 1: Td-h2} & 68.8 & \main{1,371} & 3,850 & 98.1\\\hline
+\subject\key{Twindragon} & \key{Part 1: Td-h23} & 77.6 & 1,329 & 3,822 & 95.5\\\hline
+\subject\key{Twindragon} & \key{Part 1: Td-h3} & 95.3 & 1,253 & 3,638 & 91.7\\\targetrule
+\key{llama.cpp} & \key{IQ1\_M} & 49.6 & 416 & 882 & 99.6\\\hline
+\key{llama.cpp} & \key{IQ2\_XS} & 61.1 & 795 & 1,662 & 92.4\\\hline
+\key{llama.cpp} & \key{Q2\_K} & 79.8 & 773 & 1,748 & 105.5\\\hline
+\key{llama.cpp} & \key{Q3\_K\_M} & 104.7 & 712 & 1,636 & 103.5\\\targetrule
+\key{vLLM} & \key{W4A16 (Compressed Tensors)} & 114.7 & 770 & \main{9,368} & 94.2\\\hline
+\key{vLLM} & \key{AWQ-W4A16} & 115.6 & 828 & 8,466 & 89.2\\\hline
+\key{vLLM} & \key{MXFP4} & 123.0 & 877 & 6,001 & 85.1\\
+\foot
+\end{tabular}}%
+\end{widetable}
+
+\begin{widefigure}[tb]
+\includegraphics[width=\linewidth]{figures/sc_p2_qtip_speed.pdf}
+\caption{\lead{Twindragon has 0.5--1.6\,dB lower Gaussian SQNR than QTIP and QuIP\#, with $1.4$--$1.6\times$ faster single-stream decode, $3.5$--$14\times$ faster prefill, and $12$--$30\times$ faster batched serving than the authors' reference implementations on the same H200.} Dense 70B Llama on one NVIDIA H200-141GB (\texttt{Llama-3.3-70B-Instruct} for Twindragon, QTIP \texttt{qtip-cuda-hyb}, and \texttt{llama.cpp}; geometry-matched \texttt{Llama-2-70B} for QuIP\# \texttt{quiptools}; \texttt{h200\_70b\_qtip\_quip\_speed.json}, \texttt{llama33\_70b\_rt\_v2.json}), laid out by Scholium on linear scales. \lead{Top,} single-stream ($b{=}1$) decode vs.\ unweighted 3-task code/math mean (\texttt{HumanEval+}, \texttt{MBPP+}, \texttt{MATH-500}; BF16 $= 76.6\%$; QTIP uses compiled CUDA graphs; unlabeled light dots are QTIP-3/4Bit and \texttt{llama.cpp}). \lead{Bottom left,} prefill throughput across $128$, $512$, and $2{,}048$ prompt tokens. \lead{Bottom right,} batched decode aggregate throughput from $b{=}1$ to $32$: the QTIP and QuIP\# reference research implementations were not engineered for batched serving and decompress weights to FP16 on the fly for $b{>}1$, whereas Twindragon executes directly on INT8 Tensor Cores.}\label{fig:p2_qtip_speed}
+\end{widefigure}
+
+There are four main findings in Tables~\ref{tab:p2_quality}--\ref{tab:p2_h200} and Figure~\ref{fig:p2_qtip_speed}, supported by large-$N$ paired 30B runs (\texttt{qwen3\_30b\_\allowbreak large\_n\_paired\_eval.json}), dense 70B H200/M4~Max sweeps (\texttt{h200\_70b\_\allowbreak qtip\_quip\_speed.json}, \texttt{llama33\_70b\_rt\_v2.json}, \texttt{dense\_llama70b\_m4max.json}), and server CPU polytope runs (\texttt{hardware-sweep/\allowbreak results/cpu\_polytope/}):
+(1)~\textbf{235B in $48.5$\,GB ($9.7\times$ compression):} \texttt{Td-24} ($1.79$\,bpw) fits inside a single 80\,GiB H100 ($104.8$\,tok/s decode $b{=}1$, $1{,}165$ same / $672$ diverse tok/s at $b{=}32$) and streams on a 128\,GiB M4 Max laptop ($14.7$\,s load, $27.6$\,tok/s decode $b{=}1$, $139.4$\,tok/s same / $58.4$\,tok/s diverse at $b{=}16$). On 235B it beats \texttt{IQ1\_M} by $+28.6$\,pts on \texttt{MBPP+} ($p < 10^{-4}$), $+15.9$\,pts on \texttt{HumanEval+}, and $+6.2$\,pts on \texttt{MATH-500} ($p = 0.010$), and runs $4.54\times$ faster in H200 2,048-token prefill ($4{,}007$ vs.\ $882$\,tok/s). This 1.5-bit advantage holds at 235B but not at 30B (where larger $2.13$\,bpw \texttt{IQ2\_XXS} leads $1.94$\,bpw \texttt{Td-24}, and full $n{=}1{,}319$ GSM8K / $n{=}2{,}000$ MMLU-Pro score $82.64\%$ / $39.75\%$), and on 235B \texttt{Td-24} trails \texttt{IQ1\_M} on \texttt{SimpleQA} ($4.8\%$ vs.\ $7.4\%$) and \texttt{rt\_v1} GSM8K ($79.7\%$ vs.\ $87.5\%$), while sitting within sampling noise on the 278-task $\tau^2$-bench multi-turn tool-use suite ($33.8\%$ micro / $35.7\%$ macro vs.\ \texttt{IQ1\_M} $36.0\%$ / $34.9\%$; \texttt{docs/qwen3\_235b\_tau2.json}, Part~1 Table~6).
+(2)~\textbf{Near-2-bit 600-cell vs.\ \texttt{IQ2\_XS}, \texttt{Q2\_K}, and \texttt{Td-h2}:} On 235B, \texttt{Td-600} ($2.27$\,bpw, $62.0$\,GB) beats \texttt{IQ2\_XS} ($2.23$\,bpw) by $+18.0$\,pts on \texttt{MBPP+} ($p < 10^{-4}$), $+5.5$\,pts on \texttt{HumanEval+}, $+9.4$\,pts on $\tau^2$-bench multi-turn tool use ($36.7\%$ vs.\ $27.3\%$ micro, equal to BF16 $36.7\%$; \texttt{IQ2\_XS} scores $14.0\%$ on \texttt{telecom}), $+11$\,tok/s decode, and $2.53\times$ H200 2,048-token prefill ($4{,}208$ vs.\ $1{,}662$\,tok/s), while \texttt{MATH-500} ($89.8\%$ vs.\ $88.0\%$) sits within sampling noise and \texttt{SimpleQA} trails ($13.2\%$ vs.\ $18.6\%$). On 30B large-$N$ paired \texttt{MMLU-Pro} ($n{=}2{,}000$), $2.24$\,bpw \texttt{Td-600} ($44.75\%$) statistically ties larger $2.48$\,bpw \texttt{Td-h2} ($44.50\%$, McNemar $p{=}0.823$). Larger \texttt{Q2\_K} ($2.92$\,bpw) retains lower KL ($0.209$) and $105.5$\,tok/s decode at $2.4\times$ slower prefill, while \texttt{vLLM} leads 2,048-token prefill ($6.0$--$9.4\text{k}$\,tok/s) at $>114$\,GiB (OOM on 80\,GiB GPUs).
+(3)~\textbf{Head-to-head on dense 70B H200 vs.\ QTIP and QuIP\# (Figure~\ref{fig:p2_qtip_speed}):} On \texttt{Llama-3.3-70B-Instruct}, \texttt{QTIP-2Bit} ($19.9$\,GiB) is more accurate than size-matched \texttt{Td-600} ($19.9$\,GiB) on the 3-task coding/math mean ($72.4\%$ vs.\ $68.6\%$, including \texttt{MATH-500} $67.8\%$ vs.\ $61.2\%$), \texttt{GPQA-Diamond} ($45.5\%$ vs.\ $38.4\%$), and \texttt{SimpleQA} ($7.4\%$ vs.\ $4.2\%$), while \texttt{Td-h23} ($25.1$\,GiB, $2.7$\,GiB smaller than \texttt{QTIP-3Bit}) matches \texttt{QTIP-3Bit} on the 3-task coding/math mean ($74.4\%$ vs.\ $74.8\%$) while trailing on \texttt{GPQA-Diamond} ($39.4\%$ vs.\ $48.0\%$) and \texttt{SimpleQA} ($6.2\%$ vs.\ $13.4\%$; pre-KL Hessian-only \texttt{Td-h23} scores $5.0\% \pm 1.0\%$ on 70B and $20.6\% \pm 1.8\%$ on 235B vs.\ $6.2\%$ and $22.2\%$ post-KL—unchanged within sampling noise—showing the factual-recall gap comes from the low-bit code rather than distillation; \texttt{RULER} is $100\%$ for every checkpoint including \texttt{IQ1\_M} and does not discriminate). Against the authors' reference implementations (\texttt{qtip-cuda-hyb}; \texttt{quiptools} on geometry-matched \texttt{Llama-2-70B}) on the same H200, Twindragon achieves \textbf{$1.36$--$1.57\times$ faster single-stream decode} than compiled CUDA-graph QTIP ($43.8$--$47.7$ vs.\ $28.9$--$32.4$\,tok/s; eager QTIP and QuIP\# run at $0.65$--$0.68$\,tok/s), \textbf{$7.9$--$14.2\times$ faster 128-token prefill} ($971$--$1{,}105$ vs.\ $69$--$135$\,tok/s), \textbf{$3.5$--$5.9\times$ faster 512-token prefill} ($1{,}519$--$1{,}661$ vs.\ $256$--$469$\,tok/s), \textbf{$1.5$--$2.1\times$ faster 2,048-token prefill} ($1{,}616$--$1{,}774$ vs.\ $777$--$1{,}181$\,tok/s), and \textbf{$11.7$--$30.3\times$ faster batch-32 decode} ($481$--$528$ vs.\ $23.9$--$41.1$\,tok/s for QTIP and $17.0$--$18.1$\,tok/s for QuIP\#). Those reference implementations were not engineered for batched serving throughput and decompress 70B matrices to FP16 on the fly for $b{>}1$. Against \texttt{llama.cpp} on the same 70B H200, \texttt{Td-24} beats \texttt{IQ1\_M} by $+9.5$ to $+19.5$\,pts across coding and math, and \texttt{Td-600} beats \texttt{IQ2\_XS} on \texttt{HE+}/\texttt{MBPP+}/\texttt{MATH} while running $+39\%$ faster in 2,048-token prefill ($1{,}774$ vs.\ $1{,}272$\,tok/s).
+(4)~\textbf{Native AVX-512, Arm NEON, and Apple Silicon polytope deployment:} Unlike CUDA-only QTIP and QuIP\#, both polytopes run natively across CPUs and Apple Silicon. On 96-vCPU AWS Zen~5 (\texttt{r8a.24xlarge}, AVX-512 \texttt{vpermb}+\texttt{vpdpbusd}), \texttt{Td-24} and \texttt{Td-600} decode Qwen3-30B-A3B at $131.2$ and $93.9$\,tok/s ($1.67\times$ and $1.19\times$ over \texttt{llama.cpp Q4\_K\_M} $78.7$\,tok/s) and pure-CPU Qwen3-235B-A22B at $28.4$ and $23.1$\,tok/s ($1.18\times$ over \texttt{Q3\_K\_M} $24.1$\,tok/s). On 96-vCPU AWS Graviton4 (\texttt{r8g.24xlarge}, Arm NEON \texttt{vqtbl4q}+\texttt{sdot}), \texttt{Td-24} and \texttt{Td-600} decode 30B at $114.0$ and $110.8$\,tok/s ($1.21\times$ and $1.17\times$ over \texttt{Q4\_K\_M} $94.4$\,tok/s) and 235B at $23.3$ and $22.5$\,tok/s ($1.10\times$ and $1.06\times$ over \texttt{Q3\_K\_M} $21.2$\,tok/s). On M4 Max Metal, \texttt{Td-24} ($16.6$\,GiB, WT2 PPL $9.311$, $10.2$\,tok/s, $29.1$ at $b{=}16$) and \texttt{Td-600} ($19.9$\,GiB, PPL $7.048$, $10.7$\,tok/s, $62.9$ at $b{=}32$) fit dense 70B into $17$--$20$\,GiB. Above 8 bits per 4D chunk, explicit lookup tables outgrow L1/shared memory, so Part~1's positional H-Twist is used from $2.25$ to $5.25$ base bpw.
+
+% =============================================================================
+\section{Limitations}
+\label{sec:p2_limits}
+
+These results have four main limitations:
+(1)~\emph{Distortion and factual recall:} Both polytopes operate in four dimensions and therefore sit $0.5$--$1.6$\,dB behind 8D lattice and trellis codes on Gaussian sources; on dense 70B Llama, \texttt{QTIP-2Bit} leads equal-size Twindragon-600 on the code/math mean, \texttt{GPQA-Diamond}, and \texttt{SimpleQA}, and short-form factual recall falls faster than size-matched GGUFs on 235B as well.
+(2)~\emph{Dependence on KL distillation:} Below $2.5$\,bpw, both polytope formats rely on Part~1's end-to-end KL distillation stage, whereas the comparison GGUF checkpoints are evaluated as released without matched-budget distillation.
+(3)~\emph{Dense 7B/8B and sequence-budget ablations:} Refined-vs-refined evaluation against QuIP\#, QTIP, and AQLM has been run on dense 70B rather than dense 7B/8B checkpoints, and the 960-vs-1,440 sequence-budget comparison in Figure~\ref{fig:p2_cal_mix} used different learning rates ($4\times 10^{-4}$ vs.\ $2\times 10^{-4}$).
+(4)~\emph{High-thread CPU prefill:} Server CPU prefill above 32 threads on Zen~5 and Graviton4 loses throughput from thread-pool contention until capped at 32 threads.
+
+\runin{Data availability} All code, polytope quantizers, and canonical JSON logs are released under Apache-2.0 at \link{https://github.com/ibm-foundation/feldspar-multiplier-free}{github.com/ibm-foundation/feldspar-multiplier-free}.
+
+% =============================================================================
+\section{Conclusion}
+\label{sec:p2_conclusion}
+
+The exceptional finite subgroups of $\mathrm{SU}(2) \cong S^3$ yield two integer 4D codebooks that extend Twindragon below $2.25$\,bpw with exact integer arithmetic: \textbf{Twindragon-24} ($1.50$ base bpw, $T_{24}$ select-add) and \textbf{Twindragon-600} ($2.00$ base bpw, $1$\,KB \texttt{int8x4} LUT). Their SQNR is $0.5$--$1.6$\,dB below that of 8D lattice and trellis codes, and they trail competitors on short-form factual recall, in exchange for fast integer decode across GPUs, CPUs, and Apple Silicon and large coding gains over size-matched I-quants at 235B scale. Together with Part~1's H-Twist format and refinement pipeline, they form a single bit-exact \texttt{int64} family spanning $1.50$ to $5.25$ base bits per weight.
+
+\clearpage
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+\end{document}

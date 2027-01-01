@@ -1,0 +1,122 @@
+{
+  "instance_type": "r8a.24xlarge",
+  "started_at": "2026-12-27T22:26:08Z",
+  "cpu_info": {
+    "arch": "x86_64",
+    "cpus": 96,
+    "model_name": "AMD EPYC 9R45",
+    "has_avx512vnni": true,
+    "has_avx512vbmi": true,
+    "has_asimddp": false
+  },
+  "unit_test_passed": true,
+  "models": {
+    "qwen3-30b-a3b": {
+      "Td-24": {
+        "size_gib": 6.903,
+        "threads": {
+          "32": {
+            "prompt_toks": 110,
+            "prefill_tps": 196.9,
+            "decode_toks": 64,
+            "decode_tps": 131.2,
+            "load_s": 2.48,
+            "rc": 0
+          },
+          "64": {
+            "prompt_toks": 110,
+            "prefill_tps": 1.3,
+            "decode_toks": 64,
+            "decode_tps": 90.7,
+            "load_s": 2.54,
+            "rc": 0
+          },
+          "96": {
+            "prompt_toks": 110,
+            "prefill_tps": 0.6,
+            "decode_toks": 64,
+            "decode_tps": 59.4,
+            "load_s": 2.55,
+            "rc": 0
+          }
+        }
+      },
+      "Td-600": {
+        "size_gib": 8.59,
+        "threads": {
+          "32": {
+            "prompt_toks": 110,
+            "prefill_tps": 218.4,
+            "decode_toks": 64,
+            "decode_tps": 91.0,
+            "load_s": 3.01,
+            "rc": 0
+          },
+          "64": {
+            "prompt_toks": 110,
+            "prefill_tps": 1.2,
+            "decode_toks": 64,
+            "decode_tps": 93.9,
+            "load_s": 3.03,
+            "rc": 0
+          },
+          "96": {
+            "prompt_toks": 110,
+            "prefill_tps": 0.5,
+            "decode_toks": 64,
+            "decode_tps": 91.9,
+            "load_s": 3.06,
+            "rc": 0
+          }
+        }
+      }
+    },
+    "qwen3-235b-a22b": {
+      "Td-24": {
+        "size_gib": 49.003,
+        "threads": {
+          "64": {
+            "prompt_toks": 110,
+            "prefill_tps": 0.3,
+            "decode_toks": 64,
+            "decode_tps": 28.4,
+            "load_s": 15.61,
+            "rc": 0
+          },
+          "96": {
+            "prompt_toks": 110,
+            "prefill_tps": 0.1,
+            "decode_toks": 64,
+            "decode_tps": 26.4,
+            "load_s": 15.9,
+            "rc": 0
+          }
+        }
+      },
+      "Td-600": {
+        "size_gib": 62.222,
+        "threads": {
+          "64": {
+            "prompt_toks": 110,
+            "prefill_tps": 0.3,
+            "decode_toks": 64,
+            "decode_tps": 23.1,
+            "load_s": 19.13,
+            "rc": 0
+          },
+          "96": {
+            "prompt_toks": 110,
+            "prefill_tps": 0.1,
+            "decode_toks": 64,
+            "decode_tps": 20.5,
+            "load_s": 19.09,
+            "rc": 0
+          }
+        }
+      }
+    }
+  },
+  "unit_test_rc": 0,
+  "unit_test_out": "\nrunning 1 test\ntest tests::bit_exact_polytope_f24_and_f600_dot_and_grouped ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\n   Compiling feldspar-kernels v0.2.0 (/mnt/work/feldspar/crates/feldspar-kernels)\n   Compiling feldspar-core v0.2.0 (/mnt/work/feldspar/crates/feldspar-core)\n    Finished `release` profile [optimized] target(s) in 12.04s\n     Running unittests src/lib.rs (target/release/build/feldspar-kernels/fbc7c7d6b1fc256d/out/feldspar_kernels-fbc7c7d6b1fc256d)\n   Doc-tests feldspar_kernels\n",
+  "finished_at": "2026-12-27T23:21:35Z"
+}

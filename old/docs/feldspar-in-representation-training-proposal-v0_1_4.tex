@@ -1,0 +1,202 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{fontspec}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\setmainfont{IBMPlexSans}[Path=/root/.fonts/, Extension=.ttf,
+  UprightFont=*-Regular, BoldFont=*-SemiBold, ItalicFont=*-Italic]
+\setmonofont{IBMPlexMono}[Path=/root/.fonts/, Extension=.ttf,
+  UprightFont=*-Regular, BoldFont=*-Bold, Scale=0.92]
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\texttt{quartz-in-representation-training-proposal \textbullet{} v0.1.4 \textbullet{} 2026-07-19 \textbullet{} status: GT0--GT4 complete; ladder closed; merged-package rev (refs, errata, IP renumbering)}}
+\fancyfoot[R]{\footnotesize\thepage}
+\newcommand{\Hq}{\mathcal{H}}
+\newcommand{\tr}[1]{(t,\bar v,\rho#1)}
+
+\begin{document}
+
+{\LARGE\bfseries Training in the representation}
+
+{\large Quartz proposal --- exact forward and backward over the binary polyhedral chain: gradients, optimizer state, and weight updates carried as lattice triples, executed on the v0.2.x instruction set}
+
+\vspace{6pt}
+\begin{tabular}{@{}p{3.0cm}p{12.7cm}@{}}
+\textbf{Document} & \texttt{quartz-in-representation-training-proposal} \\
+\textbf{Version} & v0.1.4 (GT0--GT4 complete; training ladder closed. Merged-package rev: cross-references updated to the merged notebook namespace and companion v0.3.0, the GB2 hand-off recorded as executed, two regularizer-mechanism errata annotated, and IP element (xv) renumbered (xxiv) to resolve a silo collision. No technical content changed.) \\
+\textbf{Date} & 2026-07-19 \\
+\textbf{Companion} & \texttt{quartz-exact-boolean-execution-proposal} v0.3.0 (execution model, index algebra, factorization, gates GB1--GB4); \texttt{quartz-boolean-lab-notebook-merged-v1.md} (JF-B3: reference-implementation reconstruction, GB1 re-verified; JF-B4: GT0 pass; JF-B5: GT1 readings; JF-B6: GT2 pass, anneal condition resolved regime-conditional; BO-B7: GT3 tail pass, environment reconstruction; BO-B8: GT4 Track Q promotion; BO-B9: GT3 quality resolution, norm island re-specified). Reference implementation extends \texttt{quartz\_boolean.py} (JF-B3 artifact, reconstructed BO-B7); harnesses \texttt{gt2\_harness.py}--\texttt{gt4\_harness.py}, \texttt{gt3\_addendum.py}; seed 20260716. \emph{BO-B7--B9 ran in a reconstruction environment (JF-B3-precedented; deviations recorded in BO-B7): absolute losses are not comparable across environments; all gate conditions are internal comparisons and unaffected.} \\
+\textbf{Status of claims} & The adjoint identities of \S3 are one-line exact algebra over the verified index machinery and are now machine-verified: GT0 passed bit-exact on all golden vectors against an independent exact-rational autograd (JF-B4), covering both tracks, the $f'$ ROM, softmax backward, shift-norm backward, cross-entropy, and an end-to-end all-dyadic chain with batched weight gradients. GT1 has run (JF-B5): dyadic-LR penalty $-0.0015$ nats; bit-reproducibility demonstrated on the exact integer optimizer path; the v0.1.0 pass condition found vacuous under asymmetric starts and re-registered in \S8. GT2 has run (JF-B6): the width-frontier condition is met---$(b_g,b_m,b_\mu) = (4,12,8)$ finishes $+0.0040$ nats from the $\infty$-width proxy against a 0.5\% band of 0.0110, and $(4,8,4)$ also lands within at $+0.0052$; the frontier edge sits between $(4,8,4)$ and $(2,4,2)$ on this vehicle; the $b_m{=}0$ greedy walk exhibits the predicted no-memory instability ($+0.24$ nats, non-monotone tail). The v0.1.1 anneal condition is re-registered as regime-conditional in \S8: descent after the loss knee passes; descent during active healing is shelved with its number. GT3 has run (BO-B7, BO-B9): the exponent-window tail passes at 0 of 1.1M sampled chunks outside $W{=}16$ against a $10^{-4}$ budget; the shift-only norm's quality condition failed at $+0.5124$ and resolved on re-specification---the failure mechanism is the constant-scale backward's missing projection term (worth 0.506 nats; forward scale precision beyond 2 mantissa bits is worth 0.006), and the re-specified island (\S3.4: exponent decrement plus odd-reciprocal ROMs with the projection backward) passes at $b_n{=}2$, $-0.0006$ against a 0.0145 band. GT4 has run (BO-B8): Track Q wins at matched parameter and byte budgets by $0.2543$ nats and is promoted to default, with the memory-bound regime label recorded ($3.75\times$ label-multiply volume at matched bytes). The training ladder GT0--GT4 is closed. All remaining performance and memory content is arithmetic ledger. \\
+\end{tabular}
+
+\section{Purpose and scope}
+
+This document specifies a training procedure in which every tensor in the loop---activations, activation gradients, weight gradients, optimizer state, and master weights---is carried in the exact triple format $(t, \bar v, \rho)$ of the companion document, and every operation in the loop is drawn from the v0.2.x instruction set: label multiplies in the verified index algebra, operator-selection select-adds, carry-save compression, and write-side lossless factorization. There is no floating-point datapath in the forward pass, the backward pass, or the optimizer. At unbounded widths the training step is exact; four width dials $(b, b_g, b_m, b_\mu)$ control rate, each with sigma-delta error feedback available at its truncation point.
+
+Two statements bound the purity claim, made once and plainly. First, the forward pass executes the skeleton of the master weight ($2^t v$, the codebook part), while the gradient is applied to the full master triple; this is shadow-weight semantics---the standard QAT contract---executed in exact lattice arithmetic rather than fp. The gradient is evaluated at the deployed point; no straight-through estimator exists anywhere on the activation path, and none is introduced by the backward pass at unbounded widths. Second, the numeric islands of v0.2.x \S7 (softmax normalization; the normalization layer) remain islands; \S3.4 specifies their backward and shows the shift-only variants have simpler backward than their fp counterparts.
+
+Scope: the two layer tracks; the backward pass as the conjugate pass; elementwise, softmax, normalization, and loss-head backward; the lattice optimizer with snap-on-overflow label updates; dyadic Lion; width dials and the anneal schedule; exactness and bit-reproducibility properties; training memory and gate-count ledger; gates GT0--GT4 with GT0--GT1 recorded; risks; IP demarcation.
+
+\section{Setting and the two tracks}
+
+Notation and machinery are inherited from the companion: $\Hq$ the Hurwitz order, $V_{48} = V_{24} \cup \sigma V_{24}$ the codebook, $\langle a,b\rangle = \operatorname{Re}(\bar a b)$ the real inner product on chunks of four coordinates, triples $(t, \bar v, \rho)$ with $h = 2^t v\rho$, and the index algebra verified 2304/2304. Weights, activations, and---new here---gradients and optimizer registers are triples. \emph{Cross-layer convention (measured, JF-B4):} the triple exponent $t$ is signed; at a layer boundary the producing layer's base exponent is absorbed into $t$ at re-factorization, and the write-side butterfly operates on the integer payload alone. This is the convention the exponent-window treatment of GB4/GT3 already presumes, stated here explicitly. Two layer tracks are specified; GT4 arbitrated the default to Track Q (BO-B8), with Track R retained as the zero-class-risk hedge.
+
+\textbf{Track R (real-linear).} Layers exactly as in v0.2.x \S4: scalar row outputs $y_r = \sum_c \langle x_c, w_{r,c}\rangle$. The hypothesis class is unchanged from the deployed model. The backward pays a width-scaled select-add cost (\S3.2).
+
+\textbf{Track Q (quaternion-linear).} $W$ is a matrix of quaternion entries acting by left multiplication on chunks: $y_{c'} = \sum_c 2^{k_{c',c}}\, w_{c',c}\, x_c$, full quaternion product, one label multiply plus one residual signed-permutation per term ($\le 4$ addends per output coordinate for half-unit labels). Each $4{\times}4$ real block is the left-multiplication matrix of one quaternion: 4 parameters per 16 entries, a $4\times$ Hamilton tying. This is a hypothesis-class change, FCT-adjacent, stated as such; its quality at matched parameters was GT4's question, answered on the sandbox vehicle in Q's favor by 0.2543 nats (BO-B8). Its reward is that the entire backward closes over label algebra (\S3.1).
+
+\section{The backward pass is the conjugate pass}
+
+\subsection{Adjoint identities (exact; machine-verified, JF-B4)}
+
+Conjugation is an anti-automorphism, $\operatorname{Re}(pq)=\operatorname{Re}(qp)$, and $\langle a,b\rangle = \operatorname{Re}(\bar a b)$. Then for any chunks $w, x, g$:
+\[
+\langle wx, g\rangle = \operatorname{Re}\!\big(\overline{wx}\, g\big) = \operatorname{Re}(\bar x\, \bar w g) = \langle x, \bar w g\rangle,
+\qquad
+\langle wx, g\rangle = \operatorname{Re}(\bar w\, g\bar x)^{*} = \langle w, g\bar x\rangle,
+\]
+where the second equality in each line uses cyclicity of $\operatorname{Re}$ ($*$: $\operatorname{Re}(\bar x \bar w g)=\operatorname{Re}(\bar w g \bar x)$). Consequences, for Track Q:
+
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Activation gradient.} $\partial L/\partial x_c = \sum_{c'} 2^k\, \bar w_{c',c}\, g_{c'}$: the forward datapath run with conjugated weight labels. Conjugation is the verified label involution with zero exponent effect. It is not label-affine (63-gate ANF bound, shelved in GB1), so it is not computed per product: the conjugated weight label planes are prepared once per optimizer step by a fixed 48-element relabeling fused into plane load, amortized over the whole batch. The backward-$x$ pass introduces no new operation class. \emph{Verified bit-exact, 20/20 golden vectors, with a live negative control (unconjugated plane detected).}
+\item \textbf{Weight gradient.} $\partial L/\partial w_{c',c} = \sum_{\text{batch}} g_{c'}\, \bar x_c$. The right operand is the stored operand: the activation triple already carries the conjugated angle label $\bar v$ from write time, and $\bar x = 2^t \bar\rho\, \bar v$ with $\bar\rho$ a three-coordinate negation. The write-time conjugation adopted in v0.2.x for the forward Re-extraction is exactly the operand the weight gradient needs. Both operands coded $\Rightarrow$ each contribution is one label multiply plus one residual pairing; the batch sum runs on the compressor; the result is an exact lattice point, re-factorized into a gradient triple $(t_G, \bar v_G, \rho_G)$ by the standard write-side butterfly. \emph{Verified bit-exact, 20/20, including the triple re-factorization.}
+\end{enumerate}
+
+\subsection{Track R backward: the residual path with the gradient in the selector seat}
+
+For real-linear rows, $(\partial L/\partial x)_c = \sum_r g_r\, w_{r,c}$ pairs a scalar $g_r$ against a codebook chunk. The gradient chunk arriving from downstream is a triple; its four integer coordinates are reconstructed exactly by $\le 4$ select-adds (coordinate extraction is the residual path run on itself). Each scalar coordinate, of width $b_g{+}2$, then multiplies a codebook chunk---which is not multiplication but the v0.2.x operator selection driven by a multi-bit mantissa: $\le b_g{+}2$ shift-add addends per pair, entering the same compressor. The weight gradient is $g_r x_c = 2^{t_g+t_x} m_{g,r}\,(v\rho)$ with $m_{g,r}$ odd; odd scalar times lattice point is a lattice point, so Track R weight gradients are exact lattice points as well. Track R therefore needs no machinery beyond v0.2.x; it pays width where Track Q pays a label multiply. \emph{Both directions verified bit-exact, 20/20 (JF-B4).}
+
+\subsection{Elementwise, attention, loss head}
+
+Pointwise $f$: the boundary ROM of v0.2.x \S7 gains a second output column, $f'$ tabled on the same $(v,t,\rho_b)$ domain at the same entry count; the product $f'(x)\odot g$ is coded$\times$coded, one label multiply plus residual pairing per chunk. \emph{Verified on a 3-class dyadic gate ROM, forward and backward, 20/20 including gated-dead channels.} Softmax backward is $p\odot(g - \langle p,g\rangle \mathbf{1})$: an in-format inner product, a subtraction, and a Hadamard product of coded values---no new island; the division was paid in the forward and $p$ is stashed in format. \emph{Verified island-locally and fully rationally via the $f'{=}f$ property, 20/20.} Attention backward ($\partial L/\partial Q = (dS)K$ etc.) consists of both-operands-coded GEMMs of the same family, with $K, V$ already stored as triples per v0.2.x \S5. Cross-entropy: the gradient is $p - \text{onehot}$, in-format; the scalar loss value (the log) is never needed on the datapath---it is report-only and may be computed off to the side at any convenience. \emph{Verified, 20/20.}
+
+\subsection{Normalization}
+
+The shift-only normalization registered in v0.2.x \S7 has a piecewise-constant scale, so its backward is a shift of the upstream gradient. \emph{Verified off-boundary, 20/20 (JF-B4); the bit-exactness stands---it is the exact backward of that function.} The v0.1.x claim that this simpler backward suffices is retracted with its number (BO-B7/BO-B9): the constant-scale function class trains 0.51 nats worse on the sandbox vehicle, and the mechanism is not scale precision---a near-exact detached scale recovers 0.006---but the absent radial correction. A scale locally constant in $x$ has, as its \emph{exact} gradient, no projection term; the RMSNorm projection, which removes the component of the gradient along $x$, is load-bearing at 0.506 nats.
+
+The layer is re-specified format-natively (BO-B9), as radius bookkeeping on both passes. Forward: the normalized vector is never materialized---every norm site precedes a linear layer and the per-token scalar commutes through it, $W(g \odot x/r) = r^{-1} W(g \odot x)$, applied at the write-side factorization; $r^2 = \langle x, x\rangle$ is a self-class inner product, exact on count wires (one extra GEMV row); and with $r^2 = 4^a m$, $m$ odd, $1/r = 2^{-a} \cdot \mathrm{ROM}_{b_n}(1/\sqrt m)$---an exponent decrement plus an odd-reciprocal-sqrt ROM at mantissa width $b_n$, a fifth width dial (\S5). Backward: the projection is retained, $\partial L/\partial x = s\,(g \odot u) - s\,x\,\langle x, g \odot u\rangle/(d\,r^2)$ with $u$ the upstream gradient---one further self-class inner product, a $1/m$ ROM of the same family, and one lattice axpy per token per layer. No division exists anywhere on either pass. \emph{Measured (BO-B9): $b_n = 2$ suffices, $-0.0006$ vs.\ the RMSNorm reference against a 0.0145 band; $b_n = 4$ at $+0.0002$.} The v0.1.x fallback---one true division per token per layer---is retired unfired; the island it priced collapsed to two bounded-width odd-reciprocal tables of a few dozen entries each.
+
+\section{The optimizer lives in the lattice}
+
+\subsection{Master triples and snap-on-overflow}
+
+Master weights are triples $(t,\bar v,\rho_{b_m})$ at residual width $b_m$; the deployed forward weight is the skeleton $2^t v$. \emph{Deployment note (measured, JF-B5):} for masters far from the skeleton---the snapped-checkpoint case---the deployed point is the metric nearest-skeleton projection (best-aligned direction over the 48, radius to the nearest dyadic class), which coincides with the factorization skeleton exactly when $\rho$ is near 1, the regularizer's end state. The SGD update with dyadic learning rate $\eta = 2^{-e}$,
+\[
+W \leftarrow W - 2^{-e} G,
+\]
+is exact: the shift is an exponent decrement on $G$, the subtraction is lattice-point addition on the compressor, and the result is re-factorized losslessly by the write-side butterfly. Three consequences:
+
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{The master residual is the error-feedback register.} Sub-snap gradient mass accumulates in $\rho_m$; nothing is discarded below the snap threshold. This is the sigma-delta mechanism of the v0.3.x line, appearing here not as an added component but as an identity: feedback is the residual of the factorization.
+\item \textbf{Label updates are snap-on-overflow.} The deployed label $v$ moves exactly when accumulated residual mass carries the master across a unit-coset (Voronoi) boundary, at which point re-factorization reassigns $v$---one step on the Cayley graph of $2O$---and the residual re-centers. Training is a walk on the group, driven by compressor overflow. At $b_m = 0$ the scheme degenerates to a greedy label walk with no memory; at $b_m$ in the 8--12 range it is full-fidelity shadow-weight QAT (the CH-B1 corpus measured unstructured residuals at $P50 = 8$, max 10 bits---master widths in this range are the format's natural scale, an alignment noted, not a proof). \emph{Flip-rate telemetry from JF-B5's healing run: 0.36\% of chunks per step early, rising to 1.20\% at step 1200---the healing regime moves toward structure the snap destroyed; the cold-start decay hypothesis belongs to the from-scratch proposal's FS1 and is untested.}
+\item \textbf{The learning-rate schedule is an exponent schedule.} $\eta \in 2^{-\mathbb N}$; warmup and decay move $e$ stepwise. The granularity cost of dyadic-only LR was isolated by GT1's control arm and measured at $-0.0015$ nats on the sandbox vehicle---negligible, sign in dyadic's favor (JF-B5).
+\end{enumerate}
+
+\subsection{Dyadic Lion (primary optimizer)}
+
+Lion is the natural in-format optimizer because its update consumes only signs. With dyadic betas $\beta_i = 1 - 2^{-a_i}$:
+\[
+c = \beta_1 m + (1{-}\beta_1)\,G, \qquad \Delta W = -2^{-e}\,\operatorname{sgn}(c)\ (+\,\text{wd}), \qquad m \leftarrow \beta_2 m + (1{-}\beta_2)\,G,
+\]
+where every product is a shift ($\beta m = m - (m \gg a)$, exact lattice arithmetic), $\operatorname{sgn}(c)$ per coordinate is one readable bit, and the update $\pm 2^{-e}$ per coordinate is a signed sum of axis units---elements of $V_{24}$. The Lion update is itself a codebook object: per chunk, a lattice point with a five-bit description. The momentum register $m$ is a triple at width $b_\mu$; because only $\operatorname{sgn}(c)$ is consumed, truncation of $m$ is sign-robust, and $b_\mu$ sits below $b_m$ as anticipated from Lion's sign-only consumption---\emph{measured (JF-B6): $b_\mu = 8$ against $b_m = 12$ and $b_\mu = 4$ against $b_m = 8$ both land within the GT2 band}. \emph{The exact integer realization---sigma-delta gradient intake, integer EMA with carry feedback, sign update on payloads---ran in JF-B5 and reproduced bit-identically across re-runs.} SGD with momentum is the fallback variant (decay $1-2^{-a}$, same shift arithmetic, width grows by $a$ per step against the $b_\mu$ truncation with feedback). Adam is not specified in-format: second moments require a divide and square root per parameter---a per-parameter island---and is relegated unless GT1/GT2 fail on Lion and SGD-M both.
+
+\section{Widths, truncation, and the anneal}
+
+Five dials: $b$ (forward activation residual, from the companion), $b_g$ (gradient residual), $b_m$ (master residual), $b_\mu$ (momentum residual), and $b_n$ (normalization reciprocal-sqrt mantissa, \S3.4; measured, BO-B9: 2 suffices). Every truncation point admits sigma-delta feedback; the master's feedback is structural (\S4.1). Stochastic rounding is deliberately absent: deterministic feedback is in the program's toolbox, reproducible, and required for the \S6 property.
+
+The healing schedule from the GB2 discussion lifts directly: train (or heal a snapped checkpoint) at $\infty$-widths---where the step is exact and the only representational fact is the forward skeleton snap---while the residual regularizer [erratum, v0.1.4: this penalty was later measured at zero effect on residual statistics (CH-B5); the occupancy-driving levers that measured real are structural boundary conditions and in-loop training---companion v0.3.0 \S5] (the GB2 commitment loss, unchanged) drives activation occupancy down; then descend the dials on a schedule, $\infty \to 4 \to 2 \to 1 \to 0$ per dial, coarsest-first ($b$ before $b_g$ before $b_\mu$; $b_m$ last or never). Truncation only ever bites on chunks carrying nontrivial residuals, so the bias introduced by each descent is occupancy-weighted, and occupancy is the quantity the regularizer is actively driving toward zero. A layer class that refuses to shed residual mass is a measurement assigning it a higher terminal width, not a failure.
+
+\emph{The heal-then-descend ordering now has its number on both sides (JF-B6).} Descending the optimizer dials mid-slope of an active healing trajectory finishes 0.0174 nats behind the matched fixed-width arm; descending after the loss knee finishes 0.0173 nats ahead of it at a 600-step horizon. The ordering stated above is load-bearing, not stylistic, and the descent trigger is a knee-detection problem: the occupancy-driven adaptive descent of the from-scratch proposal is the registered mechanism for finding the knee without a hand schedule. Descent truncation mass was measured negligible in this regime (mean dropped master mass $3.8\times10^{-5}$ per coordinate across the $23{\to}8{\to}2$-bit descents)---the occupancy-weighted bias term of this section, small where occupancy is small.
+
+\section{Properties}
+
+\textbf{Exactness.} At $(b, b_g, b_m, b_\mu) = \infty$ the training step equals exact-rational training of the same architecture with skeleton forward weights: no rounding exists anywhere in the loop. \emph{Evidenced at layer scale by GT0's end-to-end chain: two linears, ROM gate, shift-norm, batched weight gradients, all bit-exact against the Fraction reference (JF-B4).} The one approximation in the scheme is the shadow-weight contract itself (gradient evaluated at the snapped point, applied to the master), which is the standard, empirically load-bearing QAT semantics---here executed without the fp master that usually hosts it.
+
+\textbf{Bit-reproducibility.} Every reduction in forward, backward, and optimizer is integer addition on count wires; integer addition is associative and commutative, so reduction order is immaterial. With the islands deterministic (they are), the training run is bit-identical across data-parallel widths, tensor-parallel layouts, kernel schedules, and hardware, run to run. Training becomes a reproducible experiment in the strict sense: any divergence between two runs is a code difference, full stop. \emph{First evidence: JF-B5's optimizer path reproduces bit-identical int64 masters over re-run opening steps.} This property is claimed as a first-class deliverable, not a side effect; it is also the precondition the two-phase-settling substrate line was waiting on, since settling dynamics against an approximate forward chase a moving target while settling against this one converges to the deployed function (one sentence; consolidated with the patent families).
+
+\section{Ledger (arithmetic; nothing herein re-measured)}
+
+\textbf{Compute.} Backward-$x$ costs the forward's label-multiply volume with conjugated planes (Track Q) or the forward's select-add volume at width $b_g{+}2$ (Track R); backward-$W$ costs one coded$\times$coded product per weight chunk per token with batch accumulation on the compressor. Total $\approx 3\times$ forward label-multiply volume per token, mirroring the standard fp training ratio; no operation class exists in the backward that does not exist in v0.2.x.
+
+\textbf{Memory} (bits per 4-coordinate chunk; label 5.585, exponent field taken at 5; fp32 comparison at 128 bits/chunk, bf16 at 64):
+
+\begin{center}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+register & format & bits/chunk & vs.\ fp baseline \\
+\midrule
+master weight & $(t,\bar v,\rho_{b_m})$, $b_m{=}8$ & $\approx 42.6$ & $3.0\times$ smaller than fp32 master \\
+momentum & triple, $b_\mu{=}4$ & $\approx 26.6$ & $4.8\times$ smaller than fp32 \\
+activation stash (skeleton) & $(t,\bar v)$, $\rho{=}1$ & $\approx 10.6$ & $6.0\times$ smaller than bf16 \\
+activation stash ($\bar b_\rho{=}8$) & full triple & $\approx 42.6$ & $1.5\times$ smaller than bf16 \\
+gradient in flight & triple, $b_g{=}4$ & $\approx 26.6$ & $2.4\times$ smaller than bf16 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The activation-stash row is the training-memory headline: the stash dominates training memory at scale, and the mechanism that serves inference rate (occupancy $\to$ skeleton) is the same lever that compresses the stash toward $6\times$ [erratum, v0.1.4: that mechanism is structural/in-loop concentration, not the soft penalty, which measured zero---CH-B5, companion v0.3.0 \S5].
+
+\section{Gates}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.8cm}p{6.3cm}p{4.5cm}p{3.2cm}@{}}
+\toprule
+\textbf{Gate} & \textbf{Measurement} & \textbf{Pass condition} & \textbf{Regime recorded} \\
+\midrule
+GT0 & \textbf{COMPLETE (JF-B4).} Lattice backward (both tracks) vs.\ exact-rational autograd on golden vectors at $\infty$-widths, including $f'$ ROM, softmax backward, shift-norm backward, cross-entropy, end-to-end chain with batched weight grads; live negative controls on the conjugated plane and the $f'$ ROM & bit-exact, all golden vectors --- \textbf{met}: 20/20 per isolated check, 5/5 end-to-end nets & sandbox; extends \texttt{quartz\_boolean.py} (JF-B3); Fraction autograd differentiates the bilinear forms independently \\
+\addlinespace
+GT1 & \textbf{RUN (JF-B5).} Dyadic Lion in lattice vs.\ fp Lion on the sandbox checkpoint at matched dyadic LR; control: fp Lion free vs.\ dyadic LR & \emph{Re-registered:} the v0.1.0 improvement-delta condition is vacuous under asymmetric starts (snap tax $+4.83$ nats hands the lattice arm its improvement; measured). New condition, to be met at GT2's vehicle or later: lattice arm reaches within 0.05 nats of the fp arm's loss level at a matched extended horizon. JF-B5 readings: dyadic-LR penalty $-0.0015$ nats; lattice healed the snap tax to within 0.06 nats of the original checkpoint at 1200 steps; bit-repro PASS & sandbox, single seed; fresh-trained 280k vehicle; deploy rule and width settings recorded in JF-B5 deviations \\
+\addlinespace
+GT2 & \textbf{COMPLETE (JF-B6).} Width frontier on the JF-B5 vehicle, 300 steps, $\infty$-proxy reference $(23,12,23)$ at final 2.2072, band 0.0110: $(4,12,8)$ at $+0.0040$ \textbf{within}; $(4,8,4)$ at $+0.0052$ \textbf{within}; $(2,4,2)$ at $+0.0171$ outside; $(2,0,2)$ greedy walk at $+0.2442$ outside with non-monotone tail (the \S4.1 no-memory degeneracy, measured). Anneal timing probe at 600 steps: post-knee descent ($@400/500$) finishes $-0.0173$ vs.\ fixed---met; mid-healing descent ($@100/200$ of a trajectory that heals for 1200+) finishes $+0.0174$ vs.\ fixed---shelved, regime = descent-during-active-healing. Descent drop mass $3.8\times10^{-5}$/coord & \emph{Re-registered:} width condition as v0.1.1---\textbf{met}. Anneal condition made regime-conditional: anneal on/above fixed when descent follows the loss knee (its \S5 design regime)---\textbf{met}; the unconditioned v0.1.1 phrasing did not survive the healing-phase distinction & sandbox, single seed; 300-step frontier + 600-step timing probe; widths as fractional bits below the LR quantum $2^{-13}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.8cm}p{6.3cm}p{4.5cm}p{3.2cm}@{}}
+\toprule
+\textbf{Gate} & \textbf{Measurement} & \textbf{Pass condition} & \textbf{Regime recorded} \\
+\midrule
+GT3 & \textbf{COMPLETE (BO-B7, BO-B9).} Closed loop at the gate configuration $(4,12,8)$, 300 steps, reconstruction environment. Tail: 0/311{,}870 weight-gradient intake chunks and 0/786{,}432 in-flight activation-gradient chunks outside $W{=}16$, on both the exact-valuation and conservative fp64 registers (operationalization recorded in BO-B7). Quality: the $b_n{=}0$ constant-backward shift-norm fails at $+0.5124$ (band 0.0145) and is shelved---mechanism, measured: the missing projection term (the $b_n{=}10$ detached-scale arm still fails at $+0.5061$; forward mantissa is worth 0.006); the re-specified island of \S3.4 passes at $b_n{=}2$, $-0.0006$ & \emph{Re-registered:} $\varepsilon$ as the 0.5\% band convention (the spec left it open)---quality \textbf{met} via the \S3.4 island; tail $< 10^{-4}$---\textbf{met at 0} & sandbox, reconstruction environment (BO-B7 deviations), single seed; shelved variant's regime: any---the mechanism is class-inherent, not regime-conditional \\
+\addlinespace
+GT4 & \textbf{COMPLETE (BO-B8).} Track Q (d${=}$124, Hamilton-tied, 209{,}560 params) vs.\ Track R (d${=}$64, 209{,}536) at widths $(4,12,8)$, 300 steps, identical seed/stream/protocol: Q final 2.6543 vs.\ R 2.9086, $-0.2543$, dominating from step 50. Default set to Track Q; R retained as the zero-class-risk hedge. Compute asymmetry recorded once: matched bytes costs Q $3.75\times$ the label-multiply volume & informational; promotion of Q requires quality $\ge$ R at matched bytes---\textbf{met} & sandbox, single seed; 210k-param char vehicle; verdict carries a memory-bound accounting label---compute-bound regimes re-arbitrate \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Shelving convention inherited: failed gates record value and regime (widths, occupancy, layer class, track, island variant); regime flips trigger re-runs, not re-derivations.
+
+\section{Risks}
+
+Stated once, with numbers. (1)~Track Q class restriction: Hamilton tying is 4 parameters per 16 entries; \emph{measured at matched parameters on the sandbox vehicle (BO-B8): Q wins by 0.2543 nats---the width the tying buys more than pays the class tax at this scale.} Quality at production scale remains unknown, and the verdict carries its regime label (memory-bound accounting; Q costs $3.75\times$ label-multiply volume at matched bytes); Track R hedges at zero class risk. (2)~Dyadic learning rates: \emph{measured} at $-0.0015$ nats on the JF-B5 vehicle---negligible; shelved with its number, re-open on evidence of LR-sensitive regimes at scale. (3)~Gradient dynamic range: \emph{measured (BO-B7): 0 of 1.1M sampled chunks outside the $W{=}16$ window across both the intake and in-flight registers, against a $10^{-4}$ budget}---closed at this scale with its number; the per-chunk exponent $t_g$ absorbs range as designed. (4)~Master granularity: at $b_m$ bits, per-step mass below $\sim 2^{-(e+b_m)}$ per coordinate is representable only through the feedback identity of \S4.1, which closes it by construction; $b_m \in [8,12]$ aligns with the measured $P50{=}8$ residual scale. \emph{Measured (JF-B6): $b_m = 12$ and $b_m = 8$ both within the GT2 band; $b_m = 4$ outside by $+0.0171$; $b_m = 0$ degenerates as predicted ($+0.24$, unstable tail). The natural-scale alignment is now a reading, not an alignment note.} (5)~Per-product conjugation in Track Q: re-inherits the 63-gate ANF bound flagged as risk (5) of v0.2.x; mitigated to one fixed 48-element relabeling per weight plane per optimizer step, amortized over the batch. (6)~Island quality: \emph{resolved (BO-B7/BO-B9).} The shift-only norm is inadequate at $+0.51$ nats with the mechanism recorded (missing projection term, class-inherent); the re-specified island of \S3.4 passes at $b_n{=}2$ and is cheaper than the division fallback this risk priced, which is retired unfired. The residual exposure moves to the softmax island: its shift-only variant remains a gate question (companion \S7), and the norm-layer result flags the constant-scale backward as the specific thing to test there.
+
+\section{IP demarcation}
+
+Mechanism-first; elements (viii)--(xi) and (xiii) below reduced to practice in reference software (JF-B4--B6), and element (xxiv) reduced to practice in BO-B9 [renumbered from (xv) at v0.1.4: the from-scratch and preconditioning proposals had already assigned (xv)--(xxiii) in their lineage; this document's norm-island element takes (xxiv)]; the remainder constructive. Candidate elements, extending the companion's (i)--(vii): (viii)~the conjugate-label adjoint---executing the backward pass of a group-coded linear layer as the forward datapath with conjugated weight labels, conjugation applied as a per-step plane relabeling; (ix)~weight-gradient computation as both-operands-coded products consuming the write-time-conjugated activation label, with batch accumulation on exponent-plane compressor trees and lossless re-factorization into gradient triples; (x)~exact-lattice master weights whose factorization residual is the error-feedback register, with deployed-label updates by snap-on-overflow across unit-coset boundaries (training as a compressor-driven walk on the Cayley graph of the binary octahedral group); (xi)~shift-exact optimizers with dyadic moments and codebook-native sign updates (dyadic Lion; axis-unit update chunks); (xii)~the coded activation stash as training-memory compression, jointly optimized by the inference-rate residual regularizer; (xiii)~bit-reproducible, reduction-order-independent, topology-independent training as a property claim over integer count-wire accumulation; (xiv)~derivative ROMs ($f'$) on the code domain $(v,t,\rho_b)$; (xxiv)~the normalization layer executed as radius bookkeeping: per-token scalar deferral through the adjacent linear layer, exact self-inner-product norm on count wires, $\sigma$-adic split of the reciprocal root into an exponent decrement plus a bounded odd-mantissa ROM ($b_n$ dial), and the projection backward realized as one coded inner product, one odd-reciprocal ROM, and one lattice axpy per token per layer---no division on either pass (reduced to practice, BO-B9). Prior-art demarcation: no stochastic rounding, no fp master copy, no noise model, no per-tensor scale learning in fp---distinguished from integer-training lines (WAGE/NITI-class and successors) by group-algebraic labels, exact $\sigma$-adic factorization, and the feedback-as-residual identity.
+
+\section{Decision requested}
+
+GT0--GT4 are complete and filed (JF-B4--B9). The training ladder is closed; no further authorization is requested on this document. The GB2 hand-off this section made at v0.1.3 has since been executed in the companion's own thread (CH-B4--B10): rehearsal complete, frontier condition PASS, traffic condition PASS at the block-0 qkv layer class under the corrected arithmetic (companion v0.3.0 \S6/\S9)---with the lever measured to be structure and in-loop training, not the residual penalty (measured zero, CH-B5). GB4's activation-side window measurement remains open and should ride the companion's truncation-sweep run---the gradient-side analog is already banked at 0 (BO-B7). One piece of cheap insurance is noted for the record: all B-series readings are single-seed, and GT4's promotion is the reading most exposed to that; a multi-seed repeat of the track fork is recommended before Track Q hardens into downstream dependencies. This document does not modify the GB2 request of the companion.
+
+\section{Changelog}
+
+\begin{itemize}[leftmargin=1.2em]
+\item v0.1.4 (2026-07-19) --- Merged-package rev (session cobalt-marmot); no technical content changed. Companion advanced to execution v0.3.0 and the merged notebook; body notebook references renamed to the merged namespace (this document's B3--B6 = JF-B3--B6, B7--B9 = BO-B7--B9); historical changelog entries retain their original citations. GB2 hand-off recorded as executed (CH-B4--B10; both conditions met, corrected arithmetic). Two errata annotated in place: the residual-regularization penalty presented as the occupancy lever in \S5 and the ledger was later measured at zero (CH-B5); the working levers are structural and in-loop. IP element (xv) renumbered (xxiv) to resolve the silo collision with the from-scratch proposal's (xv)--(xviii) and the preconditioning proposal's (xix)--(xxiii).
+\item v0.1.3 (2026-07-19) --- GT3 recorded complete (B7, B9) and GT4 recorded complete (B8); training ladder closed. Environment note added: B7--B9 ran in a B3-precedented reconstruction environment (deviations in B7); gate conditions are internal comparisons. GT3: tail met at 0/1.1M chunks outside $W{=}16$; shift-only norm's quality failure ($+0.5124$) resolved on re-specification---\S3.4 rewritten around the measured mechanism (constant-scale backward's missing projection term, 0.506 nats; forward mantissa beyond 2 bits, 0.006), the norm island restated as radius bookkeeping (deferred per-token scalar, self-inner-product norm, exponent + odd-reciprocal ROMs, projection backward in existing operation classes), $b_n$ registered as the fifth width dial with its frontier measured (2 suffices), and the "strictly simpler backward" claim retracted with its number; the division fallback retired unfired. GT4: Track Q promoted to \S2 default at $-0.2543$ with the memory-bound regime label ($3.75\times$ label-multiply volume at matched bytes); risk (1) updated. Risk (3) closed with its number; risk (6) resolved with residual exposure moved to the softmax island. IP element (xv) added and marked reduced to practice. Decision section: ladder closed, hand-off to the companion's GB2 (+GB4 rider); multi-seed insurance on the GT4 promotion noted.
+\item v0.1.2 (2026-07-19) --- GT2 recorded complete (B6). Width condition met: $(4,12,8)$ at $+0.0040$ and $(4,8,4)$ at $+0.0052$ against a 0.0110 band; frontier edge between $(4,8,4)$ and $(2,4,2)$; $b_m{=}0$ degeneracy measured ($+0.24$, non-monotone tail). Anneal condition re-registered as regime-conditional: post-knee descent met at $-0.0173$; mid-healing descent shelved at $+0.0174$, regime = descent-during-active-healing; \S5 gains the measured heal-then-descend paragraph and names occupancy-driven adaptive descent as the knee-finding mechanism. \S4.2 momentum-below-master expectation converted to a reading ($b_\mu < b_m$ within band at two settings). Risk (4) closed with its numbers. IP element (x) marked reduced to practice. Decision section advanced to GT3--GT4, inheriting the $(4,12,8)$ gate configuration.
+\item v0.1.1 (2026-07-19) --- GT0 recorded complete (B4: bit-exact, both tracks, islands, end-to-end; independent Fraction autograd as golden model). GT1 recorded (B5) with the pass condition re-registered: improvement-delta comparison is vacuous under asymmetric starts (measured, snap tax $+4.83$ nats); replaced by matched-loss-level at extended horizon. Risk (2) closed with its number ($-0.0015$ nats). Signed cross-layer $t$ stated in \S2 (B4). Deployment note added to \S4.1 (metric nearest-skeleton for far-from-skeleton masters, coinciding with the factorization skeleton at the regularizer's end state). Flip-rate telemetry from the healing regime recorded in \S4.1 with its regime label. IP elements (viii), (ix), (xi), (xiii) marked reduced to practice.
+\item v0.1.0 (2026-07-18) --- Initial draft. Adjoint identities and the conjugate-pass construction (Track Q) with the write-time-conjugated label identified as the weight-gradient operand; Track R backward as width-scaled operator selection; derivative ROMs, island backward, loss-value-off-datapath observation; lattice master with residual-as-feedback and snap-on-overflow label updates; dyadic Lion with axis-unit updates; width dials $(b, b_g, b_m, b_\mu)$ and the lossless-first anneal; exactness and bit-reproducibility properties; ledger; gates GT0--GT4; risks (1)--(6); IP candidates (viii)--(xiv).
+\end{itemize}
+
+\end{document}

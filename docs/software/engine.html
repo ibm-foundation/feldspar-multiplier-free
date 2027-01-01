@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-form="page" data-root="../"><head><script>try{window.SpeechRecognition=window.webkitSpeechRecognition=undefined}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Rust engine</title>
+<meta name="description" content="twindragon-runtime converts, runs and serves models on CPUs, Apple GPUs and NVIDIA GPUs.">
+<script>try{const m=localStorage.getItem('scholium-mode'),s=localStorage.getItem('scholium-size');if(m&&m!=='auto')document.documentElement.dataset.mode=m;if(s&&s!=='100')document.documentElement.style.fontSize=s+'%'}catch{}</script>
+<link rel="stylesheet" href="../a/style.ddcf93c3c0.css"><meta property="og:title" content="The Rust engine"><meta property="og:site_name" content="Twindragon"><meta property="og:type" content="website"><meta property="og:description" content="twindragon-runtime converts, runs and serves models on CPUs, Apple GPUs and NVIDIA GPUs.">
+<link rel="canonical" href="https://davidcox.github.io/twindragon-engine/software/engine.html"><meta property="og:url" content="https://davidcox.github.io/twindragon-engine/software/engine.html"><link rel="alternate" type="application/atom+xml" title="Twindragon" href="../feed.xml">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="lg"><path transform="translate(0 0) scale(1.00000)" d="M2.394 6.919L3.879 5.434C4.621 4.692 5.824 4.692 6.566 5.434C7.308 6.176 7.308 7.379 6.566 8.121L5.081 9.606C4.339 10.348 3.136 10.348 2.394 9.606C1.652 8.864 1.652 7.661 2.394 6.919ZM5.434 3.879L6.919 2.394C7.661 1.652 8.864 1.652 9.606 2.394C10.348 3.136 10.348 4.339 9.606 5.081L8.121 6.566C7.379 7.308 6.176 7.308 5.434 6.566C4.692 5.824 4.692 4.621 5.434 3.879Z" fill="none" stroke="currentColor" stroke-width="1.25"/></g></defs></svg>
+<main>
+<header class="site wide"><a class="home" href="../index.html"><span>Twindragon</span></a><span class="line">A number system for small, exact language models</span><nav aria-label="Site"><a href="../idea.html">How it works</a><a href="../profiles.html">Profiles</a><a href="../software/index.html" aria-current="page">Software</a><a href="../papers.html">Papers</a><a class="out" href="https://github.com/davidcox/twindragon-engine">GitHub<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a></nav></header>
+<h1>The Rust engine</h1>
+<p class="lede"><code>twindragon-runtime</code> converts, runs and serves models on CPUs, Apple GPUs and NVIDIA GPUs.</p>
+<h2 id="build">Build</h2>
+<p>CPU builds need only <a class="out" href="https://rust-lang.org">Rust<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a>. On macOS, Metal support is built automatically and needs the Xcode command line tools. On Linux, CUDA support is built if <code>nvcc</code> is found.</p>
+<pre tabindex="0"><span class="file">Terminal</span><span>git clone https://github.com/davidcox/twindragon-engine</span><span>cd twindragon-engine</span><span>export RUSTFLAGS=&quot;-C target-cpu=native&quot;</span><span>cargo build --release -p twindragon-runtime</span></pre>
+<p>The binary is <code>target/release/twindragon-runtime</code>. The commands below assume that it is on your path.</p>
+<h2 id="run">Run a model</h2>
+<pre tabindex="0"><span class="file">Terminal</span><span>twindragon-runtime pull Qwen/Qwen3-30B-A3B \</span><span>    --out qwen3-30b.gguf --profile moe-h34</span><span>twindragon-runtime chat qwen3-30b.gguf --gpu --kv i8</span></pre>
+<p>The first command downloads and converts the model (see <a class="out" href="../software/convert.html">Convert a model<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a>). The second starts an interactive chat. Omit <code>--gpu</code> to run on the CPU. <code>--kv i8</code> stores the KV cache in 8 bits.</p>
+<p>To generate from a single prompt:</p>
+<pre tabindex="0"><span class="file">Terminal</span><span>twindragon-runtime run qwen3-30b.gguf --gpu \</span><span>    --prompt &quot;Why is the sky blue?&quot;</span></pre>
+<h2 id="serve">Serve a model</h2>
+<pre tabindex="0"><span class="file">Terminal</span><span>twindragon-runtime serve qwen3-30b.gguf --gpu \</span><span>    --host 127.0.0.1 --port 8080</span></pre>
+<p>The server implements the OpenAI chat completions API at <code>/v1/chat/completions</code>, including streaming and tool calls.</p>
+<h2 id="models">Supported models</h2>
+<p>Qwen2, Qwen3 (dense and mixture-of-experts), Llama, OLMoE and Mixtral, in GGUF or the native <code>.tdgn</code> format.</p>
+<h2 id="inside">Source layout</h2>
+<figure class="table wide" id="crates"><figcaption><span class="sc">Table 1.</span> Main folders of the repository.</figcaption><div class="frame"><table data-table="62"><tr><th scope="col">Folder</th><th scope="col">Contents</th></tr>
+<tr><td><code>crates/twindragon-core</code></td><td>The number system, codebooks and reference arithmetic</td></tr>
+<tr><td><code>crates/twindragon-kernels</code></td><td>Kernels for AVX2, AVX-512, Arm NEON and Apple AMX</td></tr>
+<tr><td><code>crates/twindragon-runtime</code></td><td>Transformer, file formats, converter and server</td></tr>
+<tr><td><code>crates/twindragon-ptq</code></td><td>Calibration and refinement</td></tr>
+<tr><td><code>crates/twindragon-train</code></td><td>Training from scratch</td></tr>
+<tr><td><code>cuda</code>, <code>metal</code></td><td>GPU kernels</td></tr>
+</table></div></figure>
+<p><code>cargo test --release --workspace</code> runs the tests, which include bit-exact comparisons of the optimized kernels with the reference arithmetic.</p>
+<h2 id="speed">Performance</h2>
+<figure class="wide" id="decode">
+<input type="checkbox" class="see" id="see-79" autocomplete="off" aria-label="Show the data"><div class="live" data-plot="0"><svg class="fig full" viewBox="0 0 628 148" width="910" height="214" overflow="visible"><g class="L-graphite">
+<path data-name="row 1" data-part="row" d="M483.046875 26.078125L610.421875 26.078125" fill="none" stroke="var(--graphite)" stroke-width="0.5"/>
+<path data-name="row 2" data-part="row" d="M451.484375 46.234375L593.546875 46.234375" fill="none" stroke="var(--graphite)" stroke-width="0.5"/>
+<path data-name="row 3" data-part="row" d="M342.171875 66.390625L496.53125 66.390625" fill="none" stroke="var(--graphite)" stroke-width="0.5"/>
+<path data-name="row 4" data-part="row" d="M294.921875 86.546875L416.234375 86.546875" fill="none" stroke="var(--graphite)" stroke-width="0.5"/>
+<path data-name="row 5" data-part="row" d="M181.21875 106.703125L236.390625 106.703125" fill="none" stroke="var(--graphite)" stroke-width="0.5"/>
+</g>
+<g class="L-wash" style="mix-blend-mode:var(--blend)">
+</g>
+<g class="L-ink">
+<path data-name="x-axis" data-part="x-axis" d="M31.234375 120.84375L621.71875 120.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-least-tick" data-part="x-least-tick" d="M31.234375 120.84375L31.234375 124.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-greatest-tick" data-part="x-greatest-tick" d="M621.71875 120.84375L621.71875 124.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-tick 1" data-part="x-tick" d="M115.59375 120.84375L115.59375 124.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 1" data-part="x-value" x="115.59375" y="132.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">50</text>
+<path data-name="x-tick 2" data-part="x-tick" d="M199.9375 120.84375L199.9375 124.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 2" data-part="x-value" x="199.9375" y="132.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">100</text>
+<path data-name="x-tick 3" data-part="x-tick" d="M284.296875 120.84375L284.296875 124.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 3" data-part="x-value" x="284.296875" y="132.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">150</text>
+<path data-name="x-tick 4" data-part="x-tick" d="M368.65625 120.84375L368.65625 124.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 4" data-part="x-value" x="368.65625" y="132.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">200</text>
+<path data-name="x-tick 5" data-part="x-tick" d="M453.015625 120.84375L453.015625 124.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 5" data-part="x-value" x="453.015625" y="132.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">250</text>
+<path data-name="x-tick 6" data-part="x-tick" d="M537.359375 120.84375L537.359375 124.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 6" data-part="x-value" x="537.359375" y="132.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">300</text>
+<circle data-name="mark 1 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="483.046875" cy="26.078125" r="2.75" fill="var(--paper)" stroke="var(--paper)" stroke-width="1.25"/>
+<circle data-name="mark 2 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="483.046875" cy="26.078125" r="2.5" fill="none" stroke="var(--target)" stroke-width="1.375"/>
+<circle data-name="mark 1 of &quot;Twindragon&quot;" data-part="mark" data-of="0" cx="610.421875" cy="26.078125" r="2.75" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="mark 3 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="451.484375" cy="46.234375" r="2.75" fill="var(--paper)" stroke="var(--paper)" stroke-width="1.25"/>
+<circle data-name="mark 4 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="451.484375" cy="46.234375" r="2.5" fill="none" stroke="var(--target)" stroke-width="1.375"/>
+<circle data-name="mark 2 of &quot;Twindragon&quot;" data-part="mark" data-of="0" cx="593.546875" cy="46.234375" r="2.75" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="mark 5 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="342.171875" cy="66.390625" r="2.75" fill="var(--paper)" stroke="var(--paper)" stroke-width="1.25"/>
+<circle data-name="mark 6 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="342.171875" cy="66.390625" r="2.5" fill="none" stroke="var(--target)" stroke-width="1.375"/>
+<circle data-name="mark 3 of &quot;Twindragon&quot;" data-part="mark" data-of="0" cx="496.53125" cy="66.390625" r="2.75" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="mark 7 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="294.921875" cy="86.546875" r="2.75" fill="var(--paper)" stroke="var(--paper)" stroke-width="1.25"/>
+<circle data-name="mark 8 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="294.921875" cy="86.546875" r="2.5" fill="none" stroke="var(--target)" stroke-width="1.375"/>
+<circle data-name="mark 4 of &quot;Twindragon&quot;" data-part="mark" data-of="0" cx="416.234375" cy="86.546875" r="2.75" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="mark 9 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="181.21875" cy="106.703125" r="2.75" fill="var(--paper)" stroke="var(--paper)" stroke-width="1.25"/>
+<circle data-name="mark 10 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="181.21875" cy="106.703125" r="2.5" fill="none" stroke="var(--target)" stroke-width="1.375"/>
+<circle data-name="mark 5 of &quot;Twindragon&quot;" data-part="mark" data-of="0" cx="236.390625" cy="106.703125" r="2.75" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<text data-name="key-name of &quot;vLLM&quot;" data-part="key-name" data-of="1" x="472.46875" y="15" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">vLLM</text>
+<text data-name="key-name of &quot;Twindragon&quot;" data-part="key-name" data-of="0" x="580.46875" y="15" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">Twindragon</text>
+<text data-name="name 1" data-part="name" x="21.234375" y="29.21875" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">H200</text>
+<text data-name="name 2" data-part="name" x="21.234375" y="49.375" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">H100</text>
+<text data-name="name 3" data-part="name" x="21.234375" y="69.53125" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">L40S</text>
+<text data-name="name 4" data-part="name" x="21.234375" y="89.6875" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">A100</text>
+<text data-name="name 5" data-part="name" x="21.234375" y="109.84375" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">L4</text>
+<text data-name="x-least" data-part="x-least" x="31.234375" y="132.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">0</text>
+<text data-name="x-greatest" data-part="x-greatest" x="621.71875" y="132.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">350</text>
+<text data-name="x-title" data-part="x-title" x="621.71875" y="145" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--muted)">tokens per second</text>
+</g>
+</svg><svg class="fig narrow" viewBox="0 0 227 148" width="329" height="214" overflow="visible"><g class="L-graphite">
+<path data-name="row 1" data-part="row" d="M176.21875 26.078125L217.09375 26.078125" fill="none" stroke="var(--graphite)" stroke-width="0.5"/>
+<path data-name="row 2" data-part="row" d="M166.09375 46.234375L211.671875 46.234375" fill="none" stroke="var(--graphite)" stroke-width="0.5"/>
+<path data-name="row 3" data-part="row" d="M131.015625 66.390625L180.546875 66.390625" fill="none" stroke="var(--graphite)" stroke-width="0.5"/>
+<path data-name="row 4" data-part="row" d="M115.859375 86.546875L154.78125 86.546875" fill="none" stroke="var(--graphite)" stroke-width="0.5"/>
+<path data-name="row 5" data-part="row" d="M79.359375 106.703125L97.0625 106.703125" fill="none" stroke="var(--graphite)" stroke-width="0.5"/>
+</g>
+<g class="L-wash" style="mix-blend-mode:var(--blend)">
+</g>
+<g class="L-ink">
+<path data-name="x-axis" data-part="x-axis" d="M31.234375 120.84375L220.71875 120.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-least-tick" data-part="x-least-tick" d="M31.234375 120.84375L31.234375 124.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-greatest-tick" data-part="x-greatest-tick" d="M220.71875 120.84375L220.71875 124.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-tick" data-part="x-tick" d="M139.515625 120.84375L139.515625 124.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value" data-part="x-value" x="139.515625" y="132.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">200</text>
+<circle data-name="mark 1 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="176.21875" cy="26.078125" r="2.75" fill="var(--paper)" stroke="var(--paper)" stroke-width="1.25"/>
+<circle data-name="mark 2 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="176.21875" cy="26.078125" r="2.5" fill="none" stroke="var(--target)" stroke-width="1.375"/>
+<circle data-name="mark 1 of &quot;Twindragon&quot;" data-part="mark" data-of="0" cx="217.09375" cy="26.078125" r="2.75" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="mark 3 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="166.09375" cy="46.234375" r="2.75" fill="var(--paper)" stroke="var(--paper)" stroke-width="1.25"/>
+<circle data-name="mark 4 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="166.09375" cy="46.234375" r="2.5" fill="none" stroke="var(--target)" stroke-width="1.375"/>
+<circle data-name="mark 2 of &quot;Twindragon&quot;" data-part="mark" data-of="0" cx="211.671875" cy="46.234375" r="2.75" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="mark 5 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="131.015625" cy="66.390625" r="2.75" fill="var(--paper)" stroke="var(--paper)" stroke-width="1.25"/>
+<circle data-name="mark 6 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="131.015625" cy="66.390625" r="2.5" fill="none" stroke="var(--target)" stroke-width="1.375"/>
+<circle data-name="mark 3 of &quot;Twindragon&quot;" data-part="mark" data-of="0" cx="180.546875" cy="66.390625" r="2.75" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="mark 7 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="115.859375" cy="86.546875" r="2.75" fill="var(--paper)" stroke="var(--paper)" stroke-width="1.25"/>
+<circle data-name="mark 8 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="115.859375" cy="86.546875" r="2.5" fill="none" stroke="var(--target)" stroke-width="1.375"/>
+<circle data-name="mark 4 of &quot;Twindragon&quot;" data-part="mark" data-of="0" cx="154.78125" cy="86.546875" r="2.75" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="mark 9 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="79.359375" cy="106.703125" r="2.75" fill="var(--paper)" stroke="var(--paper)" stroke-width="1.25"/>
+<circle data-name="mark 10 of &quot;vLLM&quot;" data-part="mark" data-of="1" cx="79.359375" cy="106.703125" r="2.5" fill="none" stroke="var(--target)" stroke-width="1.375"/>
+<circle data-name="mark 5 of &quot;Twindragon&quot;" data-part="mark" data-of="0" cx="97.0625" cy="106.703125" r="2.75" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="key of &quot;Twindragon&quot;" data-part="key" data-of="0" cx="4" cy="7" r="2.75" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<text data-name="key-name of &quot;Twindragon&quot;" data-part="key-name" data-of="0" x="10" y="10.140625" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">Twindragon</text>
+<circle data-name="key 1 of &quot;vLLM&quot;" data-part="key" data-of="1" cx="76.53125" cy="7" r="2.75" fill="var(--paper)" stroke="var(--paper)" stroke-width="1.25"/>
+<circle data-name="key 2 of &quot;vLLM&quot;" data-part="key" data-of="1" cx="76.53125" cy="7" r="2.5" fill="none" stroke="var(--target)" stroke-width="1.375"/>
+<text data-name="key-name of &quot;vLLM&quot;" data-part="key-name" data-of="1" x="82.53125" y="10.140625" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">vLLM</text>
+<text data-name="name 1" data-part="name" x="21.234375" y="29.21875" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">H200</text>
+<text data-name="name 2" data-part="name" x="21.234375" y="49.375" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">H100</text>
+<text data-name="name 3" data-part="name" x="21.234375" y="69.53125" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">L40S</text>
+<text data-name="name 4" data-part="name" x="21.234375" y="89.6875" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">A100</text>
+<text data-name="name 5" data-part="name" x="21.234375" y="109.84375" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">L4</text>
+<text data-name="x-least" data-part="x-least" x="31.234375" y="132.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">0</text>
+<text data-name="x-greatest" data-part="x-greatest" x="220.71875" y="132.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">350</text>
+<text data-name="x-title" data-part="x-title" x="220.71875" y="145" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--muted)">tokens per second</text>
+</g>
+</svg></div><div class="behind"><div class="blocks"><div class="frame"><table><tr><th scope="col">gpu</th><th scope="col" class="right">Twindragon</th><th scope="col" class="right">vLLM</th></tr>
+<tr><td>H200</td><td class="right">343.3</td><td class="right">267.8</td></tr>
+<tr><td>H100</td><td class="right">333.3</td><td class="right">249.1</td></tr>
+<tr><td>L40S</td><td class="right">275.8</td><td class="right">184.3</td></tr>
+<tr><td>A100</td><td class="right">228.2</td><td class="right">156.3</td></tr>
+<tr><td>L4</td><td class="right">121.6</td><td class="right">88.9</td></tr>
+</table></div></div><p><a download="decode-data.tsv" href="data:text/tab-separated-values;charset=utf-8,gpu%09td%09vllm%0AH200%09343.3%09267.8%0AH100%09333.3%09249.1%0AL40S%09275.8%09184.3%0AA100%09228.2%09156.3%0AL4%09121.6%0988.9%0A">Save as decode-data.tsv</a></p></div><figcaption><span class="sc">Figure 1.</span> Qwen3-30B-A3B: single-stream decoding speed, using the fastest configuration of each engine that fits in memory. vLLM is faster for long prompts and large batches. One run of each. <label for="see-79"><span>Data</span><span>Figure</span></label></figcaption></figure>
+<p><a class="out" href="../part1.html">Part 1<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a> has results for server CPUs and Apple Silicon.</p>
+<footer class="site wide"><nav aria-label="Beside this page"><i></i><a class="b" href="../software/twindragon-cpp.html"><small>Next</small>twindragon.cpp</a></nav><p><span>David Cox and Daniel Weidele · License: Apache 2.0 · <a href="../feed.xml">Feed</a></span><span>Made with Scholium</span></p></footer>
+</main>
+<div id="menu" role="dialog" aria-label="Menu" hidden><div class="two"><div><div id="find"><input type="search" placeholder="Find" aria-label="Find in this site"><div></div></div><h5>Site</h5><div class="ways"><a href="../index.html">Home</a><a href="../idea.html">How it works</a><a href="../profiles.html">Profiles</a><a href="../software/index.html" aria-current="page">Software</a><a href="../papers.html">Papers</a><a class="out" href="https://github.com/davidcox/twindragon-engine">GitHub<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a></div><h5>Contents</h5><div id="list"><a href="#build"><span></span><span>Build</span></a><a href="#run"><span></span><span>Run a model</span></a><a href="#serve"><span></span><span>Serve a model</span></a><a href="#models"><span></span><span>Supported models</span></a><a href="#inside"><span></span><span>Source layout</span></a><a href="#speed"><span></span><span>Performance</span></a></div></div><div><div id="as" hidden><h5>Show as</h5><div class="choice down" role="radiogroup" aria-label="Show as"></div></div><h5>Appearance</h5><div class="choice" role="radiogroup" aria-label="Appearance"><button role="radio" data-mode="auto" data-first>As the device</button><button role="radio" data-mode="light">Light</button><button role="radio" data-mode="dark">Dark</button></div><h5>Letters</h5><div class="choice sizes" role="radiogroup" aria-label="Size of the letters"><button role="radio" data-size="88"><span aria-label="Small">A</span></button><button role="radio" data-size="100" data-first><span aria-label="Standard">A</span></button><button role="radio" data-size="118"><span aria-label="Large">A</span></button><button role="radio" data-size="140"><span aria-label="Larger">A</span></button></div><h5>Lines</h5><div class="choice"><button id="numbered" role="switch" aria-checked="false">Number them</button></div><div id="notes"><h5>Your notes <b></b></h5><div class="choice down"><button>Lasso something to note</button><button data-has hidden>Open them all</button><button data-has hidden>Save them</button><button>Open some</button></div><input type="file" accept=".jsonld,.json" hidden></div><div class="shortcuts"><h5>Key shortcuts</h5><ul><li><span class="caps"><kbd>L</kbd></span>Hold and drag to lasso</li><li><span class="caps"><kbd>N</kbd></span>Note on a selection</li><li><span class="caps"><kbd>#</kbd></span>Line numbers</li><li><span class="caps"><kbd>T</kbd></span>Hold and speak</li><li><span class="caps"><kbd>←</kbd><kbd>→</kbd></span>Read along a plot</li><li><span class="caps"><kbd>Shift</kbd><kbd>→</kbd></span>Select a range</li><li><span class="caps"><kbd>Esc</kbd></span>Let go</li><li><span class="caps"><kbd>?</kbd></span>This menu</li></ul></div></div></div><div id="talk"></div></div>
+<button id="crystal" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(0 0) scale(1.0000)"><polygon points="20,3 33,16 20,37 7,16" fill="var(--mark-mid)"/><polygon points="20,3 20,19 7,16" fill="var(--mark-light)"/><polygon points="20,3 33,16 20,19" fill="var(--mark-facet)"/><polygon points="33,16 20,37 20,19" fill="var(--mark-dark)"/></g></svg></button>
+<script src="../a/page.7dffba9791.js"></script>
+<script>const PLOTS=[["compare decode-data\nname gpu\nx \"tokens per second\"\nsubject td \"Twindragon\"\ntarget vllm \"vLLM\"\nfirst greatest\n","gpu\ttd\tvllm\nH200\t343.3\t267.8\nH100\t333.3\t249.1\nL40S\t275.8\t184.3\nA100\t228.2\t156.3\nL4\t121.6\t88.9\n"]],JOINS=[],PAIRS=[],DRAWN=[];
+</script>
+<script src="../a/plots.5024997846.js"></script>
+<script></script>
+</body></html>

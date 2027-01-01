@@ -1,0 +1,137 @@
+% Figure 2: (a) Multiplication is a butterfly (beta-bar*x wiring and coordinate cancellation)
+%           (b) Single 16-entry table T_16 and select-add inner product pipeline
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % =========================================================================
+  % PANEL A (Left, x = 0..198): The beta-bar activation butterfly (Deck Slide 21)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.3}{11}\selectfont,text=scink,inner sep=0pt] at (0,178) {a};
+  \node[anchor=west,font=\sffamily\fontsize{9}{11}\selectfont,text=scmuted,inner sep=0pt] at (11,178) {Adjoint butterfly $\bar{\beta}x$ (4 adds, 0 muls)};
+
+  % Input rails (x = 14) -> butterfly crossings -> operator circles (x = 92) -> outputs (x = 132)
+  % Pair 1: a (y=152), b (y=118)
+  \node[anchor=east,font=\fontsize{8.8}{10}\selectfont,text=scink,inner sep=0pt] at (12,152) {$a$};
+  \node[anchor=east,font=\fontsize{8.8}{10}\selectfont,text=scink,inner sep=0pt] at (12,118) {$b$};
+  % Crossing wires (graphite/ink construction)
+  \draw[scink,line width=0.85pt] (16,152) -- (83,152);
+  \draw[scink,line width=0.85pt] (16,118) -- (83,118);
+  \draw[scink,line width=0.85pt] (26,152) -- (74,118);
+  \draw[scink,line width=0.85pt] (26,118) -- (74,152);
+  \fill[scink] (26,152) circle (1.4pt);
+  \fill[scink] (26,118) circle (1.4pt);
+  % Operator circles (plum wash, Rule B16 small operations are circles)
+  \fill[scwashplum,fill opacity=0.17] (92,152) circle (9pt);
+  \draw[scaccent,line width=0.95pt] (92,152) circle (9pt);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.5}{10}\selectfont,text=scink] at (92,152) {$-+$};
+  \fill[scwashplum,fill opacity=0.17] (92,118) circle (9pt);
+  \draw[scaccent,line width=0.95pt] (92,118) circle (9pt);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{9.5}{10}\selectfont,text=scink] at (92,118) {$-$};
+  % Output rails + expressions
+  \draw[scink,line width=0.85pt] (101,152) -- (124,152);
+  \draw[scink,line width=0.85pt] (101,118) -- (124,118);
+  \node[anchor=west,font=\fontsize{8.5}{10}\selectfont,text=scink,inner sep=0pt] at (128,152) {$-(a+b)$};
+  \node[anchor=west,font=\fontsize{8.5}{10}\selectfont,text=scink,inner sep=0pt] at (128,118) {$a-b$};
+
+  % Pair 2: c (y=84), d (y=50)
+  \node[anchor=east,font=\fontsize{8.8}{10}\selectfont,text=scink,inner sep=0pt] at (12,84) {$c$};
+  \node[anchor=east,font=\fontsize{8.8}{10}\selectfont,text=scink,inner sep=0pt] at (12,50) {$d$};
+  \draw[scink,line width=0.85pt] (16,84) -- (83,84);
+  \draw[scink,line width=0.85pt] (16,50) -- (83,50);
+  \draw[scink,line width=0.85pt] (26,84) -- (74,50);
+  \draw[scink,line width=0.85pt] (26,50) -- (74,84);
+  \fill[scink] (26,84) circle (1.4pt);
+  \fill[scink] (26,50) circle (1.4pt);
+  \fill[scwashplum,fill opacity=0.17] (92,84) circle (9pt);
+  \draw[scaccent,line width=0.95pt] (92,84) circle (9pt);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{8.5}{10}\selectfont,text=scink] at (92,84) {$-+$};
+  \fill[scwashplum,fill opacity=0.17] (92,50) circle (9pt);
+  \draw[scaccent,line width=0.95pt] (92,50) circle (9pt);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{9.5}{10}\selectfont,text=scink] at (92,50) {$-$};
+  \draw[scink,line width=0.85pt] (101,84) -- (124,84);
+  \draw[scink,line width=0.85pt] (101,50) -- (124,50);
+  \node[anchor=west,font=\fontsize{8.5}{10}\selectfont,text=scink,inner sep=0pt] at (128,84) {$-(c+d)$};
+  \node[anchor=west,font=\fontsize{8.5}{10}\selectfont,text=scink,inner sep=0pt] at (128,50) {$c-d$};
+
+  % Coordinate cancellation summary rule-bounded box at bottom of Panel A
+  \draw[scink,line width=0.75pt] (0,32) -- (196,32);
+  \draw[scrule,line width=0.5pt] (0,2) -- (196,2);
+  \node[anchor=west,font=\fontsize{8.1}{10}\selectfont,text=scink,inner sep=0pt] at (4,22) {$\langle \beta u_m, x \rangle = \langle u_m, \bar{\beta}x \rangle = \pm 2(p \pm q)$};
+  \node[anchor=west,font=\sffamily\fontsize{7.8}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (4,10) {2 coordinates cancel identically in all 8 entries};
+
+  % =========================================================================
+  % PANEL B (Right, x = 216..489): Select-add pipeline (Scholium grammar B2-B6)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.3}{11}\selectfont,text=scink,inner sep=0pt] at (216,178) {b};
+  \node[anchor=west,font=\sffamily\fontsize{9}{11}\selectfont,text=scmuted,inner sep=0pt] at (228,178) {Single 16-entry table $T_{16}$ and select-add inner product};
+
+  % Noun 1: x = (a,b,c,d)
+  \draw[scink,line width=0.8pt] (216,156) -- (278,156);
+  \draw[scrule,line width=0.55pt] (216,130) -- (278,130);
+  \node[anchor=center,font=\sffamily\fontsize{8.8}{10.5}\selectfont,text=scink] at (247,147) {chunk $x$};
+  \node[anchor=center,font=\fontsize{8}{9.5}\selectfont,text=scmuted] at (247,136.5) {$(a,b,c,d)\in\mathbb{Z}^4$};
+
+  % Arrow x -> build T_16
+  \draw[scink,line width=1.0pt] (278,143) -- (298,143);
+  \draw[scink,line width=1.0pt] (294,146) -- (298,143) -- (294,140);
+
+  % Step 1 (closed box): build T_16
+  \draw[scink,line width=1.0pt] (298,128) rectangle (366,158);
+  \node[anchor=center,font=\sffamily\fontsize{8.8}{10.5}\selectfont,text=scink] at (332,147.5) {build $T_{16}$};
+  \node[anchor=center,font=\sffamily\fontsize{7.9}{9.5}\selectfont,text=scmuted] at (332,136.5) {16 adds, 0 muls};
+
+  % Arrow build T_16 -> T_16 table
+  \draw[scink,line width=1.5pt] (366,143) -- (386,143);
+  \draw[scink,line width=1.3pt] (382,146.2) -- (386,143) -- (382,139.8);
+
+  % Subject Store: T_16[0..15] — PLUM WASH (B6)
+  \fill[scwashplum,fill opacity=0.17] (386,122) rectangle (489,162);
+  \draw[scink,line width=0.9pt] (386,162) -- (489,162);
+  \draw[scrule,line width=0.55pt] (386,142) -- (489,142);
+  \draw[scink,line width=0.8pt] (386,122) -- (489,122);
+  \draw[scgraphite,line width=0.55pt] (386,122) -- (386,162);
+  \draw[scgraphite,line width=0.55pt] (489,122) -- (489,162);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.5}{10}\selectfont,text=scink,inner sep=0pt] at (391,152) {$T_{16}[0..7]$};
+  \node[anchor=east,font=\fontsize{8.0}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (484,152) {$\langle u_m,x\rangle\;(t{=}0)$};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.5}{10}\selectfont,text=scink,inner sep=0pt] at (391,132) {$T_{16}[8..15]$};
+  \node[anchor=east,font=\fontsize{8.0}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (484,132) {$\langle \beta u_m,x\rangle\;(t{=}1)$};
+
+  % Orthogonal main path from T_16 bottom (x=414) down to shuffle (x=338)
+  \draw[scink,line width=1.5pt] (414,122) -- (414,94) -- (338,94) -- (338,72);
+  \draw[scink,line width=1.3pt] (334.8,76) -- (338,72) -- (341.2,76);
+  \node[anchor=west,font=\fontsize{8.0}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (421,111) {$|T_{16}[i]| \le 4\max_j|x_j|$};
+  \node[anchor=south,font=\sffamily\fontsize{8.0}{9.5}\selectfont,text=scmuted,inner sep=0pt] at (375,98) {index $8t + \mathrm{mag}$};
+
+  % Noun 2: weight symbol
+  \draw[scink,line width=0.8pt] (216,70) -- (282,70);
+  \draw[scrule,line width=0.55pt] (216,44) -- (282,44);
+  \node[anchor=center,font=\sffamily\fontsize{8.8}{10.5}\selectfont,text=scink] at (249,61) {symbol $w$};
+  \node[anchor=center,font=\fontsize{8}{9.5}\selectfont,text=scmuted] at (249,50.5) {$(t,\mathrm{nib}_0\dots\mathrm{nib}_{K-1})$};
+
+  % Arrow symbol -> shuffle
+  \draw[scink,line width=1.0pt] (282,57) -- (302,57);
+  \draw[scink,line width=1.0pt] (298,60) -- (302,57) -- (298,54);
+
+  % Step 2 (closed box): shuffle
+  \draw[scink,line width=1.0pt] (302,42) rectangle (374,72);
+  \node[anchor=center,font=\sffamily\fontsize{8.8}{10.5}\selectfont,text=scink] at (338,61.5) {shuffle};
+  \node[anchor=center,font=\ttfamily\fontsize{7.8}{9.5}\selectfont,text=scmuted] at (338,50.5) {vpshufb / tbl};
+
+  % Arrow shuffle -> shift-add
+  \draw[scink,line width=1.5pt] (374,57) -- (394,57);
+  \draw[scink,line width=1.3pt] (390,60.2) -- (394,57) -- (390,53.8);
+
+  % Step 3 (closed box): sign, shift, add
+  \draw[scink,line width=1.0pt] (394,42) rectangle (489,72);
+  \node[anchor=center,font=\sffamily\fontsize{8.8}{10.5}\selectfont,text=scink] at (441.5,61.5) {sign, shift, add};
+  \node[anchor=center,font=\sffamily\fontsize{7.9}{9.5}\selectfont,text=scmuted] at (441.5,50.5) {$\pm T_{16} \ll k$ in \texttt{i16}};
+
+  % Downward arrow from shift-add to exact int64 output
+  \draw[scink,line width=1.5pt] (441.5,42) -- (441.5,24);
+  \draw[scink,line width=1.3pt] (438.3,28) -- (441.5,24) -- (444.7,28);
+
+  % Noun 3: Exact int64 accumulator
+  \draw[scink,line width=0.8pt] (378,24) -- (489,24);
+  \draw[scrule,line width=0.55pt] (378,2) -- (489,2);
+  \node[anchor=center,font=\sffamily\fontsize{8.6}{10}\selectfont,text=scink] at (433.5,13) {bit-exact \texttt{int64} output};
+
+  \path (0,0) rectangle (489,186);
+\end{tikzpicture}

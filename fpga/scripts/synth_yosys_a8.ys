@@ -1,0 +1,32 @@
+# Copyright IBM Corp. 2026
+# SPDX-License-Identifier: Apache-2.0
+
+# =============================================================================
+# Open-Source Yosys Synthesis — UltraScale+ A8 H-Twist Compute Core Benchmark
+# Measures exact LUT / FF / CARRY8 / DSP=0 utilization of:
+#   1. `twindragon_t16_builder` (ACT_W=8 -> T16_W=11)
+#   2. `twindragon_htwist_pe`   (1 lane, T16_W=11, 64-bit acc)
+#   3. `twindragon_rht64`       (Block-64 multiplier-free RHT, ACT_W=8)
+# Directly validates the UltraScale+ area claim in `paper/main.tex` Section 6!
+# =============================================================================
+read_verilog -sv -Irtl rtl/twindragon_t16_builder.sv
+read_verilog -sv -Irtl rtl/twindragon_htwist_pe.sv
+read_verilog -sv -Irtl rtl/twindragon_rht64.sv
+
+log "=== [1] twindragon_t16_builder (ACT_W=8, T16_W=11) ==="
+design -save orig
+hierarchy -check -top twindragon_t16_builder -chparam ACT_W 8 -chparam T16_W 11
+synth_xilinx -family xcup -top twindragon_t16_builder
+stat
+
+log "=== [2] twindragon_htwist_pe (1 lane, ACT_W=8 / T16_W=11, 64-bit acc) ==="
+design -load orig
+hierarchy -check -top twindragon_htwist_pe -chparam T16_W 11
+synth_xilinx -family xcup -top twindragon_htwist_pe
+stat
+
+log "=== [3] twindragon_rht64 (Block-64 multiplier-free RHT, ACT_W=8) ==="
+design -load orig
+hierarchy -check -top twindragon_rht64 -chparam ACT_W 8
+synth_xilinx -family xcup -top twindragon_rht64
+stat

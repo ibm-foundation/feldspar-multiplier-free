@@ -1,0 +1,2268 @@
+{
+  "instance_type": "mac-m4max.metal",
+  "label": "AWS Mac Studio M4 Max 128 GiB (16-core CPU, 40-core Metal 3 GPU, 546 GB/s)",
+  "git_commit": "3c12a3e",
+  "started_utc": "2026-12-26T11:01:31Z",
+  "wired_limit_mb": 114688,
+  "models": {
+    "qwen3-0.6b": {
+      "feldspar_metal": {
+        "h4-dot": {
+          "ok": true,
+          "wall_s": 3.19,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-0.6b/qwen3-0.6b-h4-dot.fspr --tokenizer /Users/ec2-user/work/models/qwen3-0.6b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-0.6b/qwen3-0.6b-h4-dot.fspr",
+            "size_gib": 0.3,
+            "bpw": 4.38,
+            "kv": "F16",
+            "load_s": 0.2,
+            "upload_s": 0.2,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 7587.0,
+              "pp_gpu_tps": 7780.1,
+              "pp_gpu_ms": 16.45,
+              "tg64_tps": 443.4,
+              "tg64_gpu_tps": 461.1,
+              "tg64_ms_per_tok": 2.17
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 10059.0,
+              "pp_gpu_tps": 10139.1,
+              "pp_gpu_ms": 50.5,
+              "tg64_tps": 398.2,
+              "tg64_gpu_tps": 412.1,
+              "tg64_ms_per_tok": 2.43
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 9673.6,
+              "pp_gpu_tps": 9691.6,
+              "pp_gpu_ms": 211.32,
+              "tg64_tps": 283.2,
+              "tg64_gpu_tps": 290.1,
+              "tg64_ms_per_tok": 3.45
+            },
+            "batched": {}
+          }
+        },
+        "h45p-dot": {
+          "ok": true,
+          "wall_s": 3.14,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-0.6b/qwen3-0.6b-h45p-dot.fspr --tokenizer /Users/ec2-user/work/models/qwen3-0.6b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-0.6b/qwen3-0.6b-h45p-dot.fspr",
+            "size_gib": 0.34,
+            "bpw": 4.64,
+            "kv": "F16",
+            "load_s": 0.2,
+            "upload_s": 0.2,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 7537.6,
+              "pp_gpu_tps": 7724.2,
+              "pp_gpu_ms": 16.57,
+              "tg64_tps": 428.1,
+              "tg64_gpu_tps": 444.5,
+              "tg64_ms_per_tok": 2.25
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 10011.3,
+              "pp_gpu_tps": 10090.9,
+              "pp_gpu_ms": 50.74,
+              "tg64_tps": 385.8,
+              "tg64_gpu_tps": 398.9,
+              "tg64_ms_per_tok": 2.51
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 9645.4,
+              "pp_gpu_tps": 9663.5,
+              "pp_gpu_ms": 211.93,
+              "tg64_tps": 277.4,
+              "tg64_gpu_tps": 284.0,
+              "tg64_ms_per_tok": 3.52
+            },
+            "batched": {}
+          }
+        }
+      },
+      "feldspar_cpu": {
+        "h4-dot": {
+          "ok": true,
+          "wall_s": 0.59,
+          "threads": 12,
+          "prompt_toks": 169,
+          "pp_tps": 799.4,
+          "decode_toks": 64,
+          "tg_tps": 240.4,
+          "tail": "Loaded .fspr checkpoint (28 layers, d=1024, 229.7 MB body, 4.38 bpw) in 0.03s\nThe quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology.  - What is the name of the unitary group that has the same dimension as the complex numbers?\nThe answer choices are: A. $SU(2)$ B. $SO(3)$ C. $U(1)$ D. $O(4)$\nA. $SU(2)$ B. $\n\n[Prefill: 169 tok (799.4 tok/s) | Decode: 64 tok (240.4 tok/s; body 3.85 ms + head 0.31 ms) | KV: 224.0 MB (F16)]"
+        },
+        "h45p-dot": {
+          "ok": true,
+          "wall_s": 0.6,
+          "threads": 12,
+          "prompt_toks": 169,
+          "pp_tps": 826.8,
+          "decode_toks": 64,
+          "tg_tps": 229.8,
+          "tail": "Loaded .fspr checkpoint (28 layers, d=1024, 243.7 MB body, 4.64 bpw) in 0.03s\nThe quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology.  In addition, the quaternion numbers are extended to four-dimensional space-time by introducing the Lorentz metric which is invariant under time reversal and spatial inversion, thus making the space-time manifold into a Lorentian manifold. This extension is called the Lorentz group. The Lorentz group is a non-abelian\n\n[Prefill: 169 tok (826.8 tok/s) | Decode: 64 tok (229.8 tok/s; body 3.97 ms + head 0.38 ms) | KV: 224.0 MB (F16)]"
+        }
+      },
+      "llama_metal": {
+        "Q4_K_M": {
+          "ok": true,
+          "wall_s": 2.56,
+          "ngl": 99,
+          "threads": 12,
+          "size_gib": 0.369,
+          "metrics": {
+            "pp128": 8271.75,
+            "pp512": 10470.43,
+            "pp2048": 9273.45,
+            "tg64": 395.02
+          }
+        },
+        "IQ4_XS": {
+          "ok": true,
+          "wall_s": 2.33,
+          "ngl": 99,
+          "threads": 12,
+          "size_gib": 0.343,
+          "metrics": {
+            "pp128": 8360.78,
+            "pp512": 10638.45,
+            "pp2048": 9430.66,
+            "tg64": 400.72
+          }
+        },
+        "Q3_K_M": {
+          "ok": true,
+          "wall_s": 2.41,
+          "ngl": 99,
+          "threads": 12,
+          "size_gib": 0.323,
+          "metrics": {
+            "pp128": 7989.65,
+            "pp512": 10252.82,
+            "pp2048": 9073.47,
+            "tg64": 356.06
+          }
+        }
+      },
+      "llama_cpu": {
+        "Q4_K_M": {
+          "ok": true,
+          "wall_s": 1.6,
+          "ngl": 0,
+          "threads": 12,
+          "size_gib": 0.369,
+          "metrics": {
+            "pp128": 2068.81,
+            "pp512": 1859.75,
+            "tg64": 353.83
+          }
+        },
+        "IQ4_XS": {
+          "ok": true,
+          "wall_s": 2.83,
+          "ngl": 0,
+          "threads": 12,
+          "size_gib": 0.343,
+          "metrics": {
+            "pp128": 595.97,
+            "pp512": 911.52,
+            "tg64": 401.2
+          }
+        },
+        "Q3_K_M": {
+          "ok": true,
+          "wall_s": 2.26,
+          "ngl": 0,
+          "threads": 12,
+          "size_gib": 0.323,
+          "metrics": {
+            "pp128": 914.25,
+            "pp512": 1182.86,
+            "tg64": 345.0
+          }
+        }
+      },
+      "mlx_lm": {
+        "repo": "mlx-community/Qwen3-0.6B-4bit",
+        "load_s": 1.61,
+        "runs": {
+          "pp128": {
+            "prompt_toks": 128,
+            "pp_tps": 6205.6,
+            "tg64_tps": 535.2
+          },
+          "pp512": {
+            "prompt_toks": 512,
+            "pp_tps": 9498.4,
+            "tg64_tps": 494.1
+          },
+          "pp2048": {
+            "prompt_toks": 2048,
+            "pp_tps": 10303.9,
+            "tg64_tps": 380.8
+          }
+        }
+      }
+    },
+    "olmoe-1b-7b": {
+      "feldspar_metal": {
+        "moe-h2": {
+          "ok": true,
+          "wall_s": 7.75,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/olmoe/olmoe-moe-h2.fspr --tokenizer /Users/ec2-user/work/models/olmoe/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/olmoe/olmoe-moe-h2.fspr",
+            "size_gib": 2.22,
+            "bpw": 2.5,
+            "kv": "F16",
+            "load_s": 3.6,
+            "upload_s": 3.6,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 3366.6,
+              "pp_gpu_tps": 3397.2,
+              "pp_gpu_ms": 37.68,
+              "tg64_tps": 381.0,
+              "tg64_gpu_tps": 390.5,
+              "tg64_ms_per_tok": 2.56
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 4250.5,
+              "pp_gpu_tps": 4262.6,
+              "pp_gpu_ms": 120.11,
+              "tg64_tps": 361.7,
+              "tg64_gpu_tps": 370.2,
+              "tg64_ms_per_tok": 2.7
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 4879.5,
+              "pp_gpu_tps": 4883.6,
+              "pp_gpu_ms": 419.37,
+              "tg64_tps": 304.0,
+              "tg64_gpu_tps": 309.5,
+              "tg64_ms_per_tok": 3.23
+            },
+            "batched": {}
+          }
+        },
+        "moe-h23": {
+          "ok": true,
+          "wall_s": 8.32,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/olmoe/olmoe-moe-h23.fspr --tokenizer /Users/ec2-user/work/models/olmoe/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/olmoe/olmoe-moe-h23.fspr",
+            "size_gib": 2.47,
+            "bpw": 2.82,
+            "kv": "F16",
+            "load_s": 4.1,
+            "upload_s": 4.1,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 3344.7,
+              "pp_gpu_tps": 3374.8,
+              "pp_gpu_ms": 37.93,
+              "tg64_tps": 376.8,
+              "tg64_gpu_tps": 385.8,
+              "tg64_ms_per_tok": 2.59
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 4238.4,
+              "pp_gpu_tps": 4249.9,
+              "pp_gpu_ms": 120.47,
+              "tg64_tps": 356.2,
+              "tg64_gpu_tps": 364.2,
+              "tg64_ms_per_tok": 2.75
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 4879.3,
+              "pp_gpu_tps": 4883.3,
+              "pp_gpu_ms": 419.39,
+              "tg64_tps": 291.9,
+              "tg64_gpu_tps": 297.3,
+              "tg64_ms_per_tok": 3.36
+            },
+            "batched": {}
+          }
+        },
+        "moe-h3": {
+          "ok": true,
+          "wall_s": 9.48,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/olmoe/olmoe-moe-h3.fspr --tokenizer /Users/ec2-user/work/models/olmoe/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/olmoe/olmoe-moe-h3.fspr",
+            "size_gib": 2.97,
+            "bpw": 3.46,
+            "kv": "F16",
+            "load_s": 5.1,
+            "upload_s": 5.1,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 3252.2,
+              "pp_gpu_tps": 3281.5,
+              "pp_gpu_ms": 39.01,
+              "tg64_tps": 349.0,
+              "tg64_gpu_tps": 356.9,
+              "tg64_ms_per_tok": 2.8
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 4200.0,
+              "pp_gpu_tps": 4211.8,
+              "pp_gpu_ms": 121.56,
+              "tg64_tps": 335.9,
+              "tg64_gpu_tps": 343.2,
+              "tg64_ms_per_tok": 2.91
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 4823.3,
+              "pp_gpu_tps": 4827.3,
+              "pp_gpu_ms": 424.25,
+              "tg64_tps": 279.1,
+              "tg64_gpu_tps": 284.1,
+              "tg64_ms_per_tok": 3.52
+            },
+            "batched": {}
+          }
+        },
+        "moe-h34": {
+          "ok": true,
+          "wall_s": 10.0,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/olmoe/olmoe-moe-h34.fspr --tokenizer /Users/ec2-user/work/models/olmoe/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/olmoe/olmoe-moe-h34.fspr",
+            "size_gib": 3.22,
+            "bpw": 3.78,
+            "kv": "F16",
+            "load_s": 5.6,
+            "upload_s": 5.6,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 3208.8,
+              "pp_gpu_tps": 3236.7,
+              "pp_gpu_ms": 39.55,
+              "tg64_tps": 351.2,
+              "tg64_gpu_tps": 359.1,
+              "tg64_ms_per_tok": 2.78
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 4204.9,
+              "pp_gpu_tps": 4217.0,
+              "pp_gpu_ms": 121.41,
+              "tg64_tps": 336.8,
+              "tg64_gpu_tps": 344.1,
+              "tg64_ms_per_tok": 2.91
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 4827.6,
+              "pp_gpu_tps": 4831.5,
+              "pp_gpu_ms": 423.88,
+              "tg64_tps": 279.3,
+              "tg64_gpu_tps": 284.3,
+              "tg64_ms_per_tok": 3.52
+            },
+            "batched": {}
+          }
+        },
+        "moe-h4": {
+          "ok": true,
+          "wall_s": 11.03,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/olmoe/olmoe-moe-h4.fspr --tokenizer /Users/ec2-user/work/models/olmoe/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/olmoe/olmoe-moe-h4.fspr",
+            "size_gib": 3.72,
+            "bpw": 4.42,
+            "kv": "F16",
+            "load_s": 6.6,
+            "upload_s": 6.6,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 3174.0,
+              "pp_gpu_tps": 3201.3,
+              "pp_gpu_ms": 39.98,
+              "tg64_tps": 352.4,
+              "tg64_gpu_tps": 360.5,
+              "tg64_ms_per_tok": 2.77
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 4179.5,
+              "pp_gpu_tps": 4191.3,
+              "pp_gpu_ms": 122.16,
+              "tg64_tps": 336.0,
+              "tg64_gpu_tps": 343.2,
+              "tg64_ms_per_tok": 2.91
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 4833.8,
+              "pp_gpu_tps": 4837.7,
+              "pp_gpu_ms": 423.34,
+              "tg64_tps": 279.8,
+              "tg64_gpu_tps": 284.8,
+              "tg64_ms_per_tok": 3.51
+            },
+            "batched": {}
+          }
+        }
+      },
+      "feldspar_cpu": {
+        "moe-h2": {
+          "ok": true,
+          "wall_s": 1.13,
+          "threads": 12,
+          "prompt_toks": 163,
+          "pp_tps": 321.7,
+          "decode_toks": 64,
+          "tg_tps": 236.2,
+          "tail": "Loaded .fspr checkpoint (16 layers, d=2048, 2004.0 MB body, 2.50 bpw) in 0.29s\nThe quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. \u00a0The quaternions are also used for the description of spatial rotations and their mathematical properties.\n\nA quaternion number system is an algebra containing the four dimensional real number system and the imaginary numbers i, j, k and their sum, the square root of -1, namely ij k k-i = -\n\n[Prefill: 163 tok (321.7 tok/s) | Decode: 64 tok (236.2 tok/s; body 3.90 ms + head 0.34 ms) | KV: 256.0 MB (F16)]"
+        },
+        "moe-h3": {
+          "ok": true,
+          "wall_s": 1.25,
+          "threads": 12,
+          "prompt_toks": 163,
+          "pp_tps": 319.2,
+          "decode_toks": 64,
+          "tg_tps": 198.5,
+          "tail": "Loaded .fspr checkpoint (16 layers, d=2048, 2772.0 MB body, 3.46 bpw) in 0.35s\nThe quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. \nThe quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1 843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to\n\n[Prefill: 163 tok (319.2 tok/s) | Decode: 64 tok (198.5 tok/s; body 4.58 ms + head 0.46 ms) | KV: 256.0 MB (F16)]"
+        },
+        "moe-h4": {
+          "ok": true,
+          "wall_s": 1.31,
+          "threads": 12,
+          "prompt_toks": 163,
+          "pp_tps": 323.4,
+          "decode_toks": 64,
+          "tg_tps": 209.2,
+          "tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3540.0 MB body, 4.42 bpw) in 0.41s\nThe quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. \nThe quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1 843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO (3) with unit sphere topology. The quaternion number system extends the complex numbers to four dimensions\n\n[Prefill: 163 tok (323.4 tok/s) | Decode: 64 tok (209.2 tok/s; body 4.48 ms + head 0.30 ms) | KV: 256.0 MB (F16)]"
+        }
+      },
+      "llama_metal": {
+        "Q4_K_M": {
+          "ok": true,
+          "wall_s": 10.11,
+          "ngl": 99,
+          "threads": 12,
+          "size_gib": 3.924,
+          "metrics": {
+            "pp128": 3166.38,
+            "pp512": 4771.28,
+            "pp2048": 4663.77,
+            "tg64": 324.51
+          }
+        },
+        "Q3_K_M": {
+          "ok": true,
+          "wall_s": 8.61,
+          "ngl": 99,
+          "threads": 12,
+          "size_gib": 3.114,
+          "metrics": {
+            "pp128": 3216.82,
+            "pp512": 4576.06,
+            "pp2048": 4466.86,
+            "tg64": 292.51
+          }
+        }
+      },
+      "llama_cpu": {
+        "Q4_K_M": {
+          "ok": true,
+          "wall_s": 4.76,
+          "ngl": 0,
+          "threads": 12,
+          "size_gib": 3.924,
+          "metrics": {
+            "pp128": 669.55,
+            "pp512": 665.0,
+            "tg64": 262.99
+          }
+        },
+        "Q3_K_M": {
+          "ok": true,
+          "wall_s": 4.11,
+          "ngl": 0,
+          "threads": 12,
+          "size_gib": 3.114,
+          "metrics": {
+            "pp128": 444.48,
+            "pp512": 747.54,
+            "tg64": 233.26
+          }
+        }
+      },
+      "mlx_lm": {
+        "repo": "mlx-community/OLMoE-1B-7B-0125-4bit",
+        "load_s": 8.33,
+        "runs": {
+          "pp128": {
+            "prompt_toks": 128,
+            "pp_tps": 1705.0,
+            "tg64_tps": 399.9
+          },
+          "pp512": {
+            "prompt_toks": 512,
+            "pp_tps": 4811.1,
+            "tg64_tps": 385.4
+          },
+          "pp2048": {
+            "prompt_toks": 2048,
+            "pp_tps": 5556.5,
+            "tg64_tps": 324.3
+          }
+        }
+      }
+    },
+    "qwen3-30b-a3b": {
+      "feldspar_metal": {
+        "moe-f24": {
+          "ok": true,
+          "wall_s": 25.01,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-f24.fspr --tokenizer /Users/ec2-user/work/models/qwen3-30b-a3b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-f24.fspr",
+            "size_gib": 6.9,
+            "bpw": 1.75,
+            "kv": "F16",
+            "load_s": 13.1,
+            "upload_s": 13.1,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 1139.0,
+              "pp_gpu_tps": 1145.0,
+              "pp_gpu_ms": 111.79,
+              "tg64_tps": 130.4,
+              "tg64_gpu_tps": 132.8,
+              "tg64_ms_per_tok": 7.53
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 1627.5,
+              "pp_gpu_tps": 1630.5,
+              "pp_gpu_ms": 314.02,
+              "tg64_tps": 122.5,
+              "tg64_gpu_tps": 124.7,
+              "tg64_ms_per_tok": 8.02
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 1678.3,
+              "pp_gpu_tps": 1679.1,
+              "pp_gpu_ms": 1219.71,
+              "tg64_tps": 113.2,
+              "tg64_gpu_tps": 115.1,
+              "tg64_ms_per_tok": 8.69
+            },
+            "batched": {}
+          }
+        },
+        "moe-f600": {
+          "ok": true,
+          "wall_s": 28.37,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-f600.fspr --tokenizer /Users/ec2-user/work/models/qwen3-30b-a3b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-f600.fspr",
+            "size_gib": 8.59,
+            "bpw": 2.24,
+            "kv": "F16",
+            "load_s": 16.6,
+            "upload_s": 16.6,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 1156.0,
+              "pp_gpu_tps": 1162.2,
+              "pp_gpu_ms": 110.14,
+              "tg64_tps": 130.9,
+              "tg64_gpu_tps": 133.3,
+              "tg64_ms_per_tok": 7.5
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 1649.8,
+              "pp_gpu_tps": 1652.9,
+              "pp_gpu_ms": 309.75,
+              "tg64_tps": 124.8,
+              "tg64_gpu_tps": 127.0,
+              "tg64_ms_per_tok": 7.88
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 1691.6,
+              "pp_gpu_tps": 1692.4,
+              "pp_gpu_ms": 1210.09,
+              "tg64_tps": 113.5,
+              "tg64_gpu_tps": 115.4,
+              "tg64_ms_per_tok": 8.66
+            },
+            "batched": {}
+          }
+        },
+        "moe-h2": {
+          "ok": true,
+          "wall_s": 29.78,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h2.fspr --tokenizer /Users/ec2-user/work/models/qwen3-30b-a3b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h2.fspr",
+            "size_gib": 9.43,
+            "bpw": 2.48,
+            "kv": "F16",
+            "load_s": 18.3,
+            "upload_s": 18.3,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 1191.9,
+              "pp_gpu_tps": 1198.5,
+              "pp_gpu_ms": 106.8,
+              "tg64_tps": 139.0,
+              "tg64_gpu_tps": 141.8,
+              "tg64_ms_per_tok": 7.05
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 1681.2,
+              "pp_gpu_tps": 1684.6,
+              "pp_gpu_ms": 303.94,
+              "tg64_tps": 130.1,
+              "tg64_gpu_tps": 132.5,
+              "tg64_ms_per_tok": 7.55
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 1702.9,
+              "pp_gpu_tps": 1703.7,
+              "pp_gpu_ms": 1202.06,
+              "tg64_tps": 120.0,
+              "tg64_gpu_tps": 122.2,
+              "tg64_ms_per_tok": 8.19
+            },
+            "batched": {}
+          }
+        },
+        "moe-h23": {
+          "ok": true,
+          "wall_s": 32.2,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h23.fspr --tokenizer /Users/ec2-user/work/models/qwen3-30b-a3b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h23.fspr",
+            "size_gib": 10.56,
+            "bpw": 2.8,
+            "kv": "F16",
+            "load_s": 20.6,
+            "upload_s": 20.6,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 1179.2,
+              "pp_gpu_tps": 1185.4,
+              "pp_gpu_ms": 107.98,
+              "tg64_tps": 135.0,
+              "tg64_gpu_tps": 137.6,
+              "tg64_ms_per_tok": 7.27
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 1674.1,
+              "pp_gpu_tps": 1677.2,
+              "pp_gpu_ms": 305.27,
+              "tg64_tps": 129.3,
+              "tg64_gpu_tps": 131.6,
+              "tg64_ms_per_tok": 7.6
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 1702.5,
+              "pp_gpu_tps": 1703.3,
+              "pp_gpu_ms": 1202.34,
+              "tg64_tps": 117.0,
+              "tg64_gpu_tps": 119.1,
+              "tg64_ms_per_tok": 8.4
+            },
+            "batched": {}
+          }
+        },
+        "moe-h3": {
+          "ok": true,
+          "wall_s": 37.18,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h3.fspr --tokenizer /Users/ec2-user/work/models/qwen3-30b-a3b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h3.fspr",
+            "size_gib": 12.81,
+            "bpw": 3.45,
+            "kv": "F16",
+            "load_s": 25.2,
+            "upload_s": 25.2,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 1155.1,
+              "pp_gpu_tps": 1161.3,
+              "pp_gpu_ms": 110.22,
+              "tg64_tps": 125.9,
+              "tg64_gpu_tps": 128.2,
+              "tg64_ms_per_tok": 7.8
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 1655.5,
+              "pp_gpu_tps": 1658.7,
+              "pp_gpu_ms": 308.68,
+              "tg64_tps": 121.5,
+              "tg64_gpu_tps": 123.7,
+              "tg64_ms_per_tok": 8.09
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 1688.5,
+              "pp_gpu_tps": 1689.3,
+              "pp_gpu_ms": 1212.34,
+              "tg64_tps": 111.7,
+              "tg64_gpu_tps": 113.8,
+              "tg64_ms_per_tok": 8.79
+            },
+            "batched": {}
+          }
+        },
+        "moe-h34": {
+          "ok": true,
+          "wall_s": 39.47,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h34.fspr --tokenizer /Users/ec2-user/work/models/qwen3-30b-a3b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h34.fspr",
+            "size_gib": 13.93,
+            "bpw": 3.77,
+            "kv": "F16",
+            "load_s": 27.5,
+            "upload_s": 27.5,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 1123.9,
+              "pp_gpu_tps": 1129.6,
+              "pp_gpu_ms": 113.31,
+              "tg64_tps": 128.0,
+              "tg64_gpu_tps": 130.4,
+              "tg64_ms_per_tok": 7.67
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 1639.7,
+              "pp_gpu_tps": 1642.9,
+              "pp_gpu_ms": 311.64,
+              "tg64_tps": 123.8,
+              "tg64_gpu_tps": 125.9,
+              "tg64_ms_per_tok": 7.95
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 1682.1,
+              "pp_gpu_tps": 1682.8,
+              "pp_gpu_ms": 1217.01,
+              "tg64_tps": 112.5,
+              "tg64_gpu_tps": 114.4,
+              "tg64_ms_per_tok": 8.74
+            },
+            "batched": {}
+          }
+        },
+        "moe-h4": {
+          "ok": true,
+          "wall_s": 44.2,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h4.fspr --tokenizer /Users/ec2-user/work/models/qwen3-30b-a3b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 3 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h4.fspr",
+            "size_gib": 16.18,
+            "bpw": 4.42,
+            "kv": "F16",
+            "load_s": 32.2,
+            "upload_s": 32.2,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 1109.4,
+              "pp_gpu_tps": 1115.0,
+              "pp_gpu_ms": 114.8,
+              "tg64_tps": 127.1,
+              "tg64_gpu_tps": 129.4,
+              "tg64_ms_per_tok": 7.73
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 1637.1,
+              "pp_gpu_tps": 1640.7,
+              "pp_gpu_ms": 312.05,
+              "tg64_tps": 120.9,
+              "tg64_gpu_tps": 123.0,
+              "tg64_ms_per_tok": 8.13
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 1684.0,
+              "pp_gpu_tps": 1684.7,
+              "pp_gpu_ms": 1215.64,
+              "tg64_tps": 110.9,
+              "tg64_gpu_tps": 112.7,
+              "tg64_ms_per_tok": 8.87
+            },
+            "batched": {}
+          }
+        }
+      },
+      "feldspar_metal_kv": {
+        "f16": {
+          "ok": true,
+          "wall_s": 28.89,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h2.fspr --tokenizer /Users/ec2-user/work/models/qwen3-30b-a3b/tokenizer.json --pp-lens 2048,8192 --batches  --gen 64 --reps 2 --kv f16 --max-seq 16384",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h2.fspr",
+            "size_gib": 9.43,
+            "bpw": 2.48,
+            "kv": "F16",
+            "load_s": 18.3,
+            "upload_s": 18.3,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 1192.4,
+              "pp_gpu_tps": 1198.9,
+              "pp_gpu_ms": 106.77,
+              "tg64_tps": 138.0,
+              "tg64_gpu_tps": 140.7,
+              "tg64_ms_per_tok": 7.11
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 1679.5,
+              "pp_gpu_tps": 1682.8,
+              "pp_gpu_ms": 304.26,
+              "tg64_tps": 128.1,
+              "tg64_gpu_tps": 130.4,
+              "tg64_ms_per_tok": 7.67
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 1710.5,
+              "pp_gpu_tps": 1711.3,
+              "pp_gpu_ms": 1196.77,
+              "tg64_tps": 116.9,
+              "tg64_gpu_tps": 119.1,
+              "tg64_ms_per_tok": 8.4
+            },
+            "pp8192": {
+              "prompt_toks": 8192,
+              "pp_tps": 1260.2,
+              "pp_gpu_tps": 1260.4,
+              "pp_gpu_ms": 6499.32,
+              "tg64_tps": 90.2,
+              "tg64_gpu_tps": 91.5,
+              "tg64_ms_per_tok": 10.93
+            },
+            "batched": {}
+          },
+          "git_commit": "4144124"
+        },
+        "i8": {
+          "ok": true,
+          "wall_s": 70.85,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h2.fspr --tokenizer /Users/ec2-user/work/models/qwen3-30b-a3b/tokenizer.json --pp-lens 2048,8192 --batches  --gen 64 --reps 2 --kv i8 --max-seq 16384",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h2.fspr",
+            "size_gib": 9.43,
+            "bpw": 2.48,
+            "kv": "RHT-I8",
+            "load_s": 2.5,
+            "upload_s": 2.5,
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 1700.1,
+              "pp_gpu_tps": 1700.9,
+              "pp_gpu_ms": 1204.07,
+              "tg64_tps": 115.1,
+              "tg64_gpu_tps": 117.1,
+              "tg64_ms_per_tok": 8.54
+            },
+            "pp8192": {
+              "prompt_toks": 8192,
+              "pp_tps": 1241.2,
+              "pp_gpu_tps": 1241.4,
+              "pp_gpu_ms": 6599.09,
+              "tg64_tps": 88.8,
+              "tg64_gpu_tps": 90.1,
+              "tg64_ms_per_tok": 11.1
+            },
+            "batched": {}
+          },
+          "git_commit": "4144124"
+        },
+        "q4": {
+          "ok": true,
+          "wall_s": 84.1,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h2.fspr --tokenizer /Users/ec2-user/work/models/qwen3-30b-a3b/tokenizer.json --pp-lens 2048,8192 --batches  --gen 64 --reps 2 --kv q4 --max-seq 16384",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-30b-a3b/qwen3-30b-a3b-moe-h2.fspr",
+            "size_gib": 9.43,
+            "bpw": 2.48,
+            "kv": "RHT-Q4",
+            "load_s": 2.5,
+            "upload_s": 2.5,
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 1693.8,
+              "pp_gpu_tps": 1694.6,
+              "pp_gpu_ms": 1208.52,
+              "tg64_tps": 115.8,
+              "tg64_gpu_tps": 117.9,
+              "tg64_ms_per_tok": 8.48
+            },
+            "pp8192": {
+              "prompt_toks": 8192,
+              "pp_tps": 1226.8,
+              "pp_gpu_tps": 1227.1,
+              "pp_gpu_ms": 6676.05,
+              "tg64_tps": 89.3,
+              "tg64_gpu_tps": 90.6,
+              "tg64_ms_per_tok": 11.04
+            },
+            "batched": {}
+          },
+          "git_commit": "4144124"
+        }
+      },
+      "feldspar_cpu": {
+        "moe-f24": {
+          "ok": true,
+          "wall_s": 3.6,
+          "threads": 12,
+          "prompt_toks": 169,
+          "pp_tps": 120.3,
+          "decode_toks": 64,
+          "tg_tps": 61.7,
+          "tail": "\nOkay, let me try to figure out what the user is asking here. They provided some text about quaternions and mentioned that it's an example of repetition. But they want me to think through this step by step.\n\nFirst\n\n[Prefill: 169 tok (120.3 tok/s) | Decode: 64 tok (61.7 tok/s; body 15.31 ms + head 0.91 ms) | KV: 192.0 MB (F16)]"
+        },
+        "moe-h2": {
+          "ok": true,
+          "wall_s": 3.77,
+          "threads": 12,
+          "prompt_toks": 169,
+          "pp_tps": 118.6,
+          "decode_toks": 64,
+          "tg_tps": 68.5,
+          "tail": "Loaded .fspr checkpoint (48 layers, d=2048, 8836.5 MB body, 2.48 bpw) in 1.21s\nThe quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology.  This is a well-known fact about quaternions and their relation to rotations. However, the question remains: What is the topological structure of the space of all possible quaternions? Is it homeomorphic to some familiar topological space?\n\nThe set of all quaternions forms a four-dimensional vector space over the\n\n[Prefill: 169 tok (118.6 tok/s) | Decode: 64 tok (68.5 tok/s; body 12.57 ms + head 2.03 ms) | KV: 192.0 MB (F16)]"
+        },
+        "moe-h3": {
+          "ok": true,
+          "wall_s": 4.1,
+          "threads": 12,
+          "prompt_toks": 169,
+          "pp_tps": 120.4,
+          "decode_toks": 64,
+          "tg_tps": 65.2,
+          "tail": "Loaded .fspr checkpoint (48 layers, d=2048, 12292.5 MB body, 3.45 bpw) in 1.49s\nThe quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology.  The question is: What does the group of unit quaternions form a double cover of?  Answer: SO(3).  The group of unit quaternions forms a double cover of SO(3), which is the special orthogonal group in three dimensions, representing rotations in 3D space. The double cover\n\n[Prefill: 169 tok (120.4 tok/s) | Decode: 64 tok (65.2 tok/s; body 14.44 ms + head 0.91 ms) | KV: 192.0 MB (F16)]"
+        },
+        "moe-h4": {
+          "ok": true,
+          "wall_s": 4.42,
+          "threads": 12,
+          "prompt_toks": 169,
+          "pp_tps": 120.5,
+          "decode_toks": 64,
+          "tg_tps": 63.6,
+          "tail": "Loaded .fspr checkpoint (48 layers, d=2048, 15748.5 MB body, 4.42 bpw) in 1.78s\nThe quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology.  Let me know if you want more details on this.\n\nOkay, so I need to understand quaternions and their relation to rotations in three-dimensional space. Let me start by recalling what I know about complex numbers. They are two-dimensional, with the imaginary unit i where i\u00b2 = -1. Quaternions extend\n\n[Prefill: 169 tok (120.5 tok/s) | Decode: 64 tok (63.6 tok/s; body 14.80 ms + head 0.92 ms) | KV: 192.0 MB (F16)]"
+        }
+      },
+      "llama_metal": {
+        "Q4_K_M": {
+          "ok": true,
+          "wall_s": 43.15,
+          "ngl": 99,
+          "threads": 12,
+          "size_gib": 17.282,
+          "metrics": {
+            "pp128": 1081.86,
+            "pp512": 1677.43,
+            "pp2048": 1564.4,
+            "tg64": 123.71
+          }
+        },
+        "IQ4_XS": {
+          "ok": true,
+          "wall_s": 38.81,
+          "ngl": 99,
+          "threads": 12,
+          "size_gib": 15.253,
+          "metrics": {
+            "pp128": 1109.29,
+            "pp512": 1717.27,
+            "pp2048": 1596.13,
+            "tg64": 127.64
+          }
+        },
+        "Q3_K_M": {
+          "ok": true,
+          "wall_s": 45.81,
+          "ngl": 99,
+          "threads": 12,
+          "size_gib": 13.701,
+          "metrics": {
+            "pp128": 1013.06,
+            "pp512": 1604.38,
+            "pp2048": 1500.0,
+            "tg64": 106.16
+          }
+        }
+      },
+      "llama_cpu": {
+        "Q4_K_M": {
+          "ok": true,
+          "wall_s": 15.29,
+          "ngl": 0,
+          "threads": 12,
+          "size_gib": 17.282,
+          "metrics": {
+            "pp128": 255.02,
+            "pp512": 245.11,
+            "tg64": 93.18
+          }
+        },
+        "IQ4_XS": {
+          "ok": true,
+          "wall_s": 13.33,
+          "ngl": 0,
+          "threads": 12,
+          "size_gib": 15.253,
+          "metrics": {
+            "pp128": 99.05,
+            "pp512": 230.72,
+            "tg64": 93.76
+          }
+        },
+        "Q3_K_M": {
+          "ok": true,
+          "wall_s": 13.55,
+          "ngl": 0,
+          "threads": 12,
+          "size_gib": 13.701,
+          "metrics": {
+            "pp128": 125.37,
+            "pp512": 234.32,
+            "tg64": 83.74
+          }
+        }
+      },
+      "mlx_lm": {
+        "repo": "mlx-community/Qwen3-30B-A3B-4bit",
+        "load_s": 35.35,
+        "runs": {
+          "pp128": {
+            "prompt_toks": 128,
+            "pp_tps": 886.2,
+            "tg64_tps": 129.7
+          },
+          "pp512": {
+            "prompt_toks": 512,
+            "pp_tps": 1536.7,
+            "tg64_tps": 125.7
+          },
+          "pp2048": {
+            "prompt_toks": 2048,
+            "pp_tps": 1773.6,
+            "tg64_tps": 113.9
+          }
+        }
+      },
+      "feldspar_metal_batched_cascade": {
+        "git_commit": "4144124",
+        "profile": "moe-h2",
+        "gen_tokens": 32,
+        "reps": 2,
+        "f16": {
+          "batched": {
+            "b4_c128": {
+              "same": {
+                "prefill_agg_tps": 1192.4,
+                "decode_agg_tps": 209.5,
+                "decode_gpu_agg_tps": 215.7,
+                "decode_per_req_tps": 52.4,
+                "step_gpu_ms": 18.54,
+                "step_wall_ms": 19.09
+              },
+              "diverse": {
+                "prefill_agg_tps": 1181.2,
+                "decode_agg_tps": 207.5,
+                "decode_gpu_agg_tps": 213.5,
+                "decode_per_req_tps": 51.9,
+                "step_gpu_ms": 18.73,
+                "step_wall_ms": 19.28
+              }
+            },
+            "b8_c128": {
+              "same": {
+                "prefill_agg_tps": 1192.6,
+                "decode_agg_tps": 364.5,
+                "decode_gpu_agg_tps": 374.6,
+                "decode_per_req_tps": 45.6,
+                "step_gpu_ms": 21.36,
+                "step_wall_ms": 21.95
+              },
+              "diverse": {
+                "prefill_agg_tps": 1180.7,
+                "decode_agg_tps": 226.0,
+                "decode_gpu_agg_tps": 229.8,
+                "decode_per_req_tps": 28.2,
+                "step_gpu_ms": 34.82,
+                "step_wall_ms": 35.41
+              }
+            },
+            "b16_c128": {
+              "same": {
+                "prefill_agg_tps": 1192.5,
+                "decode_agg_tps": 646.0,
+                "decode_gpu_agg_tps": 662.0,
+                "decode_per_req_tps": 40.4,
+                "step_gpu_ms": 24.17,
+                "step_wall_ms": 24.77
+              },
+              "diverse": {
+                "prefill_agg_tps": 1182.6,
+                "decode_agg_tps": 366.5,
+                "decode_gpu_agg_tps": 371.5,
+                "decode_per_req_tps": 22.9,
+                "step_gpu_ms": 43.07,
+                "step_wall_ms": 43.66
+              }
+            },
+            "b32_c128": {
+              "same": {
+                "prefill_agg_tps": 1192.9,
+                "decode_agg_tps": 909.5,
+                "decode_gpu_agg_tps": 925.0,
+                "decode_per_req_tps": 28.4,
+                "step_gpu_ms": 34.6,
+                "step_wall_ms": 35.19
+              },
+              "diverse": {
+                "prefill_agg_tps": 1183.4,
+                "decode_agg_tps": 547.6,
+                "decode_gpu_agg_tps": 553.3,
+                "decode_per_req_tps": 17.1,
+                "step_gpu_ms": 57.84,
+                "step_wall_ms": 58.43
+              }
+            },
+            "b4_c1024": {
+              "same": {
+                "prefill_agg_tps": 1670.1,
+                "decode_agg_tps": 155.3,
+                "decode_gpu_agg_tps": 158.6,
+                "decode_per_req_tps": 38.8,
+                "step_gpu_ms": 25.21,
+                "step_wall_ms": 25.76
+              },
+              "diverse": {
+                "prefill_agg_tps": 1666.5,
+                "decode_agg_tps": 154.2,
+                "decode_gpu_agg_tps": 157.5,
+                "decode_per_req_tps": 38.5,
+                "step_gpu_ms": 25.39,
+                "step_wall_ms": 25.94
+              }
+            },
+            "b8_c1024": {
+              "same": {
+                "prefill_agg_tps": 1670.2,
+                "decode_agg_tps": 278.7,
+                "decode_gpu_agg_tps": 284.6,
+                "decode_per_req_tps": 34.8,
+                "step_gpu_ms": 28.11,
+                "step_wall_ms": 28.7
+              },
+              "diverse": {
+                "prefill_agg_tps": 1665.5,
+                "decode_agg_tps": 200.0,
+                "decode_gpu_agg_tps": 203.0,
+                "decode_per_req_tps": 25.0,
+                "step_gpu_ms": 39.4,
+                "step_wall_ms": 40.0
+              }
+            },
+            "b16_c1024": {
+              "same": {
+                "prefill_agg_tps": 1672.0,
+                "decode_agg_tps": 499.4,
+                "decode_gpu_agg_tps": 508.7,
+                "decode_per_req_tps": 31.2,
+                "step_gpu_ms": 31.45,
+                "step_wall_ms": 32.04
+              },
+              "diverse": {
+                "prefill_agg_tps": 1667.6,
+                "decode_agg_tps": 332.3,
+                "decode_gpu_agg_tps": 336.4,
+                "decode_per_req_tps": 20.8,
+                "step_gpu_ms": 47.56,
+                "step_wall_ms": 48.15
+              }
+            },
+            "b32_c1024": {
+              "same": {
+                "prefill_agg_tps": 1671.7,
+                "decode_agg_tps": 697.7,
+                "decode_gpu_agg_tps": 706.9,
+                "decode_per_req_tps": 21.8,
+                "step_gpu_ms": 45.27,
+                "step_wall_ms": 45.86
+              },
+              "diverse": {
+                "prefill_agg_tps": 1667.6,
+                "decode_agg_tps": 478.5,
+                "decode_gpu_agg_tps": 482.7,
+                "decode_per_req_tps": 15.0,
+                "step_gpu_ms": 66.29,
+                "step_wall_ms": 66.88
+              }
+            }
+          },
+          "cascade": {
+            "P4096": {
+              "prefix_prefill_tps": 1537.0,
+              "prefix_prefill_gpu_ms": 2663.89,
+              "b4": {
+                "same": {
+                  "decode_agg_tps": 187.2,
+                  "decode_gpu_agg_tps": 192.3,
+                  "decode_per_req_tps": 46.8,
+                  "step_gpu_ms": 20.8
+                },
+                "diverse": {
+                  "decode_agg_tps": 185.5,
+                  "decode_gpu_agg_tps": 190.5,
+                  "decode_per_req_tps": 46.4,
+                  "step_gpu_ms": 21.0
+                }
+              },
+              "b8": {
+                "same": {
+                  "decode_agg_tps": 307.0,
+                  "decode_gpu_agg_tps": 314.3,
+                  "decode_per_req_tps": 38.4,
+                  "step_gpu_ms": 25.45
+                },
+                "diverse": {
+                  "decode_agg_tps": 212.8,
+                  "decode_gpu_agg_tps": 216.2,
+                  "decode_per_req_tps": 26.6,
+                  "step_gpu_ms": 36.99
+                }
+              },
+              "b16": {
+                "same": {
+                  "decode_agg_tps": 489.2,
+                  "decode_gpu_agg_tps": 498.3,
+                  "decode_per_req_tps": 30.6,
+                  "step_gpu_ms": 32.11
+                },
+                "diverse": {
+                  "decode_agg_tps": 329.6,
+                  "decode_gpu_agg_tps": 333.7,
+                  "decode_per_req_tps": 20.6,
+                  "step_gpu_ms": 47.94
+                }
+              },
+              "b32": {
+                "same": {
+                  "decode_agg_tps": 669.1,
+                  "decode_gpu_agg_tps": 677.6,
+                  "decode_per_req_tps": 20.9,
+                  "step_gpu_ms": 47.23
+                },
+                "diverse": {
+                  "decode_agg_tps": 457.9,
+                  "decode_gpu_agg_tps": 461.9,
+                  "decode_per_req_tps": 14.3,
+                  "step_gpu_ms": 69.29
+                }
+              }
+            },
+            "P8192": {
+              "prefix_prefill_tps": 1260.2,
+              "prefix_prefill_gpu_ms": 6498.88,
+              "b4": {
+                "same": {
+                  "decode_agg_tps": 171.0,
+                  "decode_gpu_agg_tps": 175.1,
+                  "decode_per_req_tps": 42.7,
+                  "step_gpu_ms": 22.84
+                },
+                "diverse": {
+                  "decode_agg_tps": 169.5,
+                  "decode_gpu_agg_tps": 173.6,
+                  "decode_per_req_tps": 42.4,
+                  "step_gpu_ms": 23.05
+                }
+              },
+              "b8": {
+                "same": {
+                  "decode_agg_tps": 265.0,
+                  "decode_gpu_agg_tps": 270.3,
+                  "decode_per_req_tps": 33.1,
+                  "step_gpu_ms": 29.59
+                },
+                "diverse": {
+                  "decode_agg_tps": 180.1,
+                  "decode_gpu_agg_tps": 182.5,
+                  "decode_per_req_tps": 22.5,
+                  "step_gpu_ms": 43.83
+                }
+              },
+              "b16": {
+                "same": {
+                  "decode_agg_tps": 390.5,
+                  "decode_gpu_agg_tps": 396.2,
+                  "decode_per_req_tps": 24.4,
+                  "step_gpu_ms": 40.38
+                },
+                "diverse": {
+                  "decode_agg_tps": 267.0,
+                  "decode_gpu_agg_tps": 269.7,
+                  "decode_per_req_tps": 16.7,
+                  "step_gpu_ms": 59.32
+                }
+              },
+              "b32": {
+                "same": {
+                  "decode_agg_tps": 522.2,
+                  "decode_gpu_agg_tps": 527.3,
+                  "decode_per_req_tps": 16.3,
+                  "step_gpu_ms": 60.69
+                },
+                "diverse": {
+                  "decode_agg_tps": 374.0,
+                  "decode_gpu_agg_tps": 376.6,
+                  "decode_per_req_tps": 11.7,
+                  "step_gpu_ms": 84.96
+                }
+              }
+            },
+            "P16384": {
+              "prefix_prefill_tps": 918.7,
+              "prefix_prefill_gpu_ms": 17830.87,
+              "b4": {
+                "same": {
+                  "decode_agg_tps": 145.8,
+                  "decode_gpu_agg_tps": 148.8,
+                  "decode_per_req_tps": 36.4,
+                  "step_gpu_ms": 26.88
+                },
+                "diverse": {
+                  "decode_agg_tps": 144.9,
+                  "decode_gpu_agg_tps": 147.9,
+                  "decode_per_req_tps": 36.2,
+                  "step_gpu_ms": 27.04
+                }
+              },
+              "b8": {
+                "same": {
+                  "decode_agg_tps": 207.5,
+                  "decode_gpu_agg_tps": 210.7,
+                  "decode_per_req_tps": 25.9,
+                  "step_gpu_ms": 37.96
+                },
+                "diverse": {
+                  "decode_agg_tps": 159.3,
+                  "decode_gpu_agg_tps": 161.2,
+                  "decode_per_req_tps": 19.9,
+                  "step_gpu_ms": 49.64
+                }
+              },
+              "b16": {
+                "same": {
+                  "decode_agg_tps": 279.1,
+                  "decode_gpu_agg_tps": 282.0,
+                  "decode_per_req_tps": 17.4,
+                  "step_gpu_ms": 56.73
+                },
+                "diverse": {
+                  "decode_agg_tps": 212.1,
+                  "decode_gpu_agg_tps": 213.7,
+                  "decode_per_req_tps": 13.3,
+                  "step_gpu_ms": 74.85
+                }
+              },
+              "b32": {
+                "same": {
+                  "decode_agg_tps": 361.2,
+                  "decode_gpu_agg_tps": 363.6,
+                  "decode_per_req_tps": 11.3,
+                  "step_gpu_ms": 88.0
+                },
+                "diverse": {
+                  "decode_agg_tps": 283.7,
+                  "decode_gpu_agg_tps": 285.2,
+                  "decode_per_req_tps": 8.9,
+                  "step_gpu_ms": 112.19
+                }
+              }
+            }
+          }
+        },
+        "i8": {
+          "batched": {
+            "b8": {
+              "same": {
+                "prefill_agg_tps": 1188.0,
+                "decode_agg_tps": 364.2,
+                "decode_gpu_agg_tps": 374.3,
+                "decode_per_req_tps": 45.5,
+                "step_gpu_ms": 21.37,
+                "step_wall_ms": 21.97
+              },
+              "diverse": {
+                "prefill_agg_tps": 1177.5,
+                "decode_agg_tps": 225.4,
+                "decode_gpu_agg_tps": 229.3,
+                "decode_per_req_tps": 28.2,
+                "step_gpu_ms": 34.88,
+                "step_wall_ms": 35.49
+              }
+            },
+            "b16": {
+              "same": {
+                "prefill_agg_tps": 1187.2,
+                "decode_agg_tps": 644.4,
+                "decode_gpu_agg_tps": 660.8,
+                "decode_per_req_tps": 40.3,
+                "step_gpu_ms": 24.21,
+                "step_wall_ms": 24.83
+              },
+              "diverse": {
+                "prefill_agg_tps": 1179.4,
+                "decode_agg_tps": 365.6,
+                "decode_gpu_agg_tps": 370.8,
+                "decode_per_req_tps": 22.9,
+                "step_gpu_ms": 43.15,
+                "step_wall_ms": 43.76
+              }
+            },
+            "b32": {
+              "same": {
+                "prefill_agg_tps": 1187.2,
+                "decode_agg_tps": 907.9,
+                "decode_gpu_agg_tps": 923.8,
+                "decode_per_req_tps": 28.4,
+                "step_gpu_ms": 34.64,
+                "step_wall_ms": 35.24
+              },
+              "diverse": {
+                "prefill_agg_tps": 1180.5,
+                "decode_agg_tps": 545.8,
+                "decode_gpu_agg_tps": 551.5,
+                "decode_per_req_tps": 17.1,
+                "step_gpu_ms": 58.03,
+                "step_wall_ms": 58.63
+              }
+            }
+          },
+          "cascade": {
+            "P4096": {
+              "prefix_prefill_tps": 1520.9,
+              "prefix_prefill_gpu_ms": 2692.16,
+              "b8": {
+                "same": {
+                  "decode_agg_tps": 304.4,
+                  "decode_gpu_agg_tps": 311.7,
+                  "decode_per_req_tps": 38.0,
+                  "step_gpu_ms": 25.67
+                },
+                "diverse": {
+                  "decode_agg_tps": 211.0,
+                  "decode_gpu_agg_tps": 214.5,
+                  "decode_per_req_tps": 26.4,
+                  "step_gpu_ms": 37.3
+                }
+              },
+              "b16": {
+                "same": {
+                  "decode_agg_tps": 484.7,
+                  "decode_gpu_agg_tps": 493.8,
+                  "decode_per_req_tps": 30.3,
+                  "step_gpu_ms": 32.4
+                },
+                "diverse": {
+                  "decode_agg_tps": 326.6,
+                  "decode_gpu_agg_tps": 330.8,
+                  "decode_per_req_tps": 20.4,
+                  "step_gpu_ms": 48.37
+                }
+              },
+              "b32": {
+                "same": {
+                  "decode_agg_tps": 663.0,
+                  "decode_gpu_agg_tps": 671.5,
+                  "decode_per_req_tps": 20.7,
+                  "step_gpu_ms": 47.65
+                },
+                "diverse": {
+                  "decode_agg_tps": 452.0,
+                  "decode_gpu_agg_tps": 456.0,
+                  "decode_per_req_tps": 14.1,
+                  "step_gpu_ms": 70.18
+                }
+              }
+            },
+            "P8192": {
+              "prefix_prefill_tps": 1240.8,
+              "prefix_prefill_gpu_ms": 6600.56,
+              "b8": {
+                "same": {
+                  "decode_agg_tps": 261.6,
+                  "decode_gpu_agg_tps": 266.9,
+                  "decode_per_req_tps": 32.7,
+                  "step_gpu_ms": 29.97
+                },
+                "diverse": {
+                  "decode_agg_tps": 181.4,
+                  "decode_gpu_agg_tps": 184.0,
+                  "decode_per_req_tps": 22.7,
+                  "step_gpu_ms": 43.48
+                }
+              },
+              "b16": {
+                "same": {
+                  "decode_agg_tps": 385.7,
+                  "decode_gpu_agg_tps": 391.5,
+                  "decode_per_req_tps": 24.1,
+                  "step_gpu_ms": 40.87
+                },
+                "diverse": {
+                  "decode_agg_tps": 263.7,
+                  "decode_gpu_agg_tps": 266.4,
+                  "decode_per_req_tps": 16.5,
+                  "step_gpu_ms": 60.05
+                }
+              },
+              "b32": {
+                "same": {
+                  "decode_agg_tps": 515.8,
+                  "decode_gpu_agg_tps": 520.8,
+                  "decode_per_req_tps": 16.1,
+                  "step_gpu_ms": 61.44
+                },
+                "diverse": {
+                  "decode_agg_tps": 372.5,
+                  "decode_gpu_agg_tps": 375.1,
+                  "decode_per_req_tps": 11.6,
+                  "step_gpu_ms": 85.31
+                }
+              }
+            },
+            "P16384": {
+              "prefix_prefill_tps": 899.5,
+              "prefix_prefill_gpu_ms": 18211.0,
+              "b8": {
+                "same": {
+                  "decode_agg_tps": 205.3,
+                  "decode_gpu_agg_tps": 208.5,
+                  "decode_per_req_tps": 25.7,
+                  "step_gpu_ms": 38.36
+                },
+                "diverse": {
+                  "decode_agg_tps": 157.8,
+                  "decode_gpu_agg_tps": 159.8,
+                  "decode_per_req_tps": 19.7,
+                  "step_gpu_ms": 50.07
+                }
+              },
+              "b16": {
+                "same": {
+                  "decode_agg_tps": 275.5,
+                  "decode_gpu_agg_tps": 278.4,
+                  "decode_per_req_tps": 17.2,
+                  "step_gpu_ms": 57.48
+                },
+                "diverse": {
+                  "decode_agg_tps": 209.7,
+                  "decode_gpu_agg_tps": 211.4,
+                  "decode_per_req_tps": 13.1,
+                  "step_gpu_ms": 75.69
+                }
+              },
+              "b32": {
+                "same": {
+                  "decode_agg_tps": 356.6,
+                  "decode_gpu_agg_tps": 359.0,
+                  "decode_per_req_tps": 11.1,
+                  "step_gpu_ms": 89.14
+                },
+                "diverse": {
+                  "decode_agg_tps": 280.6,
+                  "decode_gpu_agg_tps": 282.1,
+                  "decode_per_req_tps": 8.8,
+                  "step_gpu_ms": 113.45
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "qwen3-235b-a22b": {
+      "started_utc": "2026-12-26T11:13:48Z",
+      "git_commit": "3c12a3e",
+      "feldspar_metal": {
+        "moe-f24": {
+          "ok": true,
+          "wall_s": 151.16,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-f24.fspr --tokenizer /Users/ec2-user/work/models/qwen3-235b-a22b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 2 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-f24.fspr",
+            "size_gib": 49.0,
+            "bpw": 1.74,
+            "kv": "F16",
+            "load_s": 14.7,
+            "upload_s": 14.7,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 161.6,
+              "pp_gpu_tps": 161.9,
+              "pp_gpu_ms": 790.65,
+              "tg64_tps": 27.6,
+              "tg64_gpu_tps": 27.8,
+              "tg64_ms_per_tok": 36.03
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 228.8,
+              "pp_gpu_tps": 229.0,
+              "pp_gpu_ms": 2236.07,
+              "tg64_tps": 26.8,
+              "tg64_gpu_tps": 27.1,
+              "tg64_ms_per_tok": 36.96
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 242.1,
+              "pp_gpu_tps": 242.1,
+              "pp_gpu_ms": 8459.1,
+              "tg64_tps": 25.3,
+              "tg64_gpu_tps": 25.5,
+              "tg64_ms_per_tok": 39.29
+            },
+            "batched": {
+              "b8": {
+                "same": {
+                  "prefill_agg_tps": 161.7,
+                  "decode_agg_tps": 81.4,
+                  "decode_gpu_agg_tps": 82.2,
+                  "decode_per_req_tps": 10.2,
+                  "step_gpu_ms": 97.37,
+                  "step_wall_ms": 98.27
+                },
+                "diverse": {
+                  "prefill_agg_tps": 160.5,
+                  "decode_agg_tps": 37.4,
+                  "decode_gpu_agg_tps": 37.5,
+                  "decode_per_req_tps": 4.7,
+                  "step_gpu_ms": 213.13,
+                  "step_wall_ms": 214.02
+                }
+              },
+              "b16": {
+                "same": {
+                  "prefill_agg_tps": 161.7,
+                  "decode_agg_tps": 139.4,
+                  "decode_gpu_agg_tps": 140.5,
+                  "decode_per_req_tps": 8.7,
+                  "step_gpu_ms": 113.9,
+                  "step_wall_ms": 114.79
+                },
+                "diverse": {
+                  "prefill_agg_tps": 160.7,
+                  "decode_agg_tps": 58.4,
+                  "decode_gpu_agg_tps": 58.6,
+                  "decode_per_req_tps": 3.7,
+                  "step_gpu_ms": 272.98,
+                  "step_wall_ms": 273.88
+                }
+              }
+            }
+          },
+          "git_commit": "fdef2a8"
+        },
+        "moe-f600": {
+          "ok": true,
+          "wall_s": 177.71,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-f600.fspr --tokenizer /Users/ec2-user/work/models/qwen3-235b-a22b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 2 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-f600.fspr",
+            "size_gib": 62.22,
+            "bpw": 2.22,
+            "kv": "F16",
+            "load_s": 126.4,
+            "upload_s": 126.4,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 165.1,
+              "pp_gpu_tps": 165.4,
+              "pp_gpu_ms": 773.69,
+              "tg64_tps": 27.6,
+              "tg64_gpu_tps": 27.8,
+              "tg64_ms_per_tok": 35.96
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 231.2,
+              "pp_gpu_tps": 231.3,
+              "pp_gpu_ms": 2213.35,
+              "tg64_tps": 27.1,
+              "tg64_gpu_tps": 27.3,
+              "tg64_ms_per_tok": 36.65
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 243.1,
+              "pp_gpu_tps": 243.2,
+              "pp_gpu_ms": 8422.3,
+              "tg64_tps": 25.5,
+              "tg64_gpu_tps": 25.7,
+              "tg64_ms_per_tok": 38.88
+            },
+            "batched": {}
+          }
+        },
+        "moe-h3": {
+          "ok": true,
+          "wall_s": 248.31,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-h3.fspr --tokenizer /Users/ec2-user/work/models/qwen3-235b-a22b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 2 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-h3.fspr",
+            "size_gib": 95.27,
+            "bpw": 3.44,
+            "kv": "F16",
+            "load_s": 194.2,
+            "upload_s": 194.2,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 163.9,
+              "pp_gpu_tps": 164.2,
+              "pp_gpu_ms": 779.33,
+              "tg64_tps": 29.5,
+              "tg64_gpu_tps": 29.7,
+              "tg64_ms_per_tok": 33.67
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 233.0,
+              "pp_gpu_tps": 233.2,
+              "pp_gpu_ms": 2195.51,
+              "tg64_tps": 28.9,
+              "tg64_gpu_tps": 29.1,
+              "tg64_ms_per_tok": 34.34
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 243.6,
+              "pp_gpu_tps": 243.6,
+              "pp_gpu_ms": 8406.43,
+              "tg64_tps": 27.1,
+              "tg64_gpu_tps": 27.4,
+              "tg64_ms_per_tok": 36.56
+            },
+            "batched": {}
+          }
+        },
+        "moe-h2": {
+          "ok": true,
+          "wall_s": 91.62,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-h2.fspr --tokenizer /Users/ec2-user/work/models/qwen3-235b-a22b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 2 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-h2.fspr",
+            "size_gib": 68.83,
+            "bpw": 2.47,
+            "kv": "F16",
+            "load_s": 73.2,
+            "upload_s": 73.2,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 170.3,
+              "pp_gpu_tps": 170.7,
+              "pp_gpu_ms": 750.06,
+              "tg64_tps": 32.6,
+              "tg64_gpu_tps": 32.9,
+              "tg64_ms_per_tok": 30.41
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 236.5,
+              "pp_gpu_tps": 236.7,
+              "pp_gpu_ms": 2163.08,
+              "tg64_tps": 31.7,
+              "tg64_gpu_tps": 32.0,
+              "tg64_ms_per_tok": 31.3
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 246.0,
+              "pp_gpu_tps": 246.1,
+              "pp_gpu_ms": 8322.85,
+              "tg64_tps": 29.5,
+              "tg64_gpu_tps": 29.7,
+              "tg64_ms_per_tok": 33.65
+            },
+            "batched": {}
+          },
+          "git_commit": "4144124"
+        },
+        "moe-h34": {
+          "ok": true,
+          "wall_s": 289.36,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-h34.fspr --tokenizer /Users/ec2-user/work/models/qwen3-235b-a22b/tokenizer.json --pp-lens 128,512,2048 --batches  --gen 64 --reps 2 --kv f16 --max-seq 4096",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-h34.fspr",
+            "size_gib": 104.08,
+            "bpw": 3.76,
+            "kv": "F16",
+            "load_s": 189.3,
+            "upload_s": 189.3,
+            "pp128": {
+              "prompt_toks": 128,
+              "pp_tps": 160.2,
+              "pp_gpu_tps": 160.6,
+              "pp_gpu_ms": 797.07,
+              "tg64_tps": 29.8,
+              "tg64_gpu_tps": 30.1,
+              "tg64_ms_per_tok": 33.27
+            },
+            "pp512": {
+              "prompt_toks": 512,
+              "pp_tps": 230.8,
+              "pp_gpu_tps": 231.0,
+              "pp_gpu_ms": 2216.36,
+              "tg64_tps": 29.3,
+              "tg64_gpu_tps": 29.5,
+              "tg64_ms_per_tok": 33.86
+            },
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 242.9,
+              "pp_gpu_tps": 242.9,
+              "pp_gpu_ms": 8431.49,
+              "tg64_tps": 27.5,
+              "tg64_gpu_tps": 27.7,
+              "tg64_ms_per_tok": 36.12
+            },
+            "batched": {}
+          }
+        }
+      },
+      "feldspar_metal_kv": {
+        "i8": {
+          "ok": true,
+          "wall_s": 311.48,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-f24.fspr --tokenizer /Users/ec2-user/work/models/qwen3-235b-a22b/tokenizer.json --pp-lens 2048,8192 --batches  --gen 32 --reps 1 --kv i8 --max-seq 16384",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-f24.fspr",
+            "size_gib": 49.0,
+            "bpw": 1.74,
+            "kv": "RHT-I8",
+            "load_s": 14.3,
+            "upload_s": 14.3,
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 241.0,
+              "pp_gpu_tps": 241.0,
+              "pp_gpu_ms": 8496.58,
+              "tg64_tps": 25.1,
+              "tg64_gpu_tps": 25.3,
+              "tg64_ms_per_tok": 39.55
+            },
+            "pp8192": {
+              "prompt_toks": 8192,
+              "pp_tps": 204.8,
+              "pp_gpu_tps": 204.8,
+              "pp_gpu_ms": 39990.75,
+              "tg64_tps": 20.4,
+              "tg64_gpu_tps": 20.5,
+              "tg64_ms_per_tok": 48.82
+            },
+            "batched": {}
+          },
+          "git_commit": "fdef2a8"
+        },
+        "q4": {
+          "ok": true,
+          "wall_s": 260.94,
+          "cmd": "/Users/ec2-user/work/feldspar/target/release/feldspar-runtime bench-gpu /Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-f24.fspr --tokenizer /Users/ec2-user/work/models/qwen3-235b-a22b/tokenizer.json --pp-lens 2048,8192 --batches  --gen 32 --reps 1 --kv q4 --max-seq 16384",
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-f24.fspr",
+            "size_gib": 49.0,
+            "bpw": 1.74,
+            "kv": "RHT-Q4",
+            "load_s": 14.3,
+            "upload_s": 14.3,
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 240.7,
+              "pp_gpu_tps": 240.7,
+              "pp_gpu_ms": 8508.38,
+              "tg64_tps": 25.1,
+              "tg64_gpu_tps": 25.3,
+              "tg64_ms_per_tok": 39.55
+            },
+            "pp8192": {
+              "prompt_toks": 8192,
+              "pp_tps": 203.4,
+              "pp_gpu_tps": 203.4,
+              "pp_gpu_ms": 40279.12,
+              "tg64_tps": 20.4,
+              "tg64_gpu_tps": 20.5,
+              "tg64_ms_per_tok": 48.82
+            },
+            "batched": {}
+          },
+          "git_commit": "fdef2a8"
+        },
+        "i8_moe_h2": {
+          "ok": true,
+          "git_commit": "4144124",
+          "gen_tokens": 16,
+          "data": {
+            "model_path": "/Users/ec2-user/work/models/qwen3-235b-a22b/qwen3-235b-a22b-moe-h2.fspr",
+            "size_gib": 68.83,
+            "bpw": 2.47,
+            "kv": "RHT-I8",
+            "load_s": 74.7,
+            "upload_s": 74.7,
+            "pp2048": {
+              "prompt_toks": 2048,
+              "pp_tps": 245.1,
+              "pp_gpu_tps": 245.1,
+              "pp_gpu_ms": 8355.29,
+              "tg64_tps": 29.4,
+              "tg64_gpu_tps": 29.7,
+              "tg64_ms_per_tok": 33.64
+            },
+            "pp8192": {
+              "prompt_toks": 8192,
+              "pp_tps": 207.5,
+              "pp_gpu_tps": 207.5,
+              "pp_gpu_ms": 39474.24,
+              "tg64_tps": 23.2,
+              "tg64_gpu_tps": 23.4,
+              "tg64_ms_per_tok": 42.79
+            }
+          }
+        }
+      },
+      "feldspar_cpu": {
+        "moe-f24": {
+          "ok": true,
+          "wall_s": 16.69,
+          "threads": 12,
+          "prompt_toks": 169,
+          "pp_tps": 25.7,
+          "decode_toks": 32,
+          "tg_tps": 10.5,
+          "tail": "Loaded .fspr checkpoint (94 layers, d=4096, 48474.6 MB body, 1.74 bpw) in 6.54s\nThe quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology. The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a three-dimensional rotation via conjugation, forming a double cover of SO(3) with unit 3-sphere topology.  \ufffd\ufffd\ufffd\u8bd1\u6210\u4e2d\u6587\n\n\u56db\u5143\u6570\u7cfb\u7edf\u5c06\u590d\u6570\u6269\u5c55\u5230\u56db\u4e2a\u7ef4\u5ea6\uff0c\u7531\u5a01\u5ec9\u00b7\u7f57\u6587\u00b7\u54c8\u5bc6\u987f\u4e8e184\n\n[Prefill: 169 tok (25.7 tok/s) | Decode: 32 tok (10.5 tok/s; body 92.73 ms + head 2.07 ms) | KV: 376.0 MB (F16)]"
+        }
+      },
+      "llama_metal": {
+        "Q3_K_M": {
+          "ok": true,
+          "wall_s": 46.52,
+          "ngl": 99,
+          "threads": 12,
+          "metrics": {
+            "pp128": 150.05,
+            "pp512": 228.93,
+            "pp2048": 222.05,
+            "tg64": 22.66
+          },
+          "size_gib": 104.8
+        }
+      },
+      "llama_cpu": {
+        "Q3_K_M": {
+          "ok": true,
+          "wall_s": 625.88,
+          "ngl": 0,
+          "threads": 12,
+          "metrics": {
+            "pp128": 1.64,
+            "tg32": 3.23
+          },
+          "size_gib": 104.8
+        }
+      },
+      "notes": {
+        "q4_k_m_oom_cliff": "Qwen3-235B-A22B-Q4_K_M is 132.4 GiB (46.5+46.5+39.4 GiB in S3), exceeding 128 GiB total unified RAM and 112 GiB Metal wired limit."
+      },
+      "finished_utc": "2026-12-26T12:00:26Z",
+      "mlx_lm": {
+        "repo": "mlx-community/Qwen3-235B-A22B-3bit",
+        "load_s": 297.06,
+        "runs": {
+          "pp128": {
+            "prompt_toks": 128,
+            "pp_tps": 136.1,
+            "tg64_tps": 32.8
+          },
+          "pp512": {
+            "prompt_toks": 512,
+            "pp_tps": 225.4,
+            "tg64_tps": 32.1
+          },
+          "pp2048": {
+            "prompt_toks": 2048,
+            "pp_tps": 253.1,
+            "tg64_tps": 29.4
+          }
+        }
+      },
+      "feldspar_metal_batched_cascade": {
+        "git_commit": "4144124",
+        "profile": "moe-h2",
+        "gen_tokens": 16,
+        "f16": {
+          "batched": {
+            "b4": {
+              "same": {
+                "prefill_agg_tps": 170.4,
+                "decode_agg_tps": 40.2,
+                "decode_gpu_agg_tps": 40.6,
+                "decode_per_req_tps": 10.1,
+                "step_gpu_ms": 98.54,
+                "step_wall_ms": 99.41
+              },
+              "diverse": {
+                "prefill_agg_tps": 169.0,
+                "decode_agg_tps": 40.1,
+                "decode_gpu_agg_tps": 40.5,
+                "decode_per_req_tps": 10.0,
+                "step_gpu_ms": 98.83,
+                "step_wall_ms": 99.69
+              }
+            },
+            "b8": {
+              "same": {
+                "prefill_agg_tps": 170.5,
+                "decode_agg_tps": 83.8,
+                "decode_gpu_agg_tps": 84.6,
+                "decode_per_req_tps": 10.5,
+                "step_gpu_ms": 94.6,
+                "step_wall_ms": 95.5
+              },
+              "diverse": {
+                "prefill_agg_tps": 168.9,
+                "decode_agg_tps": 39.9,
+                "decode_gpu_agg_tps": 40.1,
+                "decode_per_req_tps": 5.0,
+                "step_gpu_ms": 199.6,
+                "step_wall_ms": 200.51
+              }
+            },
+            "b16": {
+              "same": {
+                "prefill_agg_tps": 170.5,
+                "decode_agg_tps": 144.2,
+                "decode_gpu_agg_tps": 145.4,
+                "decode_per_req_tps": 9.0,
+                "step_gpu_ms": 110.08,
+                "step_wall_ms": 110.97
+              },
+              "diverse": {
+                "prefill_agg_tps": 169.1,
+                "decode_agg_tps": 60.9,
+                "decode_gpu_agg_tps": 61.1,
+                "decode_per_req_tps": 3.8,
+                "step_gpu_ms": 261.84,
+                "step_wall_ms": 262.75
+              }
+            }
+          },
+          "cascade": {
+            "P4096": {
+              "prefix_prefill_tps": 235.0,
+              "prefix_prefill_gpu_ms": 17430.82,
+              "b4": {
+                "same": {
+                  "decode_agg_tps": 37.2,
+                  "decode_gpu_agg_tps": 37.5,
+                  "decode_per_req_tps": 9.3,
+                  "step_gpu_ms": 106.75
+                },
+                "diverse": {
+                  "decode_agg_tps": 37.1,
+                  "decode_gpu_agg_tps": 37.4,
+                  "decode_per_req_tps": 9.3,
+                  "step_gpu_ms": 107.09
+                }
+              },
+              "b8": {
+                "same": {
+                  "decode_agg_tps": 70.8,
+                  "decode_gpu_agg_tps": 71.4,
+                  "decode_per_req_tps": 8.9,
+                  "step_gpu_ms": 112.05
+                },
+                "diverse": {
+                  "decode_agg_tps": 37.8,
+                  "decode_gpu_agg_tps": 37.9,
+                  "decode_per_req_tps": 4.7,
+                  "step_gpu_ms": 210.97
+                }
+              },
+              "b16": {
+                "same": {
+                  "decode_agg_tps": 116.1,
+                  "decode_gpu_agg_tps": 116.9,
+                  "decode_per_req_tps": 7.3,
+                  "step_gpu_ms": 136.88
+                },
+                "diverse": {
+                  "decode_agg_tps": 58.6,
+                  "decode_gpu_agg_tps": 58.8,
+                  "decode_per_req_tps": 3.7,
+                  "step_gpu_ms": 272.09
+                }
+              }
+            },
+            "P8192": {
+              "prefix_prefill_tps": 209.5,
+              "prefix_prefill_gpu_ms": 39095.06,
+              "b4": {
+                "same": {
+                  "decode_agg_tps": 34.6,
+                  "decode_gpu_agg_tps": 34.8,
+                  "decode_per_req_tps": 8.6,
+                  "step_gpu_ms": 114.78
+                },
+                "diverse": {
+                  "decode_agg_tps": 34.5,
+                  "decode_gpu_agg_tps": 34.8,
+                  "decode_per_req_tps": 8.6,
+                  "step_gpu_ms": 115.06
+                }
+              },
+              "b8": {
+                "same": {
+                  "decode_agg_tps": 61.9,
+                  "decode_gpu_agg_tps": 62.4,
+                  "decode_per_req_tps": 7.7,
+                  "step_gpu_ms": 128.27
+                },
+                "diverse": {
+                  "decode_agg_tps": 35.3,
+                  "decode_gpu_agg_tps": 35.4,
+                  "decode_per_req_tps": 4.4,
+                  "step_gpu_ms": 225.75
+                }
+              },
+              "b16": {
+                "same": {
+                  "decode_agg_tps": 97.4,
+                  "decode_gpu_agg_tps": 98.0,
+                  "decode_per_req_tps": 6.1,
+                  "step_gpu_ms": 163.32
+                },
+                "diverse": {
+                  "decode_agg_tps": 51.7,
+                  "decode_gpu_agg_tps": 51.9,
+                  "decode_per_req_tps": 3.2,
+                  "step_gpu_ms": 308.5
+                }
+              }
+            }
+          }
+        },
+        "i8": {
+          "batched": {
+            "b8": {
+              "same": {
+                "prefill_agg_tps": 170.4,
+                "decode_agg_tps": 83.7,
+                "decode_gpu_agg_tps": 84.5,
+                "decode_per_req_tps": 10.5,
+                "step_gpu_ms": 94.64,
+                "step_wall_ms": 95.55
+              },
+              "diverse": {
+                "prefill_agg_tps": 168.8,
+                "decode_agg_tps": 39.6,
+                "decode_gpu_agg_tps": 39.8,
+                "decode_per_req_tps": 5.0,
+                "step_gpu_ms": 200.98,
+                "step_wall_ms": 201.89
+              }
+            },
+            "b16": {
+              "same": {
+                "prefill_agg_tps": 170.4,
+                "decode_agg_tps": 144.0,
+                "decode_gpu_agg_tps": 145.3,
+                "decode_per_req_tps": 9.0,
+                "step_gpu_ms": 110.12,
+                "step_wall_ms": 111.08
+              },
+              "diverse": {
+                "prefill_agg_tps": 169.0,
+                "decode_agg_tps": 62.0,
+                "decode_gpu_agg_tps": 62.2,
+                "decode_per_req_tps": 3.9,
+                "step_gpu_ms": 257.28,
+                "step_wall_ms": 258.23
+              }
+            }
+          },
+          "cascade": {
+            "P8192": {
+              "prefix_prefill_tps": 207.5,
+              "prefix_prefill_gpu_ms": 39478.71,
+              "b8": {
+                "same": {
+                  "decode_agg_tps": 61.5,
+                  "decode_gpu_agg_tps": 61.9,
+                  "decode_per_req_tps": 7.7,
+                  "step_gpu_ms": 129.18
+                },
+                "diverse": {
+                  "decode_agg_tps": 35.3,
+                  "decode_gpu_agg_tps": 35.4,
+                  "decode_per_req_tps": 4.4,
+                  "step_gpu_ms": 225.97
+                }
+              },
+              "b16": {
+                "same": {
+                  "decode_agg_tps": 96.6,
+                  "decode_gpu_agg_tps": 97.2,
+                  "decode_per_req_tps": 6.0,
+                  "step_gpu_ms": 164.62
+                },
+                "diverse": {
+                  "decode_agg_tps": 50.0,
+                  "decode_gpu_agg_tps": 50.1,
+                  "decode_per_req_tps": 3.1,
+                  "step_gpu_ms": 319.28
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "finished_utc": "2026-12-26T11:13:16Z",
+  "part_b_finished_utc": "2026-12-26T12:00:26Z",
+  "updated_git_commit": "4144124",
+  "updated_utc": "2026-12-26T14:23:10Z"
+}

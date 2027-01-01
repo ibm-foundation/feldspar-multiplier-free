@@ -1,0 +1,305 @@
+% Figure 9c (Section 4.3): Full-Page AWS Server CPU Small-Multiples Grid (4 rows x 3 columns)
+% Quantization method held strictly constant: zero-calib RHT-64 H-Twist (except Row 4 235B rt_v1 PPL).
+% Populated with completed 7/7 AWS server CPU sweep (16 vCPU):
+%   Row 1: Intel Granite Rapids (c8i.4xlarge, pure-Rust AMX-INT8 + AVX-512 VNNI) — Qwen3-0.6B
+%   Row 2: AWS Graviton4 (c8g.4xlarge, r4_interleaved + x_tw_lut + 8-acc sdot + i8mm) — Qwen3-30B-A3B
+%   Row 3: AMD EPYC Turin Zen 5 (c8a.4xlarge, 512-bit AVX-512 VNNI) — Qwen3-30B-A3B
+%   Row 4: AWS Graviton4 128 GiB (r8g.4xlarge, 16 ARM cores, zero GPUs) — Qwen3-235B-A22B
+% Full width 6.8in = 489pt, height 548pt
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % Top Page Banner
+  \fill[scwashplum,fill opacity=0.14] (0,524) rectangle (489,546);
+  \draw[scaccent,line width=0.8pt] (0,524) rectangle (489,546);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.2}{9.8}\selectfont,text=scink,inner sep=0pt] at (8,535) {Hardware: AWS Server CPUs (16 vCPU: Intel \texttt{c8i} AMX, Graviton4 \texttt{c8g}/\texttt{r8g}, AMD \texttt{c8a} Zen 5)};
+  \node[anchor=east,font=\sffamily\fontsize{7.4}{8.8}\selectfont,text=scaccent,inner sep=0pt] at (481,535) {7/7 CPU Sweep Complete};
+
+  % Shared Key + Column Titles
+  \draw[scaccent,line width=1.6pt] (0,512) -- (14,512); \fill[scaccent] (7,512) circle (2.2pt);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (17,512) {Twindragon CPU (\texttt{HTwistDot} AMX / VNNI / \texttt{r4+sdot})};
+  \fill[sccomparand] (206,509.7) rectangle (210.6,514.3); \draw[scink,line width=0.7pt] (206,509.7) rectangle (210.6,514.3);
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (214,512) {llama.cpp CPU (\texttt{-ngl 0}, Q4\_K\_M / IQ4 / Q3)};
+  \draw[scgraphite,line width=0.6pt,dash pattern=on 2.5pt off 2pt] (386,512) -- (400,512);
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (403,512) {BF16 ref};
+
+  \draw[scrule,line width=0.5pt] (0,503) -- (489,503);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (34,494) {Total Size vs.\ Quality $\downarrow$};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (194,494) {CPU Decode (\texttt{tg64}/\texttt{tg32}, tok/s) vs.\ Quality $\downarrow$};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (354,494) {CPU Prefill (\texttt{pp128}, tok/s) vs.\ Quality $\downarrow$};
+
+  % =========================================================================
+  % ROW 1: Qwen3-0.6B on AWS c8i.4xlarge (Intel Granite Rapids AMX-INT8, 16T)
+  % Y: Rel dPPL vs BF16 (0..12% -> y=382..468, 7.167 pt/%)
+  %   H4: 311.4MB, +5.82% (423.7), 183.4 tg, 3282.3 pp
+  %   H45M+: 343.9MB, +3.68% (408.4), 150.7 tg, 2939.9 pp
+  %   Q4_K_M: 390.8MB, +3.89% (409.9), 147.8 tg, 1977.3 pp
+  %   IQ4_XS: 361.9MB, +7.97% (439.1), 140.7 tg, 2077.7 pp
+  %   Q3_K_M: 341.2MB, +10.17% (454.9), 162.2 tg, 1481.4 pp
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scaccent,inner sep=0pt] at (0,478) {Qwen3-0.6B \normalfont\fontsize{7.1}{8.4}\selectfont\color{scmuted}(0.6B dense · AWS \texttt{c8i.4xlarge} Intel Granite Rapids AMX 16T · 6/6 wins: $+66\%$ pp / $+24\%$ tg)};
+
+  \draw[scink,line width=0.7pt] (28,382) -- (28,468);
+  \foreach \y/\lbl in {382/0\%, 410.7/+4\%, 439.3/+8\%, 468/+12\%} {
+    \draw[scink,line width=0.55pt] (25.5,\y) -- (28,\y);
+    \node[anchor=east,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (23,\y) {\lbl};
+  }
+  \foreach \xa/\xb in {34/158, 194/318, 354/478} {
+    \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2pt] (\xa,382) -- (\xb,382);
+    \draw[scink,line width=0.7pt] (\xa,376) -- (\xb,376);
+  }
+  % Col 1: Size 300..410 MB -> x=34..154 (1.0909 pt/MB)
+  \foreach \x/\lbl in {34/300, 88.5/350, 143.1/400} {
+    \draw[scink,line width=0.55pt] (\x,376) -- (\x,373.5);
+    \node[anchor=north,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,371.5) {\lbl\,MB};
+  }
+  \draw[scaccent,line width=1.6pt] (46.4,423.7) -- (81.9,408.4);
+  \foreach \px/\py in {46.4/423.7, 81.9/408.4} { \fill[scaccent] (\px,\py) circle (2.3pt); }
+  \draw[sccatslate,line width=1.0pt,dash pattern=on 2.5pt off 2pt] (79.0,454.9) -- (101.5,439.1) -- (133.1,409.9);
+  \foreach \px/\py in {79.0/454.9, 101.5/439.1, 133.1/409.9} {
+    \fill[sccomparand] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+    \draw[scink,line width=0.7pt] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+  }
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (46,419) {H4};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (82,404) {H45M+};
+  \node[anchor=west,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink,inner sep=0pt] at (137,410) {Q4\_K\_M};
+  \node[anchor=west,font=\sffamily\fontsize{6.4}{7.6}\selectfont,text=scmuted,inner sep=0pt] at (83,455) {Q3};
+
+  % Col 2: c8i Decode 130..195 tok/s -> x=194..314 (1.8462 pt/(t/s))
+  %   IQ4=140.7->213.8, Q4=147.8->226.9, H45M+=150.7->232.2, Q3=162.2->253.4, H4=183.4->292.6
+  \foreach \x/\lbl in {194/130, 249.4/160, 304.8/190} {
+    \draw[scink,line width=0.55pt] (\x,376) -- (\x,373.5);
+    \node[anchor=north,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,371.5) {\lbl};
+  }
+  \draw[scaccent,line width=1.6pt] (232.2,408.4) -- (292.6,423.7);
+  \foreach \px/\py in {232.2/408.4, 292.6/423.7} { \fill[scaccent] (\px,\py) circle (2.3pt); }
+  \draw[sccatslate,line width=1.0pt,dash pattern=on 2.5pt off 2pt] (253.4,454.9) -- (213.8,439.1) -- (226.9,409.9);
+  \foreach \px/\py in {253.4/454.9, 213.8/439.1, 226.9/409.9} {
+    \fill[sccomparand] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+    \draw[scink,line width=0.7pt] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+  }
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (292,419) {H4 (183)};
+  \node[anchor=north,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink,inner sep=0pt] at (224,404) {Q4 (148)};
+  \node[anchor=west,font=\sffamily\fontsize{6.4}{7.6}\selectfont,text=scmuted,inner sep=0pt] at (257,455) {Q3 (162)};
+
+  % Col 3: c8i AMX Prefill 1.4k..3.4k tok/s -> x=354..474 (0.060 pt/(t/s))
+  %   Q3=1481.4->358.9, Q4=1977.3->388.6, IQ4=2077.7->394.7, H45M+=2939.9->446.4, H4=3282.3->466.9
+  \foreach \x/\lbl in {354/1.4k, 414/2.4k, 474/3.4k} {
+    \draw[scink,line width=0.55pt] (\x,376) -- (\x,373.5);
+    \node[anchor=north,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,371.5) {\lbl};
+  }
+  \draw[scaccent,line width=1.6pt] (446.4,408.4) -- (466.9,423.7);
+  \foreach \px/\py in {446.4/408.4, 466.9/423.7} { \fill[scaccent] (\px,\py) circle (2.3pt); }
+  \draw[sccatslate,line width=1.0pt,dash pattern=on 2.5pt off 2pt] (358.9,454.9) -- (394.7,439.1) -- (388.6,409.9);
+  \foreach \px/\py in {358.9/454.9, 394.7/439.1, 388.6/409.9} {
+    \fill[sccomparand] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+    \draw[scink,line width=0.7pt] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+  }
+  \node[anchor=south east,font=\sffamily\bfseries\fontsize{6.7}{8}\selectfont,text=scaccent,inner sep=0pt] at (474,428) {3.28k ($+$66\%)};
+  \node[anchor=north,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink,inner sep=0pt] at (389,405) {Q4 (1.98k)};
+  \node[anchor=west,font=\sffamily\fontsize{6.4}{7.6}\selectfont,text=scmuted,inner sep=0pt] at (398,440) {IQ4};
+
+  % =========================================================================
+  % ROW 2: Qwen3-30B-A3B on AWS c8g.4xlarge (Graviton4 r4+LUT+8acc+i8mm, 16T)
+  % Y: WT2 PPL (7.55..8.05 -> y=262..344, 164 pt/unit)
+  %   BF16=7.649->278.2; h4=7.636->276.1; h34=7.708->287.9; h3=7.860->312.8
+  %   Q4_K_M=7.835->308.7; IQ4_XS=7.734->292.2; Q3_K_M=7.657->279.5
+  % =========================================================================
+  \draw[scrule,line width=0.45pt] (0,360) -- (489,360);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scaccent,inner sep=0pt] at (0,352) {Qwen3-30B-A3B \normalfont\fontsize{7.1}{8.4}\selectfont\color{scmuted}(30.5B / 3.3B · AWS \texttt{c8g.4xlarge} Graviton4 \texttt{r4+LUT} 16T · beats Q4 \& IQ4: $+80\%$ pp / $+5\%$ tg)};
+
+  \draw[scink,line width=0.7pt] (28,262) -- (28,344);
+  \foreach \y/\lbl in {270.2/7.6, 303.0/7.8, 335.8/8.0} {
+    \draw[scink,line width=0.55pt] (25.5,\y) -- (28,\y);
+    \node[anchor=east,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (23,\y) {\lbl};
+  }
+  \foreach \xa/\xb in {34/158, 194/318, 354/478} {
+    \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2pt] (\xa,278.2) -- (\xb,278.2);
+    \draw[scink,line width=0.7pt] (\xa,256) -- (\xb,256);
+  }
+  % Col 1: Size 12..18 GiB -> x=34..154 (20 pt/GiB)
+  %   h3=12.81->50.2, h34=13.93->72.6, h4=16.18->117.6; Q3=13.70->68.0, IQ4=15.25->99.0, Q4=17.28->139.6
+  \foreach \x/\lbl in {34/12, 74/14, 114/16, 154/18} {
+    \draw[scink,line width=0.55pt] (\x,256) -- (\x,253.5);
+    \node[anchor=north,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,251.5) {\lbl\,GiB};
+  }
+  \draw[scaccent,line width=1.6pt] (50.2,312.8) -- (72.6,287.9) -- (117.6,276.1);
+  \foreach \px/\py in {50.2/312.8, 72.6/287.9, 117.6/276.1} { \fill[scaccent] (\px,\py) circle (2.3pt); }
+  \draw[sccatslate,line width=1.0pt,dash pattern=on 2.5pt off 2pt] (68.0,279.5) -- (99.0,292.2) -- (139.6,308.7);
+  \foreach \px/\py in {68.0/279.5, 99.0/292.2, 139.6/308.7} {
+    \fill[sccomparand] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+    \draw[scink,line width=0.7pt] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+  }
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (50,317) {h3};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (118,271.5) {h4};
+  \node[anchor=south,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink,inner sep=0pt] at (138,313) {Q4\_K\_M};
+
+  % Col 2: c8g Decode 52..72 tok/s -> x=194..314 (6.0 pt/(t/s))
+  %   Q3=56.0->218.0, h3=64.4->268.4, Q4=64.6->269.6, IQ4=65.1->272.6, h34=65.5->275.0, h4=67.7->288.2
+  \foreach \x/\lbl in {194/52, 254/62, 314/72} {
+    \draw[scink,line width=0.55pt] (\x,256) -- (\x,253.5);
+    \node[anchor=north,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,251.5) {\lbl};
+  }
+  \draw[scaccent,line width=1.6pt] (268.4,312.8) -- (275.0,287.9) -- (288.2,276.1);
+  \foreach \px/\py in {268.4/312.8, 275.0/287.9, 288.2/276.1} { \fill[scaccent] (\px,\py) circle (2.3pt); }
+  \draw[sccatslate,line width=1.0pt,dash pattern=on 2.5pt off 2pt] (218.0,279.5) -- (272.6,292.2) -- (269.6,308.7);
+  \foreach \px/\py in {218.0/279.5, 272.6/292.2, 269.6/308.7} {
+    \fill[sccomparand] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+    \draw[scink,line width=0.7pt] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+  }
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (292,272) {h4 (67.7)};
+  \node[anchor=south,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scink,inner sep=0pt] at (268,317) {h3/Q4 (64.5)};
+  \node[anchor=north,font=\sffamily\fontsize{6.4}{7.6}\selectfont,text=scmuted,inner sep=0pt] at (218,275) {Q3 (56)};
+
+  % Col 3: c8g Prefill 70..260 tok/s -> x=354..474 (0.6316 pt/(t/s))
+  %   Q3=82.7->362.0, IQ4=99.8->372.8, Q4=131.7->393.0, h3=222.8->450.5, h34=227.2->453.3, h4=237.6->459.9
+  \foreach \x/\lbl in {360.3/80, 410.8/160, 461.4/240} {
+    \draw[scink,line width=0.55pt] (\x,256) -- (\x,253.5);
+    \node[anchor=north,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,251.5) {\lbl};
+  }
+  \draw[scaccent,line width=1.6pt] (450.5,312.8) -- (453.3,287.9) -- (459.9,276.1);
+  \foreach \px/\py in {450.5/312.8, 453.3/287.9, 459.9/276.1} { \fill[scaccent] (\px,\py) circle (2.3pt); }
+  \draw[sccatslate,line width=1.0pt,dash pattern=on 2.5pt off 2pt] (362.0,279.5) -- (372.8,292.2) -- (393.0,308.7);
+  \foreach \px/\py in {362.0/279.5, 372.8/292.2, 393.0/308.7} {
+    \fill[sccomparand] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+    \draw[scink,line width=0.7pt] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+  }
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (454,272) {h4 (238, $+$80\%)};
+  \node[anchor=south,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink,inner sep=0pt] at (393,313) {Q4 (132)};
+  \node[anchor=north,font=\sffamily\fontsize{6.4}{7.6}\selectfont,text=scmuted,inner sep=0pt] at (368,275) {Q3 (83)};
+
+  % =========================================================================
+  % ROW 3: Qwen3-30B-A3B on AWS c8a.4xlarge (AMD Turin Zen 5 AVX-512 VNNI, 16T)
+  % Y: WT2 PPL (7.55..8.05 -> y=144..224, 160 pt/unit)
+  %   BF16=7.649->159.8; h4=7.636->157.8; h34=7.708->169.3; h3=7.860->193.6
+  %   Q4_K_M=7.835->189.6; IQ4_XS=7.734->173.4; Q3_K_M=7.657->161.1
+  % =========================================================================
+  \draw[scrule,line width=0.45pt] (0,240) -- (489,240);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scaccent,inner sep=0pt] at (0,232) {Qwen3-30B-A3B \normalfont\fontsize{7.1}{8.4}\selectfont\color{scmuted}(30.5B / 3.3B · AWS \texttt{c8a.4xlarge} AMD Zen 5 VNNI 16T · beats Q4\_K\_M $+29\%$ pp / $+16\%$ tg)};
+
+  \draw[scink,line width=0.7pt] (28,144) -- (28,224);
+  \foreach \y/\lbl in {152.0/7.6, 184.0/7.8, 216.0/8.0} {
+    \draw[scink,line width=0.55pt] (25.5,\y) -- (28,\y);
+    \node[anchor=east,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (23,\y) {\lbl};
+  }
+  \foreach \xa/\xb in {34/158, 194/318, 354/478} {
+    \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2pt] (\xa,159.8) -- (\xb,159.8);
+    \draw[scink,line width=0.7pt] (\xa,138) -- (\xb,138);
+  }
+  % Col 1: Size 12..18 GiB -> x=34..154 (20 pt/GiB)
+  \foreach \x/\lbl in {34/12, 74/14, 114/16, 154/18} {
+    \draw[scink,line width=0.55pt] (\x,138) -- (\x,135.5);
+    \node[anchor=north,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,133.5) {\lbl\,GiB};
+  }
+  \draw[scaccent,line width=1.6pt] (50.2,193.6) -- (72.6,169.3) -- (117.6,157.8);
+  \foreach \px/\py in {50.2/193.6, 72.6/169.3, 117.6/157.8} { \fill[scaccent] (\px,\py) circle (2.3pt); }
+  \draw[sccatslate,line width=1.0pt,dash pattern=on 2.5pt off 2pt] (68.0,161.1) -- (99.0,173.4) -- (139.6,189.6);
+  \foreach \px/\py in {68.0/161.1, 99.0/173.4, 139.6/189.6} {
+    \fill[sccomparand] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+    \draw[scink,line width=0.7pt] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+  }
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (50,198) {h3};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (118,153.5) {h4};
+  \node[anchor=south,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink,inner sep=0pt] at (138,194) {Q4\_K\_M};
+
+  % Col 2: Zen 5 Decode 38..52 tok/s -> x=194..314 (8.571 pt/(t/s))
+  %   Q4=40.7->217.1, h4=43.1->237.7, h34=45.6->259.1, h3=47.1->272.0, IQ4=48.4->283.1, Q3=48.9->287.4
+  \foreach \x/\lbl in {194/38, 236.9/43, 279.7/48, 314/52} {
+    \draw[scink,line width=0.55pt] (\x,138) -- (\x,135.5);
+    \node[anchor=north,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,133.5) {\lbl};
+  }
+  \draw[scaccent,line width=1.6pt] (272.0,193.6) -- (259.1,169.3) -- (237.7,157.8);
+  \foreach \px/\py in {272.0/193.6, 259.1/169.3, 237.7/157.8} { \fill[scaccent] (\px,\py) circle (2.3pt); }
+  \draw[sccatslate,line width=1.0pt,dash pattern=on 2.5pt off 2pt] (287.4,161.1) -- (283.1,173.4) -- (217.1,189.6);
+  \foreach \px/\py in {287.4/161.1, 283.1/173.4, 217.1/189.6} {
+    \fill[sccomparand] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+    \draw[scink,line width=0.7pt] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+  }
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (272,198) {h3 (47.1)};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (238,153.5) {h4 (43.1)};
+  \node[anchor=south,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink,inner sep=0pt] at (217,194) {Q4 (40.7)};
+  \node[anchor=west,font=\sffamily\fontsize{6.4}{7.6}\selectfont,text=scmuted,inner sep=0pt] at (287,174) {IQ4};
+
+  % Col 3: Zen 5 Prefill 250..410 tok/s -> x=354..474 (0.75 pt/(t/s))
+  %   Q4=279.8->376.4, h4=335.7->418.3, Q3=339.1->420.8, h34=358.1->435.1, h3=360.9->437.2, IQ4=392.3->460.7
+  \foreach \x/\lbl in {354/250, 414/330, 474/410} {
+    \draw[scink,line width=0.55pt] (\x,138) -- (\x,135.5);
+    \node[anchor=north,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,133.5) {\lbl};
+  }
+  \draw[scaccent,line width=1.6pt] (437.2,193.6) -- (435.1,169.3) -- (418.3,157.8);
+  \foreach \px/\py in {437.2/193.6, 435.1/169.3, 418.3/157.8} { \fill[scaccent] (\px,\py) circle (2.3pt); }
+  \draw[sccatslate,line width=1.0pt,dash pattern=on 2.5pt off 2pt] (420.8,161.1) -- (460.7,173.4) -- (376.4,189.6);
+  \foreach \px/\py in {420.8/161.1, 460.7/173.4, 376.4/189.6} {
+    \fill[sccomparand] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+    \draw[scink,line width=0.7pt] (\px-2.0,\py-2.0) rectangle (\px+2.0,\py+2.0);
+  }
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (437,198) {h3 (361)};
+  \node[anchor=south,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink,inner sep=0pt] at (376,194) {Q4 (280)};
+  \node[anchor=north,font=\sffamily\fontsize{6.4}{7.6}\selectfont,text=scmuted,inner sep=0pt] at (462,169) {IQ4};
+
+  % =========================================================================
+  % ROW 4: Qwen3-235B-A22B on AWS r8g.4xlarge (16-core Graviton4, 128 GiB RAM, 0 GPUs)
+  % Y: 4-Domain rt_v1 PPL (2.95..3.25 -> y=28..106, 260 pt/unit)
+  %   BF16=2.997->40.2; Q4_K_M=3.043->52.2 (OOM >128GiB); moe-h3=3.111->69.9; Q3_K_M=3.131->75.1
+  %   moe-h34 (104.1 GiB): 31.9 pp | 9.0 tg (vertical callout marker; +22.1% tg vs Q3_K_M)
+  % =========================================================================
+  \draw[scrule,line width=0.45pt] (0,122) -- (489,122);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.0}{9.4}\selectfont,text=scaccent,inner sep=0pt] at (0,114) {Qwen3-235B-A22B \normalfont\fontsize{7.1}{8.4}\selectfont\color{scmuted}(235B / 22B · AWS \texttt{r8g.4xlarge} 16 ARM cores, 128\,GiB · \textbf{4.74$\times$ pp / $+$22\% tg} vs.\ Q3\_K\_M; Q4 OOM)};
+
+  \draw[scink,line width=0.7pt] (28,28) -- (28,106);
+  \foreach \y/\lbl in {41.0/3.0, 67.0/3.1, 93.0/3.2} {
+    \draw[scink,line width=0.55pt] (25.5,\y) -- (28,\y);
+    \node[anchor=east,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (23,\y) {\lbl};
+  }
+  \foreach \xa/\xb in {34/158, 194/318, 354/478} {
+    \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2pt] (\xa,40.2) -- (\xb,40.2);
+    \draw[scink,line width=0.7pt] (\xa,22) -- (\xb,22);
+  }
+  % Col 1: Size 85..145 GiB -> x=34..154 (2.0 pt/GiB); 128 GiB RAM wall at x=120.0
+  \foreach \x/\lbl in {44/90, 84/110, 120/128, 154/145} {
+    \draw[scink,line width=0.55pt] (\x,22) -- (\x,19.5);
+    \node[anchor=north,font=\fontsize{6.8}{8.0}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,17.5) {\lbl};
+  }
+  \fill[scplanned,fill opacity=0.07] (120,28) rectangle (158,106);
+  \draw[scplanned,line width=0.65pt,dash pattern=on 2.5pt off 2pt] (120,28) -- (120,106);
+  \node[anchor=north east,font=\sffamily\bfseries\fontsize{6.1}{7.2}\selectfont,text=scplanned,inner sep=0pt] at (156,103) {OOM};
+  \node[anchor=north east,font=\sffamily\fontsize{5.8}{7.0}\selectfont,text=scplanned,inner sep=0pt] at (156,95) {$>$128\,G};
+  % moe-h3 (95.3G -> 54.6, 69.9), Q3_K_M (104.7G -> 73.4, 75.1), Q4_K_M OOM (142G -> 148.0, 52.2)
+  \fill[scaccent] (54.6,69.9) circle (2.6pt);
+  \fill[sccomparand] (71.4,73.1) rectangle (75.4,77.1);
+  \draw[scink,line width=0.7pt] (71.4,73.1) rectangle (75.4,77.1);
+  \draw[scplanned,line width=0.8pt] (145.6,49.8) -- (150.4,54.6) (145.6,54.6) -- (150.4,49.8);
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (54.6,65) {h3 (95G)};
+  \node[anchor=south west,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scink,inner sep=0pt] at (75,78) {Q3 (105G)};
+  \node[anchor=south,font=\sffamily\fontsize{6.2}{7.4}\selectfont,text=scplanned,inner sep=0pt] at (142,57) {Q4 (142G)};
+
+  % Col 2: r8g Decode 6.0..10.0 tok/s (tg32) -> x=194..314 (30.0 pt/(t/s))
+  %   Q3_K_M=7.37->235.1, moe-h3=8.80->278.0, moe-h34=9.00->284.0 (vertical marker)
+  \foreach \x/\lbl in {194/6, 224/7, 254/8, 284/9, 314/10} {
+    \draw[scink,line width=0.55pt] (\x,22) -- (\x,19.5);
+    \node[anchor=north,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,17.5) {\lbl};
+  }
+  \draw[scaccent,line width=0.6pt,dash pattern=on 2pt off 2pt] (284.0,28) -- (284.0,96);
+  \fill[scaccent] (278.0,69.9) circle (2.6pt);
+  \fill[sccomparand] (233.1,73.1) rectangle (237.1,77.1);
+  \draw[scink,line width=0.7pt] (233.1,73.1) rectangle (237.1,77.1);
+  \node[anchor=north,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scink,inner sep=0pt] at (235,69) {Q3 (7.4)};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.5}{7.8}\selectfont,text=scaccent,inner sep=0pt] at (271,64) {h3 (8.8)};
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{6.5}{7.8}\selectfont,text=scaccent,inner sep=0pt] at (285,97) {h34 (9.0, $+$22\%)};
+
+  % Col 3: r8g Prefill 0..36 tok/s (pp128) -> x=354..474 (3.333 pt/(t/s))
+  %   Q3_K_M=6.8->376.7, moe-h34=31.9->460.3, moe-h3=32.2->461.3
+  \foreach \x/\lbl in {354/0, 394/12, 434/24, 474/36} {
+    \draw[scink,line width=0.55pt] (\x,22) -- (\x,19.5);
+    \node[anchor=north,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,17.5) {\lbl};
+  }
+  \draw[scaccent,line width=0.6pt,dash pattern=on 2pt off 2pt] (460.3,28) -- (460.3,94);
+  \fill[scaccent] (461.3,69.9) circle (2.6pt);
+  \fill[sccomparand] (374.7,73.1) rectangle (378.7,77.1);
+  \draw[scink,line width=0.7pt] (374.7,73.1) rectangle (378.7,77.1);
+  \node[anchor=south west,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scink,inner sep=0pt] at (375,79) {Q3 (6.8)};
+  \node[anchor=south east,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (474,95) {h3/h34: 32.2 / 31.9};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont,text=scaccent,inner sep=0pt] at (456,64) {4.74$\times$ vs.\ Q3};
+
+  \node[anchor=west,font=\sffamily\fontsize{6.8}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (0,5) {Also verified (16T): \texttt{c8g} 0.6B \textbf{1,813\,pp $|$ 318\,tg} ($+$20\%); \texttt{c7i} 30B $+$96\%\,pp/$+$23\%\,tg; \texttt{c7g} 0.6B $+$72\%\,pp/$+$7\%\,tg; \texttt{c7a} $+$18--21\%\,tg; M3 Max AMX 956\,pp.};
+
+  \path (0,0) rectangle (489,548);
+\end{tikzpicture}

@@ -1,0 +1,160 @@
+\chapter{Glossary}
+\label{app:glossary}
+
+\begin{description}
+\sloppy
+\item[address map] The greedy $(\beta, \Dset)$ expansion of a
+codeword's value: the canonical digit string used for sorting, tries,
+and prefix bounds. Computed on demand; never required in the stream.
+\item[angle path] The label-multiply half of the two-path inner
+product: $(L', c) = \lmul(\CONJ[v], w)$. Pure index algebra.
+\item[butterfly / ladder] The two-add/two-subtract realization of
+$\conjq{\beta}x$; its iterates $x^{(m)} = \conjq{\beta}^{\,m}x$ form
+the activation-side ladder that realizes weight-side base powers.
+\item[chunk] Four consecutive input-dimension coordinates of a tensor,
+read as one quaternion. Coded tensors require the input dimension
+divisible by 4.
+\item[claim class] The one declared choice the specification admits,
+stated in the conformance record and judged as a whole:
+\emph{weights-only} (coded weight matmuls and coded
+embedding/unembedding; attention, normalization and nonlinearities in
+floating point and stated so), \emph{weights\,+\,attention} (adds
+coded attention operands and the exact base-2 softmax), and
+\emph{profile} (the full exact inference profile). A partial implementation declares the
+lower class.
+\item[closed world] The rule that any behavior the specification does
+not pin is non-conformant until a revision pins it; permissive language
+is reserved for choices that cannot change a computed value.
+\item[conformance declaration] The machine-readable statement every
+engine publishes: codec read, strategy, weight/activation paths,
+attention treatment, bit-exactness, multiplier-freedom claim, and
+serve-time weight residency.
+\item[datapath asymmetry] The normative execution form
+$\langle\text{codeword}, \text{integer 4-block}\rangle$: QK scoring
+must place one activation operand on the codebook (lossy at any
+finite rate class), and the engine declares which.
+\item[digit / $\Dset$] An element of the four-element residue system
+$\Dset = \{0, 1, \tfrac{1+i+j+k}{2}, \tfrac{1+i+j-k}{2}\}$ for
+$\Hq/\beta\Hq$; two bits each; one position is a factor $\sqrt2$ in
+amplitude and 0.5 bits per weight.
+\item[doubled coordinates] Integer storage of $2x$ so that
+half-integer (Hurwitz) coordinates are exact.
+\item[glue digit] One shared 2-bit digit per chunk pair, one level
+below the chunk: the $E_8$ congruence ``finest digits agree.''
+Binds at encode time; no datapath requirement.
+\item[exact inference profile] The tier (\S12--\S16) under which every
+intermediate value of the forward is an exact element of
+$\Hq[1/\beta]$ and no floating point appears anywhere: dyadic score
+grid, exact base-2 exponential (shift times pinned constants $c_k$, no
+window), pinned Newton reciprocal, exact $u\,\sigma_2(u)$ gate function
+with export-time $1/\ln 2$ and $\ln 2$ folds, exact CSD gating, coded
+embedding and unembedding, counted multiply allowance describing the
+multiplier-free realization. Called the \emph{integer} inference
+profile through v4.4, when it carried a $(16,8)$ activation format,
+a windowed softmax and clamp-plus-table nonlinearities; v4.5 removed
+all three as requantizations. Draft-normative; claimable only after
+its tables issue and G10 passes.
+\item[field variant] A declared per-tensor change to one field of the
+incumbent stream: \texttt{mag\_field} $=$ \texttt{tree} (a 4-ary
+tiny-float magnitude tree in place of the flat octave), or
+\texttt{dir\_field} $=$ \texttt{angular-first} (a 600-cell
+$\times$ residual product code, with on-manifold prefixes and the
+additive prefix property forfeited). Absent declarations mean the incumbent fields.
+Draft-normative, each with a named adoption gate.
+\item[operand encoding] Per-token, inference-time encoding of
+attention operands as rate-class objects; invisible in stored
+artifacts, hence the declaration duty for approximate encoders.
+\item[effective bpw] Bits per weight after entropy coding (tANS) of
+the label stream, as opposed to \emph{raw} bpw, the container as
+written.
+\item[exact triple] The lossless activation form
+$2Q = 2^t\,\elt(v)\,\rho$: dyadic exponent, label, odd-norm residual.
+\item[\texttt{.fs} / \texttt{.fsm}] The coded-tensor file and the
+whole-model container directory; format string \texttt{fsm-2}; magic
+\texttt{FS01}.
+\item[label] The 6-bit code $(o{\ll}5)|(s{\ll}4)|(p{\ll}2)|t$ naming
+one of the 48 codebook directions; codes with trit field 3 are the
+zero symbol.
+\item[quarter units] Accumulator units carrying the factor of 4 from
+doubled$\times$doubled inner products.
+\item[radix $\beta$] The base of the numeral system,
+$\beta = -(1{+}i)$: norm 2, $\beta^2 = 2i$ up to sign, contractive
+with the $\sqrt2$ self-similarity of $\Hq$. The positive base admits
+no complete unit digit set.
+\item[rate class] A per-row setting of twist menu, tail length $T$,
+and glue: C0$^-$ (1.65 bpw) through C4 (3.90 bpw) on quarter-bit
+rungs; C0 (193 codes, 1.898 bpw) is the system of record. Maximum
+ladder depth is $(t{+}T)_{\max} = 5$.
+\item[reduce\_order] The checkpoint's declared reduction order for the
+profile's dyadic accumulations: \texttt{sequential} (absent),
+\texttt{tree} (pinned power-of-two-aligned binary split), or
+\texttt{align\_once} (raw terms aligned once at
+$\texttt{val\_width}+24$ below the leading magnitude, one
+renormalization, at most $2^{12}$ terms). Two checkpoints differing
+only in it are different models.
+\item[residency] The declared serve-time weight residency of an engine
+configuration: in-register-decode, ladder, materialized-decoded (width
+stated), or materialized-partial (split stated). Does not affect
+conformance; governs which serve-time footprint and throughput claims
+an artifact may make. Absent $=$ undeclared-residency.
+\item[tensor-class profile] A profile fixing its own weight codeword
+set for the rows that declare its classes while inheriting the rest of
+the format --- the one exception to the scalar-grid prohibition. The
+ternary classes T1/T2 are the first.
+\item[record] The 10-bit unit of a \texttt{.fs} payload: 6-bit label
+plus 4-bit exponent for one chunk in one stage.
+\item[residual dial $b$] The residual coordinate width: $b=\infty$
+exact, $b=k$ truncated, $b=0$ skeleton. The single lossy knob of the
+representation.
+\item[residual path] The select--add half of the two-path inner
+product: $S = \langle\rho, \ELT[L']\rangle$ against coordinates in
+$\{0,\pm1,\pm2\}$.
+\item[served distortion] The extra error of serving a truncated
+prefix versus direct encoding at the served class
+($\approx$2.7--3.5\,dB uniform-input); truncation-served figures are
+normative for elastic-serving claims. Modes: terminal demotion vs.\
+completable serving.
+\item[centroid term $c_j$] The exactly known expected value of a
+dropped $j$-digit suffix, $c_j = \sum_{k<j}\beta^k \bar d$; an
+optional serve-time dyadic correction (two pooled shift--add terms)
+recovering the bias share of the served-distortion penalty; never
+folded into stored strings.
+\item[settle] Discrete coordinate descent (iterated conditional
+modes) over code assignments on the calibration quadratic. (Distinct
+from \emph{demote-time settle}, the non-normative terminal-demotion
+option of re-choosing dropped digits at serve time.)
+\item[skeleton / snapping] $\rho = 1$: direction only. Snapping is
+replacing a residual by the skeleton --- legal, declared, and never a
+silent default.
+\item[stage] One residual-VQ layer of a weight encoding; stage $st$
+codes the residual left by stages $0..st{-}1$.
+\item[support strata] The codebook's partition by nonzero-coordinate
+count: 1-sparse axis, 2-sparse $\sigma$-shell, 4-dense half-integer
+points --- with no 3-sparse stratum.
+\item[tail class $T$] The number of positional digits below the head
+in a codeword; $T{=}0$ is the two-shell codebook of the v2 line;
+$T \le 4$ in the current ladder.
+\item[value certificate] The conformant pre-collapse output of a
+streaming operator: exact accumulator plus exact tail bound. Digits
+may not be emitted before collapse (G13).
+\item[width vector] The per-checkpoint profile declaration
+(\texttt{val\_width}, \texttt{acc\_width},
+\texttt{seed\_width}, \texttt{exp2\_width}, \texttt{exp2\_k})
+fixing the significance every value is renormalized to; absent
+\texttt{val\_width} is 62.
+\item[Track P / Track T / Track Q] Post-training quantization;
+support-preserving QAT; Hamilton-tied quaternion linear layers.
+\item[twist] The 1-bit head symbol selecting multiplication by $\pi$:
+a $\sqrt2$ radial half-step; on the datapath, a select between the
+activation block and its butterfly image.
+\item[two-path inner product] The evaluation semantics
+$2^{t+k_w+c}\,\langle\rho, \ELT[L']\rangle/4$: angle path plus
+residual path plus shift.
+\item[$V_{24}$, $V_{48}$, $\sigma$, $\omega$] The 24 Hurwitz units
+(24-cell); the 48-element codebook $V_{24} \cup \sigma V_{24}$;
+$\sigma = 1+i$; $\omega = \tfrac12(1{+}i{+}j{+}k)$.
+\item[write-side butterfly] The 24-way adds-and-compares argmax that
+factorizes a chunk into its triple.
+\item[zero symbol] The 16 invalid label codes, decoding to the null
+coordinate; sparsity as a first-class citizen of the label space.
+\end{description}

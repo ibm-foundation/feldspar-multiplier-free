@@ -1,0 +1,7 @@
+recipe	mean:%	lo:%	hi:%
+Uniform 8-domain, 960 seqs (lr 4e-4)	57.0	53.1	60.9
+Uniform 8-domain, 1,440 seqs (lr 2e-4)	56.9	53.0	60.8
+Uniform 8-domain, 480 seqs	57.1	53.2	60.9
+Broad knowledge mix, 480 seqs	56.7	52.8	60.6
+75% on-policy mix, 480 seqs	55.2	51.3	59.1
+100% on-policy mix, 480 seqs	54.8	50.9	58.8

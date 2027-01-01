@@ -1,0 +1,261 @@
+\chapter{Beyond the Integer String: Fractional Digits, Streaming
+Arithmetic, and Certificates}
+\label{ch:gosper}
+
+The numeral system of Chapter~\ref{ch:numeral} stops at the units
+position, and the codec of Chapter~\ref{ch:codec} computes one shape
+of product: codeword against integer block. A validated design note
+(``Gosper Arithmetic on Radix-$(1{+}i)$ Hurwitz Codes,'' v0.3,
+2026-08-11) extends both --- digits past the radix point, streaming
+operators for the products the ladder cannot reach, and interval
+certificates that make skip decisions and error bars outputs of the
+arithmetic itself. This chapter summarizes it, and then records where
+it stopped. The directions were adopted normatively across codec spec
+v3.3--v3.5 (2026-08-12 to 2026-08-15), and the note's suite is the
+spec's generating implementation for them; ``validated'' throughout
+means the operation passes an exact-arithmetic test in that suite,
+which grew from 20 tests at v3.3 to 27 by the time the streaming layer
+was implemented at v3.5. Where the spec scoped an adoption more
+narrowly than the note stated it --- fractional digits above --- the
+spec's scoping governs and is flagged in place. One central claim of
+the note did not survive implementation, and \S\ref{sec:g13} states
+what replaced it.
+
+\section{Fractional digits}
+
+Extending the string past the radix point has one right answer and
+one wrong one. Admitting arbitrary rational coordinates destroys
+everything --- rationals are dense, so no lattice, no finite
+alphabet, no shift--add step. \emph{Localizing at the ramified
+prime} --- denominators that are powers of $(1{+}i)$ only,
+equivalently digit positions $k < 0$ --- keeps everything, for two
+verified reasons. First, $\beta^{-1} = \tfrac{-1+i}{2}$ has modulus
+$1/\sqrt2$: one position past the point is the same half-octave
+twist step the integer ladder already uses; no new primitive.
+Second, the guarantees are \emph{inherited}, not re-proved: for any
+two-sided string, multiplying by $\beta^{F}$ clears every
+denominator and lands on the solved integer problem, so uniqueness
+and contraction for fractional strings follow from the G1 result
+directly (validated: 400/400 exact round-trips at fractional depth
+up to 4).
+
+The consequence is one continuous, append-only fidelity dial:
+suffix truncation (fewer digits) and fractional depth (more digits
+past the point) are the same ladder, with the contraction ball
+$\|\text{dropped}\| \le (\sqrt2)^{t}/(\sqrt2 - 1)$ holding at every
+depth.
+
+\emph{Scope (normative, \S4).} The spec adopts fractional
+positions for \textbf{transient arithmetic only} --- accumulators,
+operand products, and the gating path, where odd power-of-two shifts
+land past the radix point. \textbf{Stored streams remain
+integer-position}: fractional positions must not be serialized in any
+container. This is what lets the adoption change nothing about
+formats, rates, or any prior measurement, and it is the reason the
+fidelity dial above is a statement about arithmetic in flight rather
+than about what a checkpoint carries. Two corollaries earn their keep downstream: powers of two
+are \emph{string operations} ($2 = \beta^{2}(-i)$ exactly ---
+multiply by 2 $=$ prepend two zero digits and twist, so per-row
+scales \emph{can} be absorbed into strings, an encode-time choice),
+and the sum of coded values at matching depths clears denominators
+and re-encodes exactly.
+
+\section{The coded-product census}
+
+A coded value is $p = \beta^{a}u$, $u$ a unit. The product of two
+coded values hides a subtlety the prose arguments had glossed:
+$\beta$ commutes with $i$ but not with $j$ or $k$, so in
+$p\conjq{q}$ a power of $\beta$ sits trapped between two units, and
+``units multiply, octaves add'' is not automatic. The note settles
+it by exhaustion: over all $24 \times 24$ unit pairs and exponents
+$a, b \in \{0,\dots,4\}$ --- 14{,}400 cases per form ---
+$\beta^{-(a+b)}(p\conjq{q})$ and $\beta^{-(a+b)}(pq)$ land in the
+unit group without exception, and $\mathrm{Re}(p\conjq{q}) =
+\langle p, q\rangle$ in every case. Products of coded values remain
+coded: a GEMV term is a unit-table lookup and a shift, and the
+group closure that is decorative for weight arithmetic is
+load-bearing for QK scores --- the census \emph{is} the attention
+identity, proven over the finite structure.
+
+\section{Products in the blessed formats}
+
+The datapath speaks exactly two number formats: \emph{codebook
+strings} and the \emph{scalar lane} (canonical signed digits ---
+trits over powers of two). Two identities close every forward-pass
+product over them:
+
+\begin{description}
+\item[Twist table.] $c(u) = \beta^{-1}u\beta$ maps units to units
+with period 4, and $u\beta^{m} = \beta^{m}c^{m}(u)$. A coded weight
+times a codebook string therefore expands digit-serially --- one
+4-entry table read, one unit product, one shift per activation
+digit (validated, 300/300 with re-emission). This is the GEMV inner
+step with no engine state at all.
+\item[Central scalar.] $2^{-1} = i\beta^{-2}$ exactly, and real
+scalars commute with everything, so a CSD scalar times a codebook
+string is, per nonzero trit, a sign, a twist by $i^{i}$, and a
+two-position string shift --- odd shifts landing on fractional
+positions, which is the localization of the previous section doing
+load-bearing work (validated, 300/300). This is SwiGLU in native
+formats: gate on the scalar lane, up-value as a string, product a
+short term list rather than an engine invocation.
+\end{description}
+
+Between them, coded$\times$coded, scalar$\times$coded, and
+scalar$\times$scalar are all closed in the blessed formats; the
+general two-input engine below is reserved for what genuinely needs
+deferred collapse of two unbounded streams --- division and the
+transcendental programs --- rather than serving as a default
+multiplier.
+
+\section{Streaming operators}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../../figures/imported/deck/deck_gosper_cube.png}
+  \caption{Gosper's cube: eight integer coefficients of the
+  bilinear-fractional form $z = (N_0 xy + N_1 x + N_2 y +
+  N_3)/(D_0 xy + D_1 x + D_2 y + D_3)$. Each operation --- ingest an
+  $x$ digit, ingest a $y$ digit, emit a $z$ digit --- mixes integer
+  pairs along one axis: shifts and adds, nothing else. (Program
+  figure deck v2.0, 2026-08-11.)}
+  \label{fig:gospercube}
+\end{figure}
+
+A linear-fractional transform $y = (ax+b)/(cx+d)$ held as four
+integers computes on digit streams: \emph{ingesting} an input digit
+updates the state by shifts and adds (the rule depends only on the
+digit value and radix, which is why the engine is
+alphabet-agnostic); \emph{emission} consults the interval the
+output must lie in, and commits a digit once the interval has pinned
+it --- \emph{emit-when-certain}. The reciprocal is a
+coefficient swap, which is why streamed division and the RMS-norm
+path need no new machinery. The two-input generalization is
+Gosper's cube (Fig.~\ref{fig:gospercube}): eight integers, three
+face operations, multiplication and division as coefficient
+patterns. The two ports may carry \emph{different} alphabets ---
+binary against CSD trits, binary against radix-4 --- one integer
+state serving both. Validated across the board: single-input
+streams including reciprocal, cube multiply/average, heterogeneous
+ports, and streamed division with varying denominator, 300/300
+each; and by v3.5 the layer was implemented end to end --- a
+digit-serial adder, the composed quaternion cube, a streamed square
+root, and a SwiGLU chain (suite 27/27).
+
+Transcendental nonlinearities become \emph{programs}: swish is
+served by a five-piece linear-fractional fit (worst-case error
+1.37\%, each piece an exact engine program) with a branch on
+leading digits --- and a spec obligation the note states plainly:
+independently fitted pieces disagree slightly at shared knots, so
+bit-reproducibility requires the spec to assign knot ownership.
+The softmax path's $e^{x}$ streams as a classical continued
+fraction ($10^{-9}$ in at most 8 terms on $[-4,4]$, validated).
+Both of those found a normative home briefly and then lost it: v4.0
+withdrew the piecewise linear-fractional nonlinearity and the streamed
+reciprocal from the normative text as declared lossy-or-alternative
+options, leaving the code validated and the knot convention on the
+record so that re-admission by measured revision is a one-line change.
+The exact base-2 procedures of Chapter~\ref{ch:codec},
+\S\ref{sec:profile} are what serve today.
+
+\section{Certificates, and the limit of emit-when-certain}
+\label{sec:g13}
+
+Emit-when-certain has a second reading: every consumed prefix
+carries exact bounds on the not-yet-emitted output, so the interval
+state \emph{is} a branch-and-bound bound. Applied to the
+down-projection path this is a skip ladder --- bound
+$|\mathrm{swish}(g)\cdot u|$ from digit prefixes, and if the bound
+clears the skip threshold, the coded column is never fetched
+(soundness validated, 300/300). Applied to truncation it prices the
+fidelity dial: stopping emission at depth $t$ leaves the value
+inside the contraction ball, a hard error bar chosen at runtime.
+This reading survives intact, and it is the one that carries the
+engineering value, because it consumes \emph{bounds} rather than
+digits.
+
+The other reading does not survive, and the negative result is worth
+stating in full because the question was pre-registered and the answer
+came back for a different reason than anyone expected. Emitting a
+most-significant digit \emph{before} accumulation finishes was
+originally framed as a geometry problem: the uncertainty ball must fit
+inside a single digit cell, and in base $\beta$ that cell is the
+twindragon, with a fractal boundary of dimension $\approx 1.52$. Three
+routes were priced --- conservative inscribed-disk emission, recursive
+boundary refinement, or a redundant digit alphabet. When the streaming
+layer was built, the obstruction turned out not to be the boundary at
+all. Base-$\beta$ carries propagate upward without bound: a norm-1
+perturbation of a random Hurwitz value changes a digit at position
+$\ge 6$ in about 38\% of cases (measured), and a value of norm 42 can
+carry a top digit at position 18 whose term alone has norm 512,
+cancelled by the digits below it. The map from value to digit at a
+given position is therefore discontinuous on a dense set for
+\emph{every} position, and no tail bound finalizes a high digit.
+Depth-$m$ tiles are the sets sharing the \emph{lowest} $m$ digits, so
+containing a ball in one tile of the scaled value certifies nothing
+about a high digit --- which is why no amount of boundary work would
+have helped. The gate is recorded closed negative (G13, 2026-08-15).
+
+What the specification adopted in its place is a normative streaming
+constraint. A streaming operator's result must not be emitted as
+$\beta$-digits before its interval state has collapsed to a point;
+digits are extracted at collapse, least-significant-first, by the
+residue decode of Chapter~\ref{ch:codec}. Before collapse the
+conformant outputs are the \emph{value certificate} --- the exact
+accumulator with its exact tail bound, which downstream skip, compare
+and truncation decisions consume directly --- and \emph{certified
+truncated emission}, the accumulator's expansion cut at a declared
+position and carried with its ball, consumed downstream as a
+certified-approximate value under the served-distortion semantics,
+never as a prefix of the true expansion. Operators therefore compose
+stage by stage, each to collapse or to declared truncation, rather
+than by digit dataflow between open intervals. Scalar streams are
+unaffected: their cells are intervals with point boundaries and the
+linear-fractional state carries no upward carries, so the reciprocal,
+division and nonlinearity programs stream exactly as before. Collapse
+is still encode --- the emitter chooses the output alphabet, greedy
+$\beta$-extraction is the rounding, and a GEMV collapse emits a
+codebook string directly (validated at GEMV shape: 150 accumulations of
+64 coded terms, exact encode/decode, certified truncation at three
+depths).
+
+Two adjacent results closed with it. A rotational-view route --- taking
+the best of several views of the tile to reduce near-boundary mass ---
+was pre-registered against a $10\times$ bar, measured $1.30\times$
+($N = 10^{5}$, collar exponent 0.95 against 1.5) and is shelved; since
+G13 closed on carries rather than boundaries, it would no longer have
+decided anything either way. $E_8$-coded emission was analyzed and
+shelved on rate--distortion grounds ($\approx$0.29\,dB,
+$\approx$0.05 bits/weight against a nonuniform fractional dial), its
+algebra fully certified and its re-open conditions recorded. The one
+remedy the negative result does not exclude is a redundant
+$\beta$-digit alphabet --- the classical carry-free route in exact real
+arithmetic --- and whether a redundant Hurwitz digit set tiles with
+overlap is well posed and open. It is the question to pursue if
+mid-stream digit output ever becomes load-bearing, and not before.
+
+\section{Status and regime}
+
+The note's own economics: a face operation is a handful of adds on
+eight integers, with state growth reclaimed by normalization in the
+cost class of a CSD recode. On any multiplier-bearing target this
+machinery is strictly worse than a fused multiply--add and should
+not be used --- a regime annotation, not a defect. On the
+select--add fabric the comparison is against not being able to
+multiply at all, and the step is the same datapath the GEMV already
+exercises. The load-bearing economics question --- piece count
+times digit depth on the gate path versus bytes saved by certified
+skipping --- is a measurement, queued behind the standing
+checkpoint conversion.
+
+Open engineering, carried in the spec's open items: a digit-serial
+carry-chain adder in base $\beta$ (G14 --- addition is validated at
+value level only); streamed square root for the full reciprocal-root
+path (G15); and the composed quaternion two-port cube (G16 --- both
+halves validated separately, not composed). Knot ownership for the
+swish pieces is settled: each boundary belongs to the piece on its
+left, because independently fitted pieces disagree at shared knots and
+bit-reproducibility needs a convention --- kept on the record even
+though the mode it governs is no longer normative. Everything else
+claimed above passes an exact test, and the one claim that did not is
+\S\ref{sec:g13}.

@@ -1,0 +1,24 @@
+{
+  "n_vectors": 400000,
+  "codes": [
+    {"name": "scalar_1b", "family": "scalar", "bpw": 1.000000, "opt_scale": 0.797724, "sqnr_db": 4.4079, "gap_rd_db": 1.6127},
+    {"name": "scalar_2b", "family": "scalar", "bpw": 2.000000, "opt_scale": 0.497494, "sqnr_db": 9.2593, "gap_rd_db": 2.7819},
+    {"name": "scalar_3b", "family": "scalar", "bpw": 3.000000, "opt_scale": 0.292846, "sqnr_db": 14.2818, "gap_rd_db": 3.7800},
+    {"name": "scalar_4b", "family": "scalar", "bpw": 4.000000, "opt_scale": 0.167795, "sqnr_db": 19.3857, "gap_rd_db": 4.6967},
+    {"name": "scalar_5b", "family": "scalar", "bpw": 5.000000, "opt_scale": 0.094266, "sqnr_db": 24.5774, "gap_rd_db": 5.5256},
+    {"name": "ternary", "family": "ternary", "bpw": 1.584963, "opt_scale": 1.222509, "sqnr_db": 7.2197, "gap_rd_db": 2.3228},
+    {"name": "d4star_box_k2", "family": "d4star_box", "bpw": 2.250000, "opt_scale": 0.519505, "sqnr_db": 10.6817, "gap_rd_db": 2.8646},
+    {"name": "d4star_box_k3", "family": "d4star_box", "bpw": 3.250000, "opt_scale": 0.302295, "sqnr_db": 15.9021, "gap_rd_db": 3.6648},
+    {"name": "d4star_box_k4", "family": "d4star_box", "bpw": 4.250000, "opt_scale": 0.172216, "sqnr_db": 21.0600, "gap_rd_db": 4.5276},
+    {"name": "d4star_box_k5", "family": "d4star_box", "bpw": 5.250000, "opt_scale": 0.096752, "sqnr_db": 26.2583, "gap_rd_db": 5.3499},
+    {"name": "htwist_k1", "family": "htwist", "bpw": 1.250000, "opt_scale": 0.722943, "sqnr_db": 5.5754, "gap_rd_db": 1.9503},
+    {"name": "htwist_k2", "family": "htwist", "bpw": 2.250000, "opt_scale": 0.421743, "sqnr_db": 10.8054, "gap_rd_db": 2.7410},
+    {"name": "htwist_k3", "family": "htwist", "bpw": 3.250000, "opt_scale": 0.238247, "sqnr_db": 16.2218, "gap_rd_db": 3.3451},
+    {"name": "htwist_k4", "family": "htwist", "bpw": 4.250000, "opt_scale": 0.132088, "sqnr_db": 21.7042, "gap_rd_db": 3.8834},
+    {"name": "htwist_k5", "family": "htwist", "bpw": 5.250000, "opt_scale": 0.072460, "sqnr_db": 27.1943, "gap_rd_db": 4.4138},
+    {"name": "td24", "family": "polytope", "bpw": 1.500000, "opt_scale": 0.852947, "sqnr_db": 7.1750, "gap_rd_db": 1.8559},
+    {"name": "td600", "family": "polytope", "bpw": 2.000000, "opt_scale": 0.084279, "sqnr_db": 10.0318, "gap_rd_db": 2.0094},
+    {"name": "d4star_ball_64", "family": "d4star_ball", "bpw": 1.500000, "opt_scale": 0.752325, "sqnr_db": 7.0602, "gap_rd_db": 1.9707},
+    {"name": "d4star_ball_256", "family": "d4star_ball", "bpw": 2.000000, "opt_scale": 0.584474, "sqnr_db": 9.8007, "gap_rd_db": 2.2405}
+  ]
+}

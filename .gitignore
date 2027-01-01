@@ -1,0 +1,15 @@
+/target/
+*.safetensors
+*.gguf
+*.bin
+*.air
+*.metallib
+.DS_Store
+Cargo.lock
+*.fspr
+__pycache__/
+*.pyc
+cuda/verify_htwist_host
+cuda/verify_htwist
+scholium/_dist/
+!/twindragon.cpp/models/*.gguf

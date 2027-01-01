@@ -1,0 +1,134 @@
+% Figure 2 (Part 3, Section 2): Unified T16 + T24 butterfly & multiplier-free select-add lane
+% Full width 6.8in = 489pt, height 174pt; coordinate system [x=1pt, y=-1pt] matching td_style.py
+\begin{tikzpicture}[x=1pt, y=-1pt, >=stealth]
+  \definecolor{tdplum}{HTML}{5B2A6E}
+  \definecolor{tdblue}{HTML}{9BBBDC}
+  \definecolor{tdink}{HTML}{1B1D23}
+  \definecolor{tdmuted}{HTML}{5A5F6A}
+  \definecolor{tdgray}{HTML}{8C9099}
+  \definecolor{tdrule}{HTML}{C5C8CE}
+  \definecolor{tdwash}{HTML}{EBE8F0}
+  \path (0,0) rectangle (489.0,174.0);
+
+  % =========================================================================
+  % PANEL (a): Unified 20-adder T16 + T24 activation butterfly (x = 0..236)
+  % =========================================================================
+  \node[anchor=base west, inner sep=0pt, font=\sffamily\bfseries\fontsize{8.8}{10.1}\selectfont, text=tdink] at (0,10) {a};
+  \node[anchor=base west, inner sep=0pt, font=\sffamily\bfseries\fontsize{8.3}{9.6}\selectfont, text=tdink] at (11,10) {Unified $T_{16} + T_{24}$ butterfly (20 adders, 0 muls)};
+
+  % Column 1: Activation inputs a, b, c, d (x = 4..26)
+  \foreach \y/\lbl in {36/a, 62/b, 96/c, 122/d} {
+    \filldraw[fill=tdwash, draw=tdink, line width=0.65pt] (4,\y-9) rectangle (26,\y+9);
+    \node[anchor=center, inner sep=0pt, font=\sffamily\bfseries\fontsize{8.0}{9.2}\selectfont, text=tdink] at (15,\y) {$\lbl$};
+  }
+
+  % Column 2: Stage 1 pair sums/diffs (4 adders, x = 52..92)
+  \foreach \y/\lbl in {36/{a+b}, 62/{a-b}, 96/{c+d}, 122/{c-d}} {
+    \filldraw[fill=white, draw=tdink, line width=0.65pt] (52,\y-9) rectangle (92,\y+9);
+    \node[anchor=center, inner sep=0pt, font=\sffamily\fontsize{7.5}{8.8}\selectfont, text=tdink] at (72,\y) {$\lbl$};
+  }
+  % Clean pair butterfly wires (a,b) and (c,d)
+  \draw[tdmuted, line width=0.6pt] (26,36) -- (52,36);
+  \draw[tdmuted, line width=0.6pt] (26,36) -- (52,62);
+  \draw[tdmuted, line width=0.6pt] (26,62) -- (52,36);
+  \draw[tdmuted, line width=0.6pt] (26,62) -- (52,62);
+  \draw[tdmuted, line width=0.6pt] (26,96) -- (52,96);
+  \draw[tdmuted, line width=0.6pt] (26,96) -- (52,122);
+  \draw[tdmuted, line width=0.6pt] (26,122) -- (52,96);
+  \draw[tdmuted, line width=0.6pt] (26,122) -- (52,122);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.8}{8.0}\selectfont, text=tdmuted] at (72,143) {Stage 1 (4 adds)};
+
+  % Column 3: Three crisp output banks (x = 118..232)
+  % Bank 1: T16[0..7] (t = 0)
+  \filldraw[fill=tdblue, fill opacity=0.25, draw=tdink, line width=0.7pt] (116,22) rectangle (234,57);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.7}{9.0}\selectfont, text=tdink] at (175,35) {$T_{16}[0..7]$ ($t{=}0$, 8 adds)};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{7.2}{8.4}\selectfont, text=tdmuted] at (175,49) {$(a \pm b) \pm (c \pm d) = T_{24}[0..7]$};
+
+  % Bank 2: T16[8..15] (t = 1)
+  \filldraw[fill=tdwash, draw=tdplum, line width=0.8pt] (116,65) rectangle (234,100);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.7}{9.0}\selectfont, text=tdplum] at (175,78) {$T_{16}[8..15]$ ($t{=}1$, 8 adds)};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{7.2}{8.4}\selectfont, text=tdplum] at (175,92) {$\langle u_m, \bar{\beta}x\rangle = T_{24}[12..19]$};
+
+  % Bank 3: T24 zero-adder taps
+  \filldraw[fill=white, draw=tdplum, line width=0.7pt, densely dashed] (116,108) rectangle (234,143);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.6}{8.8}\selectfont, text=tdink] at (175,121) {$T_{24}$ extra entries (0 adds)};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.9}{8.0}\selectfont, text=tdmuted] at (175,135) {$2x$, Stage-1 $\pm 2$, $T_{16}[8..15]\!\gg\!1$};
+
+  % Clean fan-in bus from Stage 1 to Bank 1 & Bank 2 (routed cleanly in x=92..116)
+  \draw[tdink, line width=0.6pt] (92,36) -- (102,36) -- (102,122) -- (92,122);
+  \draw[tdink, line width=0.6pt] (92,62) -- (102,62);
+  \draw[tdink, line width=0.6pt] (92,96) -- (102,96);
+  \draw[->, tdink, line width=0.7pt] (102,39.5) -- (115.2,39.5);
+  \draw[->, tdplum, line width=0.75pt] (102,82.5) -- (115.2,82.5);
+  \draw[->, tdplum, line width=0.65pt, densely dashed] (102,125.5) -- (115.2,125.5);
+
+  % Bottom note for Panel (a)
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{7.2}{8.4}\selectfont, text=tdmuted] at (118,165) {Built once per 4-activation chunk; broadcast to all 32 lanes};
+
+  % Subtle vertical divider between Panel (a) and Panel (b)
+  \draw[tdrule, line width=0.5pt] (243,16) -- (243,154);
+
+  % =========================================================================
+  % PANEL (b): Unified select-add lane (twindragon_unified_pe.sv, x = 252..489)
+  % =========================================================================
+  \node[anchor=base west, inner sep=0pt, font=\sffamily\bfseries\fontsize{8.8}{10.1}\selectfont, text=tdink] at (252,10) {b};
+  \node[anchor=base west, inner sep=0pt, font=\sffamily\bfseries\fontsize{8.3}{9.6}\selectfont, text=tdink] at (263,10) {Select-add lane (\texttt{twindragon\_unified\_pe.sv})};
+
+  % Shared table feed arrow from Panel (a) into MUX
+  \draw[->, tdplum, line width=0.85pt, densely dashed] (234,82.5) -- (259.2,82.5);
+
+  % Top control path: nibble/codeword -> conj_en bit-flip switch (Eq. 2, no LUT)
+  \filldraw[fill=white, draw=tdink, line width=0.65pt] (258,20) rectangle (334,42);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.4}{8.6}\selectfont, text=tdink] at (296,30) {codeword $(t, s_k, m_k)$};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.8}{8.0}\selectfont, text=tdmuted] at (296,39) {H-Twist or 6b \texttt{Td-24}};
+
+  \draw[->, tdink, line width=0.7pt] (334,31) -- (349.2,31);
+
+  \filldraw[fill=tdblue, fill opacity=0.22, draw=tdink, line width=0.65pt, densely dashed] (350,20) rectangle (436,42);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.4}{8.6}\selectfont, text=tdink] at (393,30) {\texttt{conj\_en} bit-flip};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.8}{8.0}\selectfont, text=tdmuted] at (393,39) {bwd $dX$ (Eq.~2, 0 LUT)};
+
+  % Main horizontal pipeline blocks centered at ym = 90
+  % 1. 32:1 MUX / LUTRAM (x = 260..312, y = 66..114)
+  \filldraw[fill=tdwash, draw=tdplum, line width=0.85pt] (260,66) rectangle (312,114);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{8.0}{9.2}\selectfont, text=tdplum] at (286,84) {32:1 MUX};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{7.1}{8.2}\selectfont, text=tdink] at (286,96) {LUTRAM};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{6.8}{8.0}\selectfont, text=tdmuted] at (286,107) {$T_{16}$ / $T_{24}$};
+
+  % Control wire from conj_en down to MUX index and Sign bit (clean air above and below label)
+  \draw[->, tdplum, line width=0.7pt] (374,42) -- (374,52) -- (286,52) -- (286,65.2);
+  \node[anchor=base west, inner sep=0pt, font=\sffamily\fontsize{6.9}{8.0}\selectfont, text=tdplum] at (290,62.0) {idx $(t, m_k)$};
+
+  % 2. Conditional sign negate (x = 328..374, y = 72..108)
+  \filldraw[fill=white, draw=tdink, line width=0.7pt] (328,72) rectangle (374,108);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.8}{9.0}\selectfont, text=tdink] at (351,88) {$\pm$ Sign};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{7.2}{8.4}\selectfont, text=tdmuted] at (351,100) {$(-1)^{s_k}$};
+  \draw[->, tdink, line width=0.7pt] (406,42) -- (406,59) -- (351,59) -- (351,71.2);
+  \node[anchor=base west, inner sep=0pt, font=\sffamily\fontsize{6.9}{8.0}\selectfont, text=tdink] at (355,68.0) {$s_k$};
+
+  % 3. Wired shift << k (x = 388..424, y = 72..108)
+  \filldraw[fill=white, draw=tdink, line width=0.7pt] (388,72) rectangle (424,108);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.8}{9.0}\selectfont, text=tdink] at (406,88) {Shift};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{7.5}{8.6}\selectfont, text=tdmuted] at (406,100) {$\ll k$};
+
+  % 4. Exact int64 accumulator (x = 438..489, y = 68..112)
+  \filldraw[fill=tdplum, draw=tdplum, line width=0.85pt] (438,68) rectangle (489,112);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{7.7}{8.8}\selectfont, text=white] at (463.5,83) {exact};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\bfseries\fontsize{8.0}{9.2}\selectfont, text=white] at (463.5,95) {\texttt{int64}};
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{7.0}{8.2}\selectfont, text=white] at (463.5,106) {accum.};
+
+  % Pipeline stage arrows
+  \draw[->, tdink, line width=0.8pt] (312,90) -- (327.2,90);
+  \draw[->, tdink, line width=0.8pt] (374,90) -- (387.2,90);
+  \draw[->, tdink, line width=0.8pt] (424,90) -- (437.2,90);
+
+  % Accumulator feedback loop
+  \draw[->, tdplum, line width=0.75pt] (478,112) -- (478,127) -- (449,127) -- (449,112.8);
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{7.1}{8.2}\selectfont, text=tdplum] at (463.5,139) {$+$ over $k{=}0..K{-}1$};
+
+  % Exact equation cleanly in open space below MUX/Sign/Shift
+  \node[anchor=base west, inner sep=0pt, font=\sffamily\fontsize{7.3}{8.6}\selectfont, text=tdink] at (256,139) {$\langle w, x \rangle = \sum_{k=0}^{K-1} 2^k (-1)^{s_k} T_{16}[8t + m_k]$};
+
+  % Bottom note for Panel (b)
+  \node[anchor=base, inner sep=0pt, font=\sffamily\fontsize{7.2}{8.4}\selectfont, text=tdmuted] at (371,165) {0 multiplies $\cdot$ 0 DSP48 $\cdot$ bit-exact across H2--H5, \texttt{Td-24}, and $dX$};
+\end{tikzpicture}

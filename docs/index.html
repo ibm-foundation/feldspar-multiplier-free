@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-form="page" data-root=""><head><script>try{window.SpeechRecognition=window.webkitSpeechRecognition=undefined}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Twindragon</title>
+<meta name="author" content="David Cox and Daniel Weidele">
+<meta name="description" content="Low-bit weight formats for language models, from 1.5 to 5.25 bits per weight, with exact integer arithmetic.">
+<script>try{const m=localStorage.getItem('scholium-mode'),s=localStorage.getItem('scholium-size');if(m&&m!=='auto')document.documentElement.dataset.mode=m;if(s&&s!=='100')document.documentElement.style.fontSize=s+'%'}catch{}</script>
+<link rel="stylesheet" href="a/style.ddcf93c3c0.css"><meta property="og:title" content="Twindragon"><meta property="og:site_name" content="Twindragon"><meta property="og:type" content="website"><meta property="og:description" content="Low-bit weight formats for language models, from 1.5 to 5.25 bits per weight, with exact integer arithmetic.">
+<link rel="canonical" href="https://davidcox.github.io/twindragon-engine/"><meta property="og:url" content="https://davidcox.github.io/twindragon-engine/"><link rel="alternate" type="application/atom+xml" title="Twindragon" href="feed.xml">
+<link rel="stylesheet" href="home.css">
+<script src="site.js" defer></script>
+</head>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="lg"><path transform="translate(0 0) scale(1.00000)" d="M2.394 6.919L3.879 5.434C4.621 4.692 5.824 4.692 6.566 5.434C7.308 6.176 7.308 7.379 6.566 8.121L5.081 9.606C4.339 10.348 3.136 10.348 2.394 9.606C1.652 8.864 1.652 7.661 2.394 6.919ZM5.434 3.879L6.919 2.394C7.661 1.652 8.864 1.652 9.606 2.394C10.348 3.136 10.348 4.339 9.606 5.081L8.121 6.566C7.379 7.308 6.176 7.308 5.434 6.566C4.692 5.824 4.692 4.621 5.434 3.879Z" fill="none" stroke="currentColor" stroke-width="1.25"/></g></defs></svg>
+<main class="home">
+<header class="site wide"><a class="home" href="index.html" aria-label="Twindragon"></a><span class="line">A number system for small, exact language models</span><nav aria-label="Site"><a href="idea.html">How it works</a><a href="profiles.html">Profiles</a><a href="software/index.html">Software</a><a href="papers.html">Papers</a><a class="out" href="https://github.com/davidcox/twindragon-engine">GitHub<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a></nav></header>
+<h1>Twindragon</h1>
+<p class="lede">Low-bit weight formats for language models, from 1.5 to 5.25 bits per weight, with exact integer arithmetic.</p>
+<figure class="wide" id="hero"><video controls muted loop playsinline preload="metadata" width="1920" height="1080" poster="twindragon-animation.jpg" aria-label="Animation, without sound: where the name Twindragon comes from, and how its codes use the base -(1+i)"><source src="twindragon-animation-720.mp4" type="video/mp4" media="(max-width: 600px)"><source src="twindragon-animation.mp4" type="video/mp4"><a href="twindragon-animation.mp4">Play the animation</a></video><script>(function(v){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;v.muted=true;var p=v.play();if(p)p.catch(function(){})})(document.querySelector('#hero video'))</script></figure>
+<p>Twindragon encodes each group of four weights as a short numeral in base −(1 + <i>i</i>) over the Hurwitz quaternions. Inner products with these codes can be computed by table lookup, addition and shifts, without multiplication, and the results are exact integers.</p>
+<p>The project includes the formats, two open-source inference engines, tools for converting models, and a series of papers.</p>
+<div data-name="ways">
+<p><a class="out" href="idea.html">How it works<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a> <a class="out" href="profiles.html">Choose a profile<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a> <a class="out" href="software/index.html">Get the software<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a></p>
+</div>
+<h2 id="Main-results">Main results</h2>
+<div class="ideas wide"><div><div class="pic"></div><h3 id="Smaller-models">Smaller models</h3>
+<p>At 1.79 bits per weight, Qwen3-235B is 48.5 GB and decodes at 105 tokens per second on a single 80 GB H100. At 2.5 bits it decodes at 32.6 tokens per second on a 128 GB Mac. <a class="out" href="profiles.html">See the profiles<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a></p>
+</div>
+<div><div class="pic"></div><h3 id="Reproducible-inference">Reproducible inference</h3>
+<p>Products accumulate in 64-bit integers. With deterministic settings, Qwen3-1.7B produced bit-identical logits on an Arm CPU, an x86 CPU, an Apple GPU and an NVIDIA GPU. <a class="out" href="idea.html#exact">Details<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a></p>
+</div>
+<div><div class="pic"></div><h3 id="Multiplier-free-hardware">Multiplier-free hardware</h3>
+<p>An FPGA implementation, placed and routed on an AMD XCVU47P, uses none of the chip’s 9,024 DSP blocks. <a class="out" href="part4.html">Read Part 4<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a></p>
+</div>
+</div>
+<h2 id="Quality-by-size">Quality by size</h2>
+<figure class="wide" id="quality">
+<input type="checkbox" class="see" id="see-38" autocomplete="off" aria-label="Show the data"><div class="live" data-plot="0"><svg class="fig full" viewBox="0 0 628 373" width="910" height="540" overflow="visible"><g class="L-graphite">
+<path data-name="level of &quot;Unquantized&quot;" data-part="level" d="M24.359375 302.671875L571.140625 302.671875" fill="none" stroke="var(--graphite)" stroke-width="0.75"/>
+<path data-name="guide 1" data-part="guide" d="M24.359375 302.140625L571.140625 302.140625" fill="none" stroke="var(--graphite)" stroke-width="0.34375"/>
+<path data-name="guide 2" data-part="guide" d="M24.359375 212.875L571.140625 212.875" fill="none" stroke="var(--graphite)" stroke-width="0.34375"/>
+<path data-name="guide 3" data-part="guide" d="M24.359375 123.609375L571.140625 123.609375" fill="none" stroke="var(--graphite)" stroke-width="0.34375"/>
+<path data-name="guide 4" data-part="guide" d="M24.359375 34.34375L571.140625 34.34375" fill="none" stroke="var(--graphite)" stroke-width="0.34375"/>
+</g>
+<g class="L-wash" style="mix-blend-mode:var(--blend)">
+</g>
+<g class="L-ink">
+<path data-name="y-axis" data-part="y-axis" d="M16.359375 16.484375L16.359375 337.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="y-greatest-tick" data-part="y-greatest-tick" d="M12.359375 16.484375L16.359375 16.484375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="y-least-tick" data-part="y-least-tick" d="M12.359375 337.84375L16.359375 337.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-axis" data-part="x-axis" d="M24.359375 345.84375L571.140625 345.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-least-tick" data-part="x-least-tick" d="M24.359375 345.84375L24.359375 349.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-greatest-tick" data-part="x-greatest-tick" d="M571.140625 345.84375L571.140625 349.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="y-tick 1" data-part="y-tick" d="M12.359375 302.140625L16.359375 302.140625" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="y-value 1" data-part="y-value" x="10.359375" y="305.109375" text-anchor="end" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">3</text>
+<path data-name="y-tick 2" data-part="y-tick" d="M12.359375 212.875L16.359375 212.875" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="y-value 2" data-part="y-value" x="10.359375" y="215.84375" text-anchor="end" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">3.5</text>
+<path data-name="y-tick 3" data-part="y-tick" d="M12.359375 123.609375L16.359375 123.609375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="y-value 3" data-part="y-value" x="10.359375" y="126.578125" text-anchor="end" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">4</text>
+<path data-name="y-tick 4" data-part="y-tick" d="M12.359375 34.34375L16.359375 34.34375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="y-value 4" data-part="y-value" x="10.359375" y="37.3125" text-anchor="end" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">4.5</text>
+<path data-name="x-tick 1" data-part="x-tick" d="M102.46875 345.84375L102.46875 349.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 1" data-part="x-value" x="102.46875" y="357.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">2</text>
+<path data-name="x-tick 2" data-part="x-tick" d="M180.578125 345.84375L180.578125 349.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 2" data-part="x-value" x="180.578125" y="357.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">2.5</text>
+<path data-name="x-tick 3" data-part="x-tick" d="M258.6875 345.84375L258.6875 349.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 3" data-part="x-value" x="258.6875" y="357.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">3</text>
+<path data-name="x-tick 4" data-part="x-tick" d="M336.8125 345.84375L336.8125 349.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 4" data-part="x-value" x="336.8125" y="357.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">3.5</text>
+<path data-name="x-tick 5" data-part="x-tick" d="M414.921875 345.84375L414.921875 349.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 5" data-part="x-value" x="414.921875" y="357.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">4</text>
+<path data-name="x-tick 6" data-part="x-tick" d="M493.03125 345.84375L493.03125 349.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 6" data-part="x-value" x="493.03125" y="357.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">4.5</text>
+<circle data-name="dot 1 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="72.78125" cy="41.65625" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 2 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="138.40625" cy="158.59375" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 3 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="207.140625" cy="230.015625" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 4 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="246.203125" cy="231.96875" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 5 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="261.8125" cy="252.859375" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 6 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="343.0625" cy="277.140625" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 7 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="388.359375" cy="278.75" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 8 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="546.140625" cy="294.640625" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 1 of &quot;Twindragon&quot;" data-part="dot" data-of="0" cx="69.671875" cy="79.859375" r="2.25" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="dot 2 of &quot;Twindragon&quot;" data-part="dot" data-of="0" cx="144.65625" cy="199.484375" r="2.25" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="dot 3 of &quot;Twindragon&quot;" data-part="dot" data-of="0" cx="183.703125" cy="226.265625" r="2.25" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="dot 4 of &quot;Twindragon&quot;" data-part="dot" data-of="0" cx="233.703125" cy="256.796875" r="2.25" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="dot 5 of &quot;Twindragon&quot;" data-part="dot" data-of="0" cx="333.6875" cy="282.3125" r="2.25" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<text data-name="title" data-part="title" x="0" y="6.28125" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--muted)">perplexity</text>
+<text data-name="y-greatest" data-part="y-greatest" x="10.359375" y="19.453125" text-anchor="end" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">4.6</text>
+<text data-name="y-least" data-part="y-least" x="10.359375" y="340.8125" text-anchor="end" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">2.8</text>
+<text data-name="x-least" data-part="x-least" x="24.359375" y="357.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">1.5</text>
+<text data-name="x-greatest" data-part="x-greatest" x="571.140625" y="357.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">5.0</text>
+<text data-name="x-title" data-part="x-title" x="571.140625" y="370" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--muted)">bits per weight, whole file</text>
+<text data-name="end-label of &quot;Twindragon&quot;" data-part="end-label" data-of="0" x="577.140625" y="285.34375" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">Twindragon</text>
+<text data-name="end-label of &quot;llama.cpp&quot;" data-part="end-label" data-of="1" x="577.140625" y="296.34375" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">llama.cpp</text>
+<text data-name="end-label of &quot;Unquantized&quot;" data-part="end-label" x="577.140625" y="307.34375" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">Unquantized</text>
+</g>
+</svg><svg class="fig narrow" viewBox="0 0 227 204" width="329" height="295" overflow="visible"><g class="L-graphite">
+<path data-name="level of &quot;Unquantized&quot;" data-part="level" d="M24.359375 152.171875L154.640625 152.171875" fill="none" stroke="var(--graphite)" stroke-width="0.75"/>
+<path data-name="sample of &quot;Unquantized&quot;" data-part="sample" d="M162.640625 158.6875L172.640625 158.6875" fill="none" stroke="var(--graphite)" stroke-width="0.75"/>
+<path data-name="guide 1" data-part="guide" d="M24.359375 151.921875L154.640625 151.921875" fill="none" stroke="var(--graphite)" stroke-width="0.34375"/>
+<path data-name="guide 2" data-part="guide" d="M24.359375 109.59375L154.640625 109.59375" fill="none" stroke="var(--graphite)" stroke-width="0.34375"/>
+<path data-name="guide 3" data-part="guide" d="M24.359375 67.265625L154.640625 67.265625" fill="none" stroke="var(--graphite)" stroke-width="0.34375"/>
+</g>
+<g class="L-wash" style="mix-blend-mode:var(--blend)">
+</g>
+<g class="L-ink">
+<path data-name="y-axis" data-part="y-axis" d="M16.359375 16.484375L16.359375 168.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="y-greatest-tick" data-part="y-greatest-tick" d="M12.359375 16.484375L16.359375 16.484375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="y-least-tick" data-part="y-least-tick" d="M12.359375 168.84375L16.359375 168.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-axis" data-part="x-axis" d="M24.359375 176.84375L154.640625 176.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-least-tick" data-part="x-least-tick" d="M24.359375 176.84375L24.359375 180.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="x-greatest-tick" data-part="x-greatest-tick" d="M154.640625 176.84375L154.640625 180.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<path data-name="y-tick 1" data-part="y-tick" d="M12.359375 151.921875L16.359375 151.921875" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="y-value 1" data-part="y-value" x="10.359375" y="154.890625" text-anchor="end" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">3</text>
+<path data-name="y-tick 2" data-part="y-tick" d="M12.359375 109.59375L16.359375 109.59375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="y-value 2" data-part="y-value" x="10.359375" y="112.5625" text-anchor="end" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">3.5</text>
+<path data-name="y-tick 3" data-part="y-tick" d="M12.359375 67.265625L16.359375 67.265625" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="y-value 3" data-part="y-value" x="10.359375" y="70.234375" text-anchor="end" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">4</text>
+<path data-name="x-tick 1" data-part="x-tick" d="M42.96875 176.84375L42.96875 180.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 1" data-part="x-value" x="42.96875" y="188.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">2</text>
+<path data-name="x-tick 2" data-part="x-tick" d="M117.421875 176.84375L117.421875 180.84375" fill="none" stroke="var(--ink)" stroke-width="0.796875"/>
+<text data-name="x-value 2" data-part="x-value" x="117.421875" y="188.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">4</text>
+<circle data-name="dot 1 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="35.90625" cy="28.421875" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 2 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="51.53125" cy="83.859375" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 3 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="67.90625" cy="117.71875" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 4 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="77.21875" cy="118.65625" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 5 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="80.9375" cy="128.546875" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 6 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="100.296875" cy="140.0625" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 7 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="111.09375" cy="140.828125" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 8 of &quot;llama.cpp&quot;" data-part="dot" data-of="1" cx="148.6875" cy="148.359375" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<circle data-name="dot 1 of &quot;Twindragon&quot;" data-part="dot" data-of="0" cx="35.15625" cy="46.53125" r="2.25" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="dot 2 of &quot;Twindragon&quot;" data-part="dot" data-of="0" cx="53.015625" cy="103.25" r="2.25" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="dot 3 of &quot;Twindragon&quot;" data-part="dot" data-of="0" cx="62.328125" cy="115.9375" r="2.25" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="dot 4 of &quot;Twindragon&quot;" data-part="dot" data-of="0" cx="74.234375" cy="130.421875" r="2.25" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="dot 5 of &quot;Twindragon&quot;" data-part="dot" data-of="0" cx="98.0625" cy="142.515625" r="2.25" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="sample of &quot;Twindragon&quot;" data-part="sample" data-of="0" cx="167.640625" cy="136.6875" r="2.25" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+<circle data-name="sample of &quot;llama.cpp&quot;" data-part="sample" data-of="1" cx="167.640625" cy="147.6875" r="2.25" fill="none" stroke="var(--target)" stroke-width="1"/>
+<text data-name="title" data-part="title" x="0" y="6.28125" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--muted)">perplexity</text>
+<text data-name="y-greatest" data-part="y-greatest" x="10.359375" y="19.453125" text-anchor="end" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">4.6</text>
+<text data-name="y-least" data-part="y-least" x="10.359375" y="171.8125" text-anchor="end" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">2.8</text>
+<text data-name="x-least" data-part="x-least" x="24.359375" y="188.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">1.5</text>
+<text data-name="x-greatest" data-part="x-greatest" x="154.640625" y="188.78125" text-anchor="middle" font-family="'Libertinus Serif'" font-size="9" fill="var(--ink)" style="font-feature-settings:'onum','kern' 0">5.0</text>
+<text data-name="x-title" data-part="x-title" x="154.640625" y="201" text-anchor="end" font-family="'Hanken Grotesk'" font-size="9" fill="var(--muted)">bits per weight, whole file</text>
+<text data-name="end-label of &quot;Twindragon&quot;" data-part="end-label" data-of="0" x="175.140625" y="139.828125" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">Twindragon</text>
+<text data-name="end-label of &quot;llama.cpp&quot;" data-part="end-label" data-of="1" x="175.140625" y="150.828125" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">llama.cpp</text>
+<text data-name="end-label of &quot;Unquantized&quot;" data-part="end-label" x="175.140625" y="161.828125" text-anchor="start" font-family="'Hanken Grotesk'" font-size="9" fill="var(--ink)">Unquantized</text>
+</g>
+</svg></div><div class="behind"><div class="blocks"><div class="frame"><table><tr><th scope="col" class="right">bpw</th><th scope="col" class="right">ppl</th><th scope="col">format</th></tr>
+<tr><td class="right">1.79</td><td class="right">4.245</td><td>Twindragon</td></tr>
+<tr><td class="right">2.27</td><td class="right">3.575</td><td>Twindragon</td></tr>
+<tr><td class="right">2.52</td><td class="right">3.425</td><td>Twindragon</td></tr>
+<tr><td class="right">2.84</td><td class="right">3.254</td><td>Twindragon</td></tr>
+<tr><td class="right">3.48</td><td class="right">3.111</td><td>Twindragon</td></tr>
+<tr><td class="right">1.81</td><td class="right">4.459</td><td>llama.cpp</td></tr>
+<tr><td class="right">2.23</td><td class="right">3.804</td><td>llama.cpp</td></tr>
+<tr><td class="right">2.67</td><td class="right">3.404</td><td>llama.cpp</td></tr>
+<tr><td class="right">2.92</td><td class="right">3.393</td><td>llama.cpp</td></tr>
+<tr><td class="right">3.02</td><td class="right">3.276</td><td>llama.cpp</td></tr>
+<tr><td class="right">3.54</td><td class="right">3.140</td><td>llama.cpp</td></tr>
+<tr><td class="right">3.83</td><td class="right">3.131</td><td>llama.cpp</td></tr>
+<tr><td class="right">4.84</td><td class="right">3.042</td><td>llama.cpp</td></tr>
+</table></div></div><p><a download="quality-data.tsv" href="data:text/tab-separated-values;charset=utf-8,bpw%09ppl%09format%0A1.79%094.245%09Twindragon%0A2.27%093.575%09Twindragon%0A2.52%093.425%09Twindragon%0A2.84%093.254%09Twindragon%0A3.48%093.111%09Twindragon%0A1.81%094.459%09llama.cpp%0A2.23%093.804%09llama.cpp%0A2.67%093.404%09llama.cpp%0A2.92%093.393%09llama.cpp%0A3.02%093.276%09llama.cpp%0A3.54%093.140%09llama.cpp%0A3.83%093.131%09llama.cpp%0A4.84%093.042%09llama.cpp%0A">Save as quality-data.tsv</a></p></div><figcaption><span class="sc">Figure 1.</span> Qwen3-235B-A22B: perplexity over four domains (4,080 tokens, lower is better) against the size of the whole file. Filled dots are Twindragon checkpoints, which had a distillation step. Open dots are llama.cpp files as released. One run of each. <label for="see-38"><span>Data</span><span>Figure</span></label></figcaption></figure>
+<p>At 2.5 bits per weight, the 235B model is within sampling noise of the unquantized model on HumanEval+, MBPP+ and MATH-500.</p>
+<h2 id="Limitations">Limitations</h2>
+<ul>
+<li>Factual recall drops sooner than other abilities. On SimpleQA, Qwen3-235B falls from 40% unquantized to 16% at 2.5 bits, a larger drop than for llama.cpp files of similar size.</li>
+<li>Eight-dimensional lattice codes and trellis codes have 0.5 to 1.6 dB lower distortion at the same rate. On Llama-3.3-70B at equal size, QTIP averages 72.4% on code and math benchmarks and Twindragon-600 averages 68.6%.</li>
+<li>On H100 and H200 GPUs, vLLM is faster for 2,048-token prompts and for batches of 32.</li>
+</ul>
+<h2 id="The-papers">The papers</h2>
+<p>Parts 1 to 4 are available as drafts. <a class="out" href="papers.html">Papers<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a></p>
+<footer class="site wide"><p><span>David Cox and Daniel Weidele · License: Apache 2.0 · <a href="feed.xml">Feed</a></span><span>Made with Scholium</span></p></footer>
+</main>
+<div id="menu" role="dialog" aria-label="Menu" hidden><div class="two"><div><div id="find"><input type="search" placeholder="Find" aria-label="Find in this site"><div></div></div><h5>Site</h5><div class="ways"><a href="index.html" aria-current="page">Home</a><a href="idea.html">How it works</a><a href="profiles.html">Profiles</a><a href="software/index.html">Software</a><a href="papers.html">Papers</a><a class="out" href="https://github.com/davidcox/twindragon-engine">GitHub<svg class="lg" viewBox="0 0 12 12" aria-hidden="true"><use href="#lg"/></svg></a></div><h5>Contents</h5><div id="list"><a href="#Main-results"><span></span><span>Main results</span></a><a href="#Quality-by-size"><span></span><span>Quality by size</span></a><a href="#Limitations"><span></span><span>Limitations</span></a><a href="#The-papers"><span></span><span>The papers</span></a></div></div><div><div id="as" hidden><h5>Show as</h5><div class="choice down" role="radiogroup" aria-label="Show as"></div></div><h5>Appearance</h5><div class="choice" role="radiogroup" aria-label="Appearance"><button role="radio" data-mode="auto" data-first>As the device</button><button role="radio" data-mode="light">Light</button><button role="radio" data-mode="dark">Dark</button></div><h5>Letters</h5><div class="choice sizes" role="radiogroup" aria-label="Size of the letters"><button role="radio" data-size="88"><span aria-label="Small">A</span></button><button role="radio" data-size="100" data-first><span aria-label="Standard">A</span></button><button role="radio" data-size="118"><span aria-label="Large">A</span></button><button role="radio" data-size="140"><span aria-label="Larger">A</span></button></div><h5>Lines</h5><div class="choice"><button id="numbered" role="switch" aria-checked="false">Number them</button></div><div id="notes"><h5>Your notes <b></b></h5><div class="choice down"><button>Lasso something to note</button><button data-has hidden>Open them all</button><button data-has hidden>Save them</button><button>Open some</button></div><input type="file" accept=".jsonld,.json" hidden></div><div class="shortcuts"><h5>Key shortcuts</h5><ul><li><span class="caps"><kbd>L</kbd></span>Hold and drag to lasso</li><li><span class="caps"><kbd>N</kbd></span>Note on a selection</li><li><span class="caps"><kbd>#</kbd></span>Line numbers</li><li><span class="caps"><kbd>T</kbd></span>Hold and speak</li><li><span class="caps"><kbd>←</kbd><kbd>→</kbd></span>Read along a plot</li><li><span class="caps"><kbd>Shift</kbd><kbd>→</kbd></span>Select a range</li><li><span class="caps"><kbd>Esc</kbd></span>Let go</li><li><span class="caps"><kbd>?</kbd></span>This menu</li></ul></div></div></div><div id="talk"></div></div>
+<button id="crystal" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(0 0) scale(1.0000)"><polygon points="20,3 33,16 20,37 7,16" fill="var(--mark-mid)"/><polygon points="20,3 20,19 7,16" fill="var(--mark-light)"/><polygon points="20,3 33,16 20,19" fill="var(--mark-facet)"/><polygon points="33,16 20,37 20,19" fill="var(--mark-dark)"/></g></svg></button>
+<script src="a/page.7dffba9791.js"></script>
+<script>const PLOTS=[["scatter quality-data\nx bpw \"bits per weight, whole file\"\ny ppl \"perplexity\"\nby format\nsubject \"Twindragon\"\ntarget \"llama.cpp\"\nlevel 2.997 \"Unquantized\"\n","bpw\tppl\tformat\n1.79\t4.245\tTwindragon\n2.27\t3.575\tTwindragon\n2.52\t3.425\tTwindragon\n2.84\t3.254\tTwindragon\n3.48\t3.111\tTwindragon\n1.81\t4.459\tllama.cpp\n2.23\t3.804\tllama.cpp\n2.67\t3.404\tllama.cpp\n2.92\t3.393\tllama.cpp\n3.02\t3.276\tllama.cpp\n3.54\t3.140\tllama.cpp\n3.83\t3.131\tllama.cpp\n4.84\t3.042\tllama.cpp\n"]],JOINS=[],PAIRS=[],DRAWN=[];
+</script>
+<script src="a/plots.5024997846.js"></script>
+<script></script>
+</body></html>

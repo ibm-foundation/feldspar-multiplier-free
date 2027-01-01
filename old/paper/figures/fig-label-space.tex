@@ -1,0 +1,46 @@
+% Conceptual figure: the 48-label codebook and the 6-bit code.
+% \input into a {figure} environment; requires tikz.
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=1pt, minimum height=2.1em, inner sep=4pt},
+  lab/.style={font=\scriptsize\itshape, text=black!60}
+]
+  % ---- left: structure of V48 ------------------------------------------
+  \node[box, fill=blue!8, minimum width=11.2em, align=center] (v24)
+    {$V_{24}$: units of the Hurwitz order\\[-1pt]
+     \scriptsize the 24-cell (binary tetrahedral group), $N{=}1$};
+  \node[box, fill=orange!12, minimum width=11.2em, align=center, below=0.55 of v24] (coset)
+    {$\sigma V_{24}$: the $\sigma$-coset, $\sigma = 1{+}i$\\[-1pt]
+     \scriptsize 24 elements of norm 2};
+  \node[lab, above=0.12 of v24] {$V_{48} = V_{24} \,\cup\, \sigma V_{24}$};
+  \node[lab, align=center, below=0.35 of coset]
+    {every coordinate in $\{0, \pm\tfrac12, \pm1\}$:\\
+     multiply $=$ select $\cdot$ negate $\cdot$ shift};
+
+  % ---- middle: canonical form -----------------------------------------
+  \node[box, fill=black!4, right=1.6 of v24, yshift=-1.35cm, minimum width=12.5em, align=center] (canon)
+    {$x = \sigma^{o}\,(-1)^{s}\, e_p\, \omega^{t}$\\[2pt]
+     \scriptsize $\omega = \tfrac12(1{+}i{+}j{+}k)$, \ $\omega^3 = -1$, \ $e_p \in \{1,i,j,k\}$};
+  \draw[->, black!50] (v24.east) -- ($(canon.west)+(0,0.35)$);
+  \draw[->, black!50] (coset.east) -- ($(canon.west)+(0,-0.35)$);
+
+  % ---- right: 6-bit code layout ---------------------------------------
+  \begin{scope}[shift={($(canon.east)+(1.2,0)$)}]
+    \node[draw, fill=orange!25, minimum width=1.6em, minimum height=2em, anchor=west] at (0em,0)   (b0) {$o$};
+    \node[draw, fill=blue!12,   minimum width=1.6em, minimum height=2em, anchor=west] at (1.6em,0) (b1) {$s$};
+    \node[draw, fill=green!14,  minimum width=3.2em, minimum height=2em, anchor=west] at (3.2em,0) (b2) {$p$};
+    \node[draw, fill=red!12,    minimum width=3.2em, minimum height=2em, anchor=west] at (6.4em,0) (b3) {$t$};
+    \node[lab, anchor=west] at (0em, -1.5em) {bit 5};
+    \node[lab, anchor=east] at (9.6em, -1.5em) {bit 0};
+    \node[align=center, font=\scriptsize, anchor=north west] at (-1.2em, -2.6em)
+      {$\mathrm{code} = (o{\ll}5)\,|\,(s{\ll}4)\,|\,(p{\ll}2)\,|\,t$\\
+       $t$-field $=3$ $\Rightarrow$ zero symbol (16 codes)};
+    \node[lab, anchor=south west] at (0em, 1.3em) {6-bit label};
+  \end{scope}
+
+  % ---- bottom: closure law --------------------------------------------
+  \node[box, fill=purple!6, minimum width=24em, align=center] at ($(canon.south)+(0.6,-1.5)$)
+    {$\mathrm{elt}(L_1)\cdot \mathrm{elt}(L_2) = 2^{k}\,\mathrm{elt}(L)$,
+     \quad $(L,k)=\mathrm{label\_mul}(L_1,L_2)$, \ $k\in\{0,1\}$\\[-1pt]
+     \scriptsize closed under multiplication up to one shift; verified over all $48\times48=2304$ products};
+\end{tikzpicture}

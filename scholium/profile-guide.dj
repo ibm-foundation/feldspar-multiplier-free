@@ -1,0 +1,199 @@
+{kind="Design note" version="0.1" date="2026-12-29" author="David Cox"}
+# Twindragon profile selection guide
+
+{.lede}
+Which Hurwitz quantization profile to deploy across bit-rate, hardware, and arithmetic constraints, and why the optimal choice crosses over near 2.2 and 3.4 bits per weight.
+
+## Purpose
+
+Twindragon provides three families of four-dimensional Hurwitz quaternion weight codes: regular 4-polytopes (`Td-24` and `Td-600`), polar radix $`-(1+i)` `E-Twist` codes (`Td-e2`, `Td-e3`, and `Td-e4`), and Cartesian bit-plane `H-Twist` codes (`H2-Twist` through `H5-Twist`). All three inhabit the same Hurwitz ring $`\mathcal{H}` with twist base $`\beta = -(1+i)`. Choosing a profile is therefore not a choice between incompatible formats, but a choice of which coordinate parameterization of $`\mathcal{H}` best matches the target memory budget, lookup-table cache capacity, and arithmetic unit.
+
+This guide gives a quick selection table for deployment decisions ([](#select-tbl)), explains the three mathematical and architectural mechanisms that produce crossovers between families, and collects the verified quality ([](#quality-tbl)) and throughput ([](#speed-tbl)) measurements across five hardware backends. It covers weight-quantized and end-to-end zero-float inference from 1.63 to 5.38 bits per weight; it does not cover training-time sparsity or pre-training schedules.
+
+## Quick selection table
+
+[](#select-tbl) maps each deployment constraint to its recommended profile, native storage rate (including per-group `G128` FP16 scales unless `GroupPow2` shift-only scales are noted), execution path, and primary advantage. For Mixture-of-Experts models, pair an `H5-Twist` anchor on attention, shared experts, and `lm_head` with `Td-e2`, `Td-e3`, or `H4-Twist` on routed experts (`moe-e2`, `moe-e3`, or `moe-h4`).
+
+{#select-tbl .wide}
+| Deployment goal | Profile | bpw | Execution path | Why this profile |
+|---|---|---:|---|---|
+| Fit 235B MoE on one 80 GB GPU | `Td-24` / `Td-600` | 1.63 / 2.13 | Single-byte LUT | Isotropic 4-polytope shaping below 2.2 bpw; 105 tok/s on 235B H100 |
+{.subject}
+| Best sub-3-bit dense or MoE quality (with scale KL) | `Td-e2` | 2.63 | 8 KB smem/L1 LUT | Beats `F600` on H100 (617 tok/s 1.7B, 288 tok/s 30B); +0.29 WT2 PPL post-KL |
+{.subject}
+| Best 3-bit PTQ quality or fastest Apple CPU / AMX | `Td-e3` | 3.13 | 32 KB L1 / 12.3 KB smem | 1.72x lower PPL loss than `H3-Twist` at 0.26 fewer bpw; #1 on M3 Max AMX (928 GFLOP/s) |
+{.subject}
+| Strict zero-float, zero-multiply NEON or FPGA RTL | `Td-e4` / `Td-e2` | 3.56 / 2.56 | Static `Code x Code` + $`2^e` | Zero floats and zero multipliers end to end; 39 to 45 tok/s on M3 Max; 0 DSP on VU47P |
+{.target}
+| Near-lossless 4-bit, max GPU speed, or nested $`H_4 \supset H_2` | `H4-Twist` | 4.38 | Zero-LUT shift-XOR | Fastest 4-bit on H100 (679 tok/s) and Metal (205 tok/s 1.7B); KL 0.044 with zero tuning |
+{.target}
+| MoE attention, shared experts, `lm_head`, or near-BF16 | `H5-Twist` | 5.38 | Zero-LUT shift-XOR | Exact single-limb `int8` ($`|w| \le 62`), zero LUT, 93.3% Top-1 fidelity |
+
+^ Recommended Twindragon profile by deployment constraint. Rows in plum use polar radix $`-(1+i)` `E-Twist` coordinates; rows in green use zero-LUT Cartesian `H-Twist` bit-planes.
+
+::: side
+`H2-Twist` (2.38 bpw) and `H3-Twist` (3.38 bpw) remain supported for backward compatibility and zero-LUT GPU speed ceilings, but `Td-e2` and `Td-e3` deliver better perplexity and KL divergence in the 2.5 to 3.4 bpw band.
+:::
+
+## Why the crossovers happen
+
+The three families are not competing algebraic systems. Every codeword in `Td-24`, `Td-600`, `E-Twist`, and `H-Twist` is a scaled integer quaternion in $`\mathcal{H}` rotated into one of two twist cosets by $`\beta^t` ($`t \in \{0, 1\}`). Crossovers arise because each coordinate system trades spherical shaping efficiency against table size, integer dynamic range, and hardware decode instructions differently as bitrate increases.
+
+### Crossover 1: Regular 4-polytopes to `E-Twist` near 2.2 bpw
+
+Below 2.2 bits per weight, each 4-weight quaternion has at most 8 bits of payload (64 codewords for `Td-24` at 1.63 bpw, 256 codewords for `Td-600` at 2.13 bpw). At this small codebook cardinality, explicit spherical shell indexing on the dual 24-cell or Fibonacci 600-cell places every available codepoint on an isotropic shell with zero wasted bit patterns. A single 1 KB lookup table (`F600`) decodes four signed `int8` weights per byte in one instruction.
+
+Above 2.2 bits per weight, direct unstructured enumeration fails: a 10-bit or 12-bit unstructured 4D codebook cannot be indexed in one byte and loses algebraic structure for multiplier-free execution. Polar radix $`\beta` numerals solve this by factoring a codeword into a 24-cell leading unit head $`u \in \mathcal{U}_{24}`, a twist bit $`t \in \{0,1\}`, an octave shift $`o`, and $`T` two-bit tail digits $`d_k \in \mathcal{D}_4`:
+
+{#etwist-eq}
+$$`w = 2^o \left( \beta^{t+T} u + \sum_{k=0}^{T-1} \beta^{t+k} d_k \right)`
+
+Two structural reductions eliminate the rate overhead of the original four-octave Feldspar ladder under `G128` group scaling and `RHT-64`:
+
+1. $`E_8` _pair gluing:_ Adjacent 4-weight chunks $`(2m, 2m+1)` share their finest tail digit $`d_0`, forming an 8-weight $`E_8`-glued pair that saves 0.25 bpw while preserving 4-state dynamic-programming LDLQ optimality.
+2. _Octave trimming (`E-Twist`):_ Because `G128` scales already absorb coarse magnitude differences, the fourth octave ($`o = 3`) is redundant. Restricting heads to the 120 states $`o \in \{0,1\}` plus $`(o=2, t=0)` packs all 120 nonzero heads and zero into 7 bits, saving another 0.25 bpw and cutting $`\max |w|` by two to three times.
+
+With both reductions in place, `Td-e2` (2.63 bpw, 20 bits per 8-weight pair) and `Td-e3` (3.13 bpw, 24 bits or 3 exact bytes per 8-weight pair) match `H-Twist` fixed-rate weight SQNR within 0.07 dB, lead by +0.38 to +0.44 dB at enumerative bitrate, and outperform `H3-Twist` on full-model `Qwen3-1.7B` WikiText-2 perplexity ([](#rd-kl)).
+
+{#rd-kl caption="Qwen3-1.7B WikiText-2 KL divergence against BF16 across fixed bits per weight (40 chunks of 2,048 tokens). E-Twist covers the 2.63 to 3.63 bpw band with large gains from 160 steps of scales-only forward-KL distillation, while zero-LUT H4-Twist sets the high-fidelity anchor at 4.38 bpw."}
+``` figure
+scatter rd-kl-data
+x bpw "fixed bits per weight (including G128 scales)"
+y kl "WT2 KL vs. BF16 (nats)"
+by family
+subject "E-Twist + KL" "E-Twist + KL"
+target "H-Twist PTQ" "H-Twist"
+```
+
+{#rd-kl-data}
+``` tsv
+bpw	kl	family
+2.63	0.315	E-Twist + KL
+3.13	0.186	E-Twist + KL
+3.63	0.117	E-Twist + KL
+2.63	0.474	E-Twist PTQ
+3.13	0.233	E-Twist PTQ
+3.63	0.133	E-Twist PTQ
+3.38	0.168	H-Twist PTQ
+4.38	0.044	H-Twist PTQ
+```
+
+### Crossover 2: Polar `E-Twist` to Cartesian `H-Twist` near 3.4 bpw
+
+At matched fixed bitrate, `E-Twist` and `H-Twist` lie on the same weight-SQNR slope of approximately 5.8 dB per bit. The crossover above 3.4 bpw is therefore not caused by a collapse in polar rate-distortion efficiency, but by two hardware walls that scale exponentially in tail length $`T`:
+
+- _Lookup-table cache wall:_ A direct single-lookup table for `E-Twist` contains $`128 \times 4^T` four-byte `int8x4` entries. At $`T = 2` (`Td-e2`, 2.63 bpw), the full table is **8 KB**, fitting inside CPU L1 data cache and H100 shared memory with vectorized 128-bit loads. At $`T = 3` (`Td-e3`, 3.13 bpw), the full table is **32 KB** (fitting M3 Max's 128 KB L1D cache) and factors by octave shift into **12.25 KB** for H100 shared memory. At $`T = 4` (`Td-e4`, 3.63 bpw), the flat table grows to **120 KB**, and hypothetical $`T = 5` (4.13 bpw) or $`T = 6` (4.63 bpw) profiles would require **480 KB** to **1.92 MB**, spilling out of L1 and GPU shared memory.
+- _Single-limb `int8` range wall:_ In [](#etwist-eq), each added tail digit scales the leading term by $`|\beta| = \sqrt{2}`, pushing $`\max |w|` from 28 ($`T=2`) and 36 ($`T=3`, up to 88 in unconstrained pairs) to 60 ($`T=4`), and overflowing signed `int8` ($`|w| > 127`) at $`T \ge 5`.
+
+Cartesian `H-Twist` avoids both walls completely. Each coordinate is an odd $`K`-bit integer in $`[-(2^K-1), +(2^K-1)]` plus one shared twist bit per 4-weight quaternion. Decoding requires **zero lookup tables**—only shifts, masks, and XOR—so instruction count scales linearly with $`K`. `H4-Twist` (4.38 bpw, $`|w| \le 30`) and `H5-Twist` (5.38 bpw, $`|w| \le 62`) remain comfortably inside single-limb signed `int8`, deliver 2.7x lower KL than post-KL `Td-e4` (`0.044` vs. `0.117` on `Qwen3-1.7B` with zero fine-tuning), and support zero-bloat nested bit-plane skipping ($`H_4 \supset H_2`).
+
+### Crossover 3: Hardware substrate crossovers
+
+Even within the 2.5 to 3.4 bpw band, throughput depends on how each microarchitecture handles small L1 or shared-memory gathers relative to shift-XOR bit-plane unpacking ([](#h100-speed), [](#amx-speed)):
+
+- _NVIDIA H100 CUDA:_ Moving `E-Twist` tables out of constant memory (which serialized 32-way loads) into vectorized 128-bit shared-memory fills lifted `Td-e2` decode in this run to **617.2 tok/s** on 28-layer `Qwen3-1.7B` and **288.2 tok/s** on 48-layer `Qwen3-30B-A3B`, ahead of `Td-600` (`606.2` and `283.8 tok/s`) and within 4.3% of `H3-Twist` on MoE. Zero-LUT `H2`, `H3`, and `H4-Twist` retain a 14 to 33% decode lead on dense `1.7B` because they pay zero shared-memory fill or bank pressure.
+- _Apple M3 Max CPU (`sdot` and AMX):_ With flat 1-LUT tables resident in the 128 KB L1D cache and NEON `vqtbl1q_u8` plus `vsliq_n_u32` index unpacking, `Td-e3` decoded a `4096 x 4096` matrix in **0.122 ms** (`53.9 GB/s`), ahead of `Td-600` (`0.123 ms`) and `H3-Twist` (`0.129 ms`), and reached **927.9 GFLOP/s** on AMX prefill, the highest throughput of all six profiles in this run.
+- _x86\_64 AVX-512 VBMI+VNNI:_ Vectorizing `E-Twist` unpack into 16 SIMD instructions per 64 weights (`vpermb`, `vpsrlvd`, `vpternlogd`, `vpgatherdd`, `vpaddb`, and `vpdpbusd` with zero general-purpose spills) reduced `4096 x 4096` decode latency 3.61x to **0.161 ms** (`Td-e2`) and **0.164 ms** (`Td-e3`), ahead of `Td-600` (`0.216 ms`) by 1.35x and tying `H3-Twist` on `B=64` prefill (`290.3 GFLOP/s`).
+- _Strict zero-float, zero-multiply (`Code x Code` NEON and FPGA):_ When floating-point units and hardened multipliers are absent, activations are emitted as short Hurwitz numeral sums (~8.1 dB per term), collapsing every linear and attention dot product into static byte lookups (`Table24`/`Table48` rotor-permutation algebra). `E-Twist` is the native format for this regime: `Qwen3-1.7B` `Td-e4` decodes coherent text on M3 Max NEON at **39.1 tok/s** (`--terms 3`) to **45.5 tok/s** (`--terms 2`) with zero IEEE-754 operations and zero multiplications in the transformer body, and `GroupPow2` ($`2^e` bit-shift scales) removes even the per-group scale multiply (`16.05` WT2 PPL at 3.56 bpw, ahead of FP16 scales at `16.26`).
+
+{#h100-speed caption="NVIDIA H100 80 GB HBM3 full-model decode throughput on 28-layer Qwen3-1.7B (bit-exact det_mode=2 verified across all profiles). In this run, Td-e2 surpassed Td-600 using an 8 KB vectorized shared-memory LUT, while zero-LUT H-Twist held the top GPU decode speed."}
+``` figure
+bars h100-speed-data
+name profile
+value tps "tokens per second"
+first greatest
+subject "Td-e2 (2.63b)" "E2-Twist"
+subject "Td-e3 (3.13b)" "E3-Twist"
+target "H4-Twist (4.38b)" "H4-Twist"
+```
+
+{#h100-speed-data}
+``` tsv
+profile	tps
+H2-Twist (2.38b)	700.5
+H4-Twist (4.38b)	679.4
+H3-Twist (3.38b)	665.5
+Td-e2 (2.63b)	617.2
+Td-600 (2.13b)	606.2
+Td-e3 (3.13b)	502.7
+```
+
+{#amx-speed caption="Apple M3 Max 4096 x 4096 batched prefill throughput (B=64, 8 threads, Apple AMX). In this run, Td-e3 was the highest, followed by Td-e2, because their flat L1-resident tables unpack 64 weights with fewer bit-plane operations."}
+``` figure
+bars amx-speed-data
+name profile
+value gflops "GFLOP/s"
+first greatest
+subject "Td-e3 (3.13b)" "E3-Twist"
+subject "Td-e2 (2.63b)" "E2-Twist"
+target "H3-Twist (3.38b)" "H3-Twist"
+```
+
+{#amx-speed-data}
+``` tsv
+profile	gflops
+Td-e3 (3.13b)	927.9
+Td-e2 (2.63b)	878.9
+H2-Twist (2.38b)	849.9
+H3-Twist (3.38b)	826.6
+Td-600 (2.13b)	728.8
+Td-24 (1.63b)	721.7
+```
+
+## Measured reference tables
+
+[](#quality-tbl) and [](#speed-tbl) consolidate verified structural, quality, and speed measurements across the Twindragon profile ladder. All `Qwen3-1.7B` quality figures use the same 40-chunk (81,920-token) WikiText-2 evaluation and 32-chunk held-out six-domain pool. All CUDA kernels pass bit-exact `det_mode=2` verification with zero bit mismatches against CPU reference execution.
+
+{#quality-tbl .wide}
+| Profile | bpw | LUT | max \|w\| | WT2 PPL (PTQ / +KL) | WT2 KL (PTQ / +KL) | 6-domain PPL |
+|---|---:|---|---:|---|---|---|
+{.target}
+| `BF16` (target) | 16.00 | 0 B | — | 15.14 / — | 0.000 / — | 7.17 |
+| `Td-24` | 1.63 | 256 B | 4 | — | — | — |
+| `Td-600` | 2.13 | 1 KB | 30 | — | — | — |
+| `H2-Twist` | 2.38 | 0 B | 6 | — | — | — |
+{.subject}
+| `Td-e2` | 2.63 | 8 KB | 28 | 17.95 / 15.43 | 0.474 / 0.315 | 8.48 / 6.86 |
+{.subject}
+| `Td-e3` | 3.13 | 32 KB (12.3 smem) | 36 | 15.92 / 14.45 | 0.233 / 0.186 | 7.40 / 6.62 |
+| `H3-Twist` | 3.38 | 0 B | 14 | 16.47 / — | 0.168 / — | — |
+{.subject}
+| `Td-e4` | 3.63 | 120 KB (0-float) | 60 | 15.62 / 14.07 | 0.126 / 0.117 | 7.29 / 6.43 |
+| `H4-Twist` | 4.38 | 0 B | 30 | 15.39 / — | 0.044 / — | — |
+| `H5-Twist` | 5.38 | 0 B | 62 | near-BF16 | 0.029 (0.6B) | — |
+
+^ Structural bounds and `Qwen3-1.7B` evaluation quality across profiles (`PTQ / +KL` shows sequential LDLQ followed by 160-step scales-only forward-KL distillation). `Td-e4` PTQ `15.62` is non-sequential LDLQ; sequential LDLQ scores `16.26` with FP16 scales and `16.05` with `GroupPow2` scales (3.56 bpw).
+
+{#speed-tbl .wide}
+| Profile | bpw | H100 1.7B / 30B | M3 sdot / AMX | x86 B=1 / B=64 | Metal 1.7B |
+|---|---:|---:|---:|---:|---:|
+| `Td-24` | 1.63 | — | 0.112 / 722 | 0.113 / 249 | — |
+| `Td-600` | 2.13 | 606 / 284 | 0.123 / 729 | 0.216 / 249 | 182 |
+| `H2-Twist` | 2.38 | 701 / 312 | 0.105 / 850 | 0.117 / 292 | 214 |
+{.subject}
+| `Td-e2` | 2.63 | 617 / 288 | 0.128 / 879 | 0.161 / 290 | 164 |
+{.subject}
+| `Td-e3` | 3.13 | 503 / 257 | 0.122 / 928 | 0.164 / 288 | 154 |
+| `H3-Twist` | 3.38 | 666 / 301 | 0.129 / 827 | 0.133 / 290 | 198 |
+{.subject}
+| `Td-e4` | 3.63 | — | 39–45 tok/s (0-flt) | — | — |
+{.target}
+| `H4-Twist` | 4.38 | 679 / 308 | — | 0.141 / 245 | 205 |
+{.target}
+| `H5-Twist` | 5.38 | — | 948 tok/s (0.6B) | — | — |
+
+^ Measured cross-platform throughput and latency. H100 and Metal show full-model decode tok/s; M3 Max `sdot` (`B=1` ms) / `AMX` (`B=64` GFLOP/s) and x86\_64 AVX-512 (`B=1` ms / `B=64` GFLOP/s) are measured on `4096 x 4096` matrices with 8 threads. `Td-e4` `39–45 tok/s` is full 28-layer `Qwen3-1.7B` body decode on M3 Max 10 threads in strict zero-float, zero-multiply NEON (`--terms 3` / `--terms 2`). Rows in plum are `E-Twist` profiles; rows in green are high-rate zero-LUT `H-Twist` anchors.
+
+## Calibration and refinement recipe
+
+Across all sub-4-bit profiles, the recommended pipeline is **canonical `RHT-64` plus sequential multi-domain LDLQ** (4-state DP across $`E_8`-glued pairs for `E-Twist`), followed by **160 steps of scales-only forward-KL distillation** (`train_norms=False`, discrete codes frozen). On one H100, distillation takes 2.4 minutes for `Qwen3-1.7B` and cuts held-out six-domain KL by 40.7% on `Td-e2` (WT2 17.95 to 15.43, six-domain 8.48 to 6.86) and 27.4% on `Td-e3` (WT2 15.92 to 14.45, six-domain 7.40 to 6.62). Snapping scales to `GroupPow2` (0.0625 fewer bpw) adds 0.79 WT2 PPL at `Td-e2` (18.74) and improves `Td-e4` (16.05 vs. 16.26).
+
+Two gauge-descent alternatives were falsified on `Qwen3-1.7B` `Td-e2` and should remain disabled:
+
+1. _Per-layer 8D null-space gauge descent on empirical Hessians_ regressed `Td-e2` by 0.70 WT2 PPL (17.95 to 18.66, 0.0% win rate) by overfitting empirical Hessian null spaces.
+2. _Hessian-free global architectural gauge descent_ (exact `SO(2048)` residual, `224 x SO(128)` `V-O`, and diagonal gauges; BF16 `KL = 0.0017`) cut `GroupPow2` RTN perplexity 10.6x over frozen-code scale-KL (359.11 to 33.77). With latent weight updates, however, fixed-frame `RHT-64` STE-QAT beat the learned gauge on both `FP16-G128` (WT2 20.40 vs. 24.89) and `GroupPow2` (22.98 vs. 26.21) because rotating a shared `SO(2048)` frame doubles discrete cell churn. Sequential LDLQ plus scales-only KL remains 2.2x lower in KL (0.315 vs. 0.690) and twice as fast.
+
+## Sources
+
+- Kernels, GGUF/runtime profiles, and papers: [`engine.rs`](https://github.com/ibm-foundation/feldspar-multiplier-free/blob/main/crates/twindragon-runtime/src/engine.rs), [`gguf.rs`](https://github.com/ibm-foundation/feldspar-multiplier-free/blob/main/crates/twindragon-runtime/src/gguf.rs), [`htwist_dot.rs`](https://github.com/ibm-foundation/feldspar-multiplier-free/blob/main/crates/twindragon-kernels/src/htwist_dot.rs), [`twindragon_cuda_rt.cu`](https://github.com/ibm-foundation/feldspar-multiplier-free/blob/main/cuda/twindragon_cuda_rt.cu), and companion notes [Part 1](part1.dj), [Part 2](part2.dj), [Part 3](part3.dj), [Part 4](part4.dj).
+- Modal benchmark and falsification scripts: `scripts/modal_atg_etwist_h100.py`, `scripts/modal_etwist_cuda_bench.py`, `scripts/modal_pure_atg_gauge_h100.py`, `scripts/modal_atg_fiber_flow_h100.py`.

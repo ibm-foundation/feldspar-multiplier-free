@@ -1,0 +1,1 @@
+{"spec_version": 1, "process": {"compiler": "lualatex"}, "sources": [{"filename": "part1.tex", "usage": "toplevel"}], "texlive_version": 2025}

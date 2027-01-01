@@ -1,0 +1,1949 @@
+{
+  "benchmark": "scenarios_s2_cascade_attention",
+  "timestamp": "2026-12-26T08:10:25Z",
+  "modal_app_id": "ap-7Tum1nXiCRTK5yJ0We6HCY",
+  "reps": 3,
+  "feldspar_h200": {
+    "engine": "feldspar",
+    "gpu": "H200",
+    "arch": "sm_90",
+    "smi": "NVIDIA H200, 143771 MiB, 620.70.10",
+    "rows": [
+      {
+        "model": "Qwen3-30B-A3B",
+        "label": "moe-h3",
+        "ok": true,
+        "elapsed_s": 61.8,
+        "cascade": {
+          "P4096": {
+            "prefix_prefill_tps": 15493.6,
+            "prefix_prefill_gpu_ms": 243.3,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 1395.2,
+                "decode_gpu_agg_tps": 1400.2,
+                "decode_per_req_tps": 174.4,
+                "step_gpu_ms": 5.71
+              },
+              "diverse": {
+                "decode_agg_tps": 1131.4,
+                "decode_gpu_agg_tps": 1134.7,
+                "decode_per_req_tps": 141.4,
+                "step_gpu_ms": 7.05
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 2629.2,
+                "decode_gpu_agg_tps": 2638.7,
+                "decode_per_req_tps": 164.3,
+                "step_gpu_ms": 6.06
+              },
+              "diverse": {
+                "decode_agg_tps": 1975.5,
+                "decode_gpu_agg_tps": 1980.6,
+                "decode_per_req_tps": 123.5,
+                "step_gpu_ms": 8.08
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 4372.2,
+                "decode_gpu_agg_tps": 4384.6,
+                "decode_per_req_tps": 136.6,
+                "step_gpu_ms": 7.3
+              },
+              "diverse": {
+                "decode_agg_tps": 3064.4,
+                "decode_gpu_agg_tps": 3070.5,
+                "decode_per_req_tps": 95.8,
+                "step_gpu_ms": 10.42
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 6425.7,
+                "decode_gpu_agg_tps": 6440.1,
+                "decode_per_req_tps": 100.4,
+                "step_gpu_ms": 9.94
+              },
+              "diverse": {
+                "decode_agg_tps": 4728.3,
+                "decode_gpu_agg_tps": 4736.1,
+                "decode_per_req_tps": 73.9,
+                "step_gpu_ms": 13.51
+              }
+            }
+          },
+          "P8192": {
+            "prefix_prefill_tps": 16409.7,
+            "prefix_prefill_gpu_ms": 499.2,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 1317.8,
+                "decode_gpu_agg_tps": 1322.3,
+                "decode_per_req_tps": 164.7,
+                "step_gpu_ms": 6.05
+              },
+              "diverse": {
+                "decode_agg_tps": 1037.3,
+                "decode_gpu_agg_tps": 1040.1,
+                "decode_per_req_tps": 129.7,
+                "step_gpu_ms": 7.69
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 2447.2,
+                "decode_gpu_agg_tps": 2454.8,
+                "decode_per_req_tps": 152.9,
+                "step_gpu_ms": 6.52
+              },
+              "diverse": {
+                "decode_agg_tps": 1771.6,
+                "decode_gpu_agg_tps": 1775.6,
+                "decode_per_req_tps": 110.7,
+                "step_gpu_ms": 9.01
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 3974.2,
+                "decode_gpu_agg_tps": 3984.6,
+                "decode_per_req_tps": 124.2,
+                "step_gpu_ms": 8.03
+              },
+              "diverse": {
+                "decode_agg_tps": 2779.9,
+                "decode_gpu_agg_tps": 2784.9,
+                "decode_per_req_tps": 86.9,
+                "step_gpu_ms": 11.49
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 5604.6,
+                "decode_gpu_agg_tps": 5615.2,
+                "decode_per_req_tps": 87.6,
+                "step_gpu_ms": 11.4
+              },
+              "diverse": {
+                "decode_agg_tps": 4204.5,
+                "decode_gpu_agg_tps": 4210.7,
+                "decode_per_req_tps": 65.7,
+                "step_gpu_ms": 15.2
+              }
+            }
+          },
+          "P16384": {
+            "prefix_prefill_tps": 12391.6,
+            "prefix_prefill_gpu_ms": 1322.2,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 1193.9,
+                "decode_gpu_agg_tps": 1197.5,
+                "decode_per_req_tps": 149.2,
+                "step_gpu_ms": 6.68
+              },
+              "diverse": {
+                "decode_agg_tps": 994.1,
+                "decode_gpu_agg_tps": 996.6,
+                "decode_per_req_tps": 124.3,
+                "step_gpu_ms": 8.03
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 2158.1,
+                "decode_gpu_agg_tps": 2164.0,
+                "decode_per_req_tps": 134.9,
+                "step_gpu_ms": 7.39
+              },
+              "diverse": {
+                "decode_agg_tps": 1649.7,
+                "decode_gpu_agg_tps": 1653.2,
+                "decode_per_req_tps": 103.1,
+                "step_gpu_ms": 9.68
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 3353.8,
+                "decode_gpu_agg_tps": 3361.1,
+                "decode_per_req_tps": 104.8,
+                "step_gpu_ms": 9.52
+              },
+              "diverse": {
+                "decode_agg_tps": 2495.6,
+                "decode_gpu_agg_tps": 2499.8,
+                "decode_per_req_tps": 78.0,
+                "step_gpu_ms": 12.8
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 4490.5,
+                "decode_gpu_agg_tps": 4497.2,
+                "decode_per_req_tps": 70.2,
+                "step_gpu_ms": 14.23
+              },
+              "diverse": {
+                "decode_agg_tps": 3594.3,
+                "decode_gpu_agg_tps": 3598.7,
+                "decode_per_req_tps": 56.2,
+                "step_gpu_ms": 17.78
+              }
+            }
+          }
+        },
+        "checkpoint": "qwen3-30b-a3b-moe-h3-full-ldlq.fspr",
+        "size_gib": 12.81,
+        "bpw": 3.45,
+        "kv": "F16",
+        "load_s": 14.2,
+        "gpu": "H200",
+        "unshared": {
+          "b8_c4096": {
+            "same": {
+              "decode_agg_tps": 1019.7,
+              "decode_gpu_agg_tps": 1022.5,
+              "decode_per_req_tps": 127.5,
+              "step_gpu_ms": 7.82,
+              "step_wall_ms": 7.85,
+              "prefill_agg_tps": 20398.7
+            }
+          },
+          "b16_c4096": {
+            "same": {
+              "decode_agg_tps": 1448.3,
+              "decode_gpu_agg_tps": 1451.1,
+              "decode_per_req_tps": 90.5,
+              "step_gpu_ms": 11.03,
+              "step_wall_ms": 11.05,
+              "prefill_agg_tps": 20393.5
+            }
+          },
+          "b32_c4096": {
+            "same": {
+              "decode_agg_tps": 1788.6,
+              "decode_gpu_agg_tps": 1790.7,
+              "decode_per_req_tps": 55.9,
+              "step_gpu_ms": 17.87,
+              "step_wall_ms": 17.89,
+              "prefill_agg_tps": 20390.8
+            }
+          },
+          "b8_c8192": {
+            "same": {
+              "decode_agg_tps": 725.8,
+              "decode_gpu_agg_tps": 727.2,
+              "decode_per_req_tps": 90.7,
+              "step_gpu_ms": 11.0,
+              "step_wall_ms": 11.02,
+              "prefill_agg_tps": 16713.1
+            }
+          },
+          "b16_c8192": {
+            "same": {
+              "decode_agg_tps": 925.7,
+              "decode_gpu_agg_tps": 926.9,
+              "decode_per_req_tps": 57.9,
+              "step_gpu_ms": 17.26,
+              "step_wall_ms": 17.28,
+              "prefill_agg_tps": 16699.5
+            }
+          },
+          "b32_c8192": {
+            "same": {
+              "decode_agg_tps": 1056.9,
+              "decode_gpu_agg_tps": 1057.7,
+              "decode_per_req_tps": 33.0,
+              "step_gpu_ms": 30.25,
+              "step_wall_ms": 30.28,
+              "prefill_agg_tps": 16699.3
+            }
+          }
+        }
+      },
+      {
+        "model": "Qwen3-235B-A22B",
+        "label": "moe-f24",
+        "ok": true,
+        "elapsed_s": 266.3,
+        "cascade": {
+          "P4096": {
+            "prefix_prefill_tps": 3518.0,
+            "prefix_prefill_gpu_ms": 1111.1,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 463.0,
+                "decode_gpu_agg_tps": 463.6,
+                "decode_per_req_tps": 57.9,
+                "step_gpu_ms": 17.26
+              },
+              "diverse": {
+                "decode_agg_tps": 252.5,
+                "decode_gpu_agg_tps": 252.7,
+                "decode_per_req_tps": 31.6,
+                "step_gpu_ms": 31.66
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 814.0,
+                "decode_gpu_agg_tps": 814.9,
+                "decode_per_req_tps": 50.9,
+                "step_gpu_ms": 19.63
+              },
+              "diverse": {
+                "decode_agg_tps": 417.8,
+                "decode_gpu_agg_tps": 418.1,
+                "decode_per_req_tps": 26.1,
+                "step_gpu_ms": 38.27
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 1069.1,
+                "decode_gpu_agg_tps": 1069.9,
+                "decode_per_req_tps": 33.4,
+                "step_gpu_ms": 29.91
+              },
+              "diverse": {
+                "decode_agg_tps": 607.6,
+                "decode_gpu_agg_tps": 607.9,
+                "decode_per_req_tps": 19.0,
+                "step_gpu_ms": 52.64
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 1308.2,
+                "decode_gpu_agg_tps": 1308.8,
+                "decode_per_req_tps": 20.4,
+                "step_gpu_ms": 48.9
+              },
+              "diverse": {
+                "decode_agg_tps": 864.9,
+                "decode_gpu_agg_tps": 865.2,
+                "decode_per_req_tps": 13.5,
+                "step_gpu_ms": 73.97
+              }
+            }
+          },
+          "P8192": {
+            "prefix_prefill_tps": 3326.6,
+            "prefix_prefill_gpu_ms": 2462.5,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 442.6,
+                "decode_gpu_agg_tps": 443.5,
+                "decode_per_req_tps": 55.3,
+                "step_gpu_ms": 18.04
+              },
+              "diverse": {
+                "decode_agg_tps": 248.2,
+                "decode_gpu_agg_tps": 248.4,
+                "decode_per_req_tps": 31.0,
+                "step_gpu_ms": 32.21
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 761.6,
+                "decode_gpu_agg_tps": 763.0,
+                "decode_per_req_tps": 47.6,
+                "step_gpu_ms": 20.97
+              },
+              "diverse": {
+                "decode_agg_tps": 392.9,
+                "decode_gpu_agg_tps": 393.1,
+                "decode_per_req_tps": 24.6,
+                "step_gpu_ms": 40.7
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 981.6,
+                "decode_gpu_agg_tps": 982.2,
+                "decode_per_req_tps": 30.7,
+                "step_gpu_ms": 32.58
+              },
+              "diverse": {
+                "decode_agg_tps": 567.0,
+                "decode_gpu_agg_tps": 567.2,
+                "decode_per_req_tps": 17.7,
+                "step_gpu_ms": 56.42
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 1174.3,
+                "decode_gpu_agg_tps": 1174.8,
+                "decode_per_req_tps": 18.3,
+                "step_gpu_ms": 54.48
+              },
+              "diverse": {
+                "decode_agg_tps": 791.7,
+                "decode_gpu_agg_tps": 792.0,
+                "decode_per_req_tps": 12.4,
+                "step_gpu_ms": 80.81
+              }
+            }
+          },
+          "P16384": {
+            "prefix_prefill_tps": 2645.1,
+            "prefix_prefill_gpu_ms": 6193.9,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 405.4,
+                "decode_gpu_agg_tps": 405.8,
+                "decode_per_req_tps": 50.7,
+                "step_gpu_ms": 19.71
+              },
+              "diverse": {
+                "decode_agg_tps": 236.4,
+                "decode_gpu_agg_tps": 236.6,
+                "decode_per_req_tps": 29.6,
+                "step_gpu_ms": 33.82
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 671.1,
+                "decode_gpu_agg_tps": 671.7,
+                "decode_per_req_tps": 41.9,
+                "step_gpu_ms": 23.82
+              },
+              "diverse": {
+                "decode_agg_tps": 365.4,
+                "decode_gpu_agg_tps": 365.6,
+                "decode_per_req_tps": 22.8,
+                "step_gpu_ms": 43.77
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 838.6,
+                "decode_gpu_agg_tps": 839.1,
+                "decode_per_req_tps": 26.2,
+                "step_gpu_ms": 38.14
+              },
+              "diverse": {
+                "decode_agg_tps": 512.0,
+                "decode_gpu_agg_tps": 512.2,
+                "decode_per_req_tps": 16.0,
+                "step_gpu_ms": 62.48
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 974.5,
+                "decode_gpu_agg_tps": 974.9,
+                "decode_per_req_tps": 15.2,
+                "step_gpu_ms": 65.65
+              },
+              "diverse": {
+                "decode_agg_tps": 692.8,
+                "decode_gpu_agg_tps": 693.0,
+                "decode_per_req_tps": 10.8,
+                "step_gpu_ms": 92.35
+              }
+            }
+          }
+        },
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-f24-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 49.0,
+        "bpw": 1.74,
+        "kv": "F16",
+        "load_s": 56.2,
+        "gpu": "H200",
+        "unshared": {
+          "b8_c4096": {
+            "same": {
+              "decode_agg_tps": 309.9,
+              "decode_gpu_agg_tps": 310.2,
+              "decode_per_req_tps": 38.7,
+              "step_gpu_ms": 25.79,
+              "step_wall_ms": 25.81,
+              "prefill_agg_tps": 3855.6
+            }
+          },
+          "b16_c4096": {
+            "same": {
+              "decode_agg_tps": 424.8,
+              "decode_gpu_agg_tps": 425.1,
+              "decode_per_req_tps": 26.5,
+              "step_gpu_ms": 37.64,
+              "step_wall_ms": 37.67,
+              "prefill_agg_tps": 3854.9
+            }
+          },
+          "b32_c4096": {
+            "same": {
+              "decode_agg_tps": 471.7,
+              "decode_gpu_agg_tps": 471.9,
+              "decode_per_req_tps": 14.7,
+              "step_gpu_ms": 67.81,
+              "step_wall_ms": 67.84,
+              "prefill_agg_tps": 3854.8
+            }
+          },
+          "b8_c8192": {
+            "same": {
+              "decode_agg_tps": 219.4,
+              "decode_gpu_agg_tps": 219.6,
+              "decode_per_req_tps": 27.4,
+              "step_gpu_ms": 36.44,
+              "step_wall_ms": 36.46,
+              "prefill_agg_tps": 3354.4
+            }
+          },
+          "b16_c8192": {
+            "same": {
+              "decode_agg_tps": 271.9,
+              "decode_gpu_agg_tps": 272.0,
+              "decode_per_req_tps": 17.0,
+              "step_gpu_ms": 58.83,
+              "step_wall_ms": 58.85,
+              "prefill_agg_tps": 3354.2
+            }
+          }
+        },
+        "unshared_oom_higher": true
+      },
+      {
+        "model": "Qwen3-235B-A22B",
+        "label": "moe-f600",
+        "ok": true,
+        "elapsed_s": 297.8,
+        "cascade": {
+          "P4096": {
+            "prefix_prefill_tps": 3695.9,
+            "prefix_prefill_gpu_ms": 1061.2,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 407.3,
+                "decode_gpu_agg_tps": 407.7,
+                "decode_per_req_tps": 50.9,
+                "step_gpu_ms": 19.62
+              },
+              "diverse": {
+                "decode_agg_tps": 232.3,
+                "decode_gpu_agg_tps": 232.4,
+                "decode_per_req_tps": 29.0,
+                "step_gpu_ms": 34.42
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 723.0,
+                "decode_gpu_agg_tps": 723.8,
+                "decode_per_req_tps": 45.2,
+                "step_gpu_ms": 22.1
+              },
+              "diverse": {
+                "decode_agg_tps": 362.1,
+                "decode_gpu_agg_tps": 362.2,
+                "decode_per_req_tps": 22.6,
+                "step_gpu_ms": 44.17
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 952.9,
+                "decode_gpu_agg_tps": 953.5,
+                "decode_per_req_tps": 29.8,
+                "step_gpu_ms": 33.56
+              },
+              "diverse": {
+                "decode_agg_tps": 535.1,
+                "decode_gpu_agg_tps": 535.3,
+                "decode_per_req_tps": 16.7,
+                "step_gpu_ms": 59.78
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 1193.3,
+                "decode_gpu_agg_tps": 1193.8,
+                "decode_per_req_tps": 18.6,
+                "step_gpu_ms": 53.61
+              },
+              "diverse": {
+                "decode_agg_tps": 766.9,
+                "decode_gpu_agg_tps": 767.1,
+                "decode_per_req_tps": 12.0,
+                "step_gpu_ms": 83.43
+              }
+            }
+          },
+          "P8192": {
+            "prefix_prefill_tps": 3461.4,
+            "prefix_prefill_gpu_ms": 2366.6,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 412.8,
+                "decode_gpu_agg_tps": 413.3,
+                "decode_per_req_tps": 51.6,
+                "step_gpu_ms": 19.36
+              },
+              "diverse": {
+                "decode_agg_tps": 243.4,
+                "decode_gpu_agg_tps": 243.5,
+                "decode_per_req_tps": 30.4,
+                "step_gpu_ms": 32.85
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 709.9,
+                "decode_gpu_agg_tps": 710.6,
+                "decode_per_req_tps": 44.4,
+                "step_gpu_ms": 22.52
+              },
+              "diverse": {
+                "decode_agg_tps": 352.0,
+                "decode_gpu_agg_tps": 352.2,
+                "decode_per_req_tps": 22.0,
+                "step_gpu_ms": 45.43
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 886.1,
+                "decode_gpu_agg_tps": 886.6,
+                "decode_per_req_tps": 27.7,
+                "step_gpu_ms": 36.09
+              },
+              "diverse": {
+                "decode_agg_tps": 509.5,
+                "decode_gpu_agg_tps": 509.6,
+                "decode_per_req_tps": 15.9,
+                "step_gpu_ms": 62.79
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 1097.9,
+                "decode_gpu_agg_tps": 1098.3,
+                "decode_per_req_tps": 17.2,
+                "step_gpu_ms": 58.27
+              },
+              "diverse": {
+                "decode_agg_tps": 716.3,
+                "decode_gpu_agg_tps": 716.5,
+                "decode_per_req_tps": 11.2,
+                "step_gpu_ms": 89.33
+              }
+            }
+          },
+          "P16384": {
+            "prefix_prefill_tps": 2721.4,
+            "prefix_prefill_gpu_ms": 6020.4,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 385.5,
+                "decode_gpu_agg_tps": 385.9,
+                "decode_per_req_tps": 48.2,
+                "step_gpu_ms": 20.73
+              },
+              "diverse": {
+                "decode_agg_tps": 210.3,
+                "decode_gpu_agg_tps": 210.4,
+                "decode_per_req_tps": 26.3,
+                "step_gpu_ms": 38.03
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 639.4,
+                "decode_gpu_agg_tps": 639.9,
+                "decode_per_req_tps": 40.0,
+                "step_gpu_ms": 25.0
+              },
+              "diverse": {
+                "decode_agg_tps": 322.6,
+                "decode_gpu_agg_tps": 322.7,
+                "decode_per_req_tps": 20.2,
+                "step_gpu_ms": 49.58
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 774.8,
+                "decode_gpu_agg_tps": 775.2,
+                "decode_per_req_tps": 24.2,
+                "step_gpu_ms": 41.28
+              },
+              "diverse": {
+                "decode_agg_tps": 454.3,
+                "decode_gpu_agg_tps": 454.4,
+                "decode_per_req_tps": 14.2,
+                "step_gpu_ms": 70.42
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 933.4,
+                "decode_gpu_agg_tps": 933.7,
+                "decode_per_req_tps": 14.6,
+                "step_gpu_ms": 68.54
+              },
+              "diverse": {
+                "decode_agg_tps": 633.2,
+                "decode_gpu_agg_tps": 633.4,
+                "decode_per_req_tps": 9.9,
+                "step_gpu_ms": 101.05
+              }
+            }
+          }
+        },
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-f600-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 62.22,
+        "bpw": 2.22,
+        "kv": "F16",
+        "load_s": 67.4,
+        "gpu": "H200",
+        "unshared": {
+          "b8_c4096": {
+            "same": {
+              "decode_agg_tps": 286.9,
+              "decode_gpu_agg_tps": 287.1,
+              "decode_per_req_tps": 35.9,
+              "step_gpu_ms": 27.86,
+              "step_wall_ms": 27.88,
+              "prefill_agg_tps": 4018.4
+            }
+          },
+          "b16_c4096": {
+            "same": {
+              "decode_agg_tps": 397.8,
+              "decode_gpu_agg_tps": 398.0,
+              "decode_per_req_tps": 24.9,
+              "step_gpu_ms": 40.2,
+              "step_wall_ms": 40.22,
+              "prefill_agg_tps": 4022.1
+            }
+          },
+          "b32_c4096": {
+            "same": {
+              "decode_agg_tps": 445.4,
+              "decode_gpu_agg_tps": 445.6,
+              "decode_per_req_tps": 13.9,
+              "step_gpu_ms": 71.81,
+              "step_wall_ms": 71.84,
+              "prefill_agg_tps": 4021.0
+            }
+          },
+          "b8_c8192": {
+            "same": {
+              "decode_agg_tps": 212.2,
+              "decode_gpu_agg_tps": 212.3,
+              "decode_per_req_tps": 26.5,
+              "step_gpu_ms": 37.68,
+              "step_wall_ms": 37.7,
+              "prefill_agg_tps": 3475.6
+            }
+          },
+          "b16_c8192": {
+            "same": {
+              "decode_agg_tps": 264.8,
+              "decode_gpu_agg_tps": 264.9,
+              "decode_per_req_tps": 16.5,
+              "step_gpu_ms": 60.4,
+              "step_wall_ms": 60.43,
+              "prefill_agg_tps": 3474.7
+            }
+          }
+        },
+        "unshared_oom_higher": true
+      },
+      {
+        "model": "Qwen3-235B-A22B",
+        "label": "moe-h3",
+        "ok": true,
+        "elapsed_s": 320.5,
+        "cascade": {
+          "P4096": {
+            "prefix_prefill_tps": 3281.8,
+            "prefix_prefill_gpu_ms": 1205.3,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 440.9,
+                "decode_gpu_agg_tps": 441.4,
+                "decode_per_req_tps": 55.1,
+                "step_gpu_ms": 18.12
+              },
+              "diverse": {
+                "decode_agg_tps": 236.7,
+                "decode_gpu_agg_tps": 236.9,
+                "decode_per_req_tps": 29.6,
+                "step_gpu_ms": 33.77
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 798.1,
+                "decode_gpu_agg_tps": 798.9,
+                "decode_per_req_tps": 49.9,
+                "step_gpu_ms": 20.03
+              },
+              "diverse": {
+                "decode_agg_tps": 377.1,
+                "decode_gpu_agg_tps": 377.3,
+                "decode_per_req_tps": 23.6,
+                "step_gpu_ms": 42.41
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 1062.3,
+                "decode_gpu_agg_tps": 1063.0,
+                "decode_per_req_tps": 33.2,
+                "step_gpu_ms": 30.1
+              },
+              "diverse": {
+                "decode_agg_tps": 563.4,
+                "decode_gpu_agg_tps": 563.6,
+                "decode_per_req_tps": 17.6,
+                "step_gpu_ms": 56.77
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 1289.2,
+                "decode_gpu_agg_tps": 1289.8,
+                "decode_per_req_tps": 20.1,
+                "step_gpu_ms": 49.62
+              },
+              "diverse": {
+                "decode_agg_tps": 817.3,
+                "decode_gpu_agg_tps": 817.6,
+                "decode_per_req_tps": 12.8,
+                "step_gpu_ms": 78.28
+              }
+            }
+          },
+          "P8192": {
+            "prefix_prefill_tps": 3102.4,
+            "prefix_prefill_gpu_ms": 2640.5,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 422.4,
+                "decode_gpu_agg_tps": 422.9,
+                "decode_per_req_tps": 52.8,
+                "step_gpu_ms": 18.92
+              },
+              "diverse": {
+                "decode_agg_tps": 247.4,
+                "decode_gpu_agg_tps": 247.5,
+                "decode_per_req_tps": 30.9,
+                "step_gpu_ms": 32.32
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 746.6,
+                "decode_gpu_agg_tps": 747.4,
+                "decode_per_req_tps": 46.7,
+                "step_gpu_ms": 21.41
+              },
+              "diverse": {
+                "decode_agg_tps": 371.6,
+                "decode_gpu_agg_tps": 371.8,
+                "decode_per_req_tps": 23.2,
+                "step_gpu_ms": 43.03
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 977.4,
+                "decode_gpu_agg_tps": 978.0,
+                "decode_per_req_tps": 30.5,
+                "step_gpu_ms": 32.72
+              },
+              "diverse": {
+                "decode_agg_tps": 539.8,
+                "decode_gpu_agg_tps": 540.0,
+                "decode_per_req_tps": 16.9,
+                "step_gpu_ms": 59.26
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 1161.8,
+                "decode_gpu_agg_tps": 1162.3,
+                "decode_per_req_tps": 18.2,
+                "step_gpu_ms": 55.06
+              },
+              "diverse": {
+                "decode_agg_tps": 767.6,
+                "decode_gpu_agg_tps": 767.8,
+                "decode_per_req_tps": 12.0,
+                "step_gpu_ms": 83.35
+              }
+            }
+          },
+          "P16384": {
+            "prefix_prefill_tps": 2497.1,
+            "prefix_prefill_gpu_ms": 6561.2,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 388.6,
+                "decode_gpu_agg_tps": 389.0,
+                "decode_per_req_tps": 48.6,
+                "step_gpu_ms": 20.57
+              },
+              "diverse": {
+                "decode_agg_tps": 221.2,
+                "decode_gpu_agg_tps": 221.3,
+                "decode_per_req_tps": 27.6,
+                "step_gpu_ms": 36.15
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 658.9,
+                "decode_gpu_agg_tps": 659.5,
+                "decode_per_req_tps": 41.2,
+                "step_gpu_ms": 24.26
+              },
+              "diverse": {
+                "decode_agg_tps": 342.5,
+                "decode_gpu_agg_tps": 342.7,
+                "decode_per_req_tps": 21.4,
+                "step_gpu_ms": 46.69
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 836.0,
+                "decode_gpu_agg_tps": 836.4,
+                "decode_per_req_tps": 26.1,
+                "step_gpu_ms": 38.26
+              },
+              "diverse": {
+                "decode_agg_tps": 484.0,
+                "decode_gpu_agg_tps": 484.1,
+                "decode_per_req_tps": 15.1,
+                "step_gpu_ms": 66.1
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 970.0,
+                "decode_gpu_agg_tps": 970.3,
+                "decode_per_req_tps": 15.2,
+                "step_gpu_ms": 65.96
+              },
+              "diverse": {
+                "decode_agg_tps": 671.9,
+                "decode_gpu_agg_tps": 672.1,
+                "decode_per_req_tps": 10.5,
+                "step_gpu_ms": 95.22
+              }
+            }
+          }
+        },
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-h3-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 95.27,
+        "bpw": 3.44,
+        "kv": "F16",
+        "load_s": 101.6,
+        "gpu": "H200",
+        "unshared": {
+          "b8_c4096": {
+            "same": {
+              "decode_agg_tps": 299.3,
+              "decode_gpu_agg_tps": 299.7,
+              "decode_per_req_tps": 37.4,
+              "step_gpu_ms": 26.7,
+              "step_wall_ms": 26.73,
+              "prefill_agg_tps": 3492.3
+            }
+          },
+          "b16_c4096": {
+            "same": {
+              "decode_agg_tps": 420.1,
+              "decode_gpu_agg_tps": 420.3,
+              "decode_per_req_tps": 26.3,
+              "step_gpu_ms": 38.07,
+              "step_wall_ms": 38.09,
+              "prefill_agg_tps": 3525.7
+            }
+          }
+        },
+        "unshared_oom_higher": true
+      }
+    ]
+  },
+  "feldspar_h100": {
+    "engine": "feldspar",
+    "gpu": "H100",
+    "arch": "sm_90",
+    "smi": "NVIDIA H100 80GB HBM3, 81559 MiB, 620.70.10",
+    "rows": [
+      {
+        "model": "Qwen3-30B-A3B",
+        "label": "moe-h3",
+        "ok": true,
+        "elapsed_s": 56.9,
+        "cascade": {
+          "P4096": {
+            "prefix_prefill_tps": 14157.4,
+            "prefix_prefill_gpu_ms": 233.5,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 1405.7,
+                "decode_gpu_agg_tps": 1411.5,
+                "decode_per_req_tps": 175.7,
+                "step_gpu_ms": 5.67
+              },
+              "diverse": {
+                "decode_agg_tps": 1364.5,
+                "decode_gpu_agg_tps": 1370.6,
+                "decode_per_req_tps": 170.6,
+                "step_gpu_ms": 5.84
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 2673.8,
+                "decode_gpu_agg_tps": 2684.7,
+                "decode_per_req_tps": 167.1,
+                "step_gpu_ms": 5.96
+              },
+              "diverse": {
+                "decode_agg_tps": 2507.0,
+                "decode_gpu_agg_tps": 2517.0,
+                "decode_per_req_tps": 156.7,
+                "step_gpu_ms": 6.36
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 4446.0,
+                "decode_gpu_agg_tps": 4460.3,
+                "decode_per_req_tps": 138.9,
+                "step_gpu_ms": 7.17
+              },
+              "diverse": {
+                "decode_agg_tps": 4118.6,
+                "decode_gpu_agg_tps": 4131.0,
+                "decode_per_req_tps": 128.7,
+                "step_gpu_ms": 7.75
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 6631.9,
+                "decode_gpu_agg_tps": 6648.6,
+                "decode_per_req_tps": 103.6,
+                "step_gpu_ms": 9.63
+              },
+              "diverse": {
+                "decode_agg_tps": 6195.9,
+                "decode_gpu_agg_tps": 6209.7,
+                "decode_per_req_tps": 96.8,
+                "step_gpu_ms": 10.31
+              }
+            }
+          },
+          "P8192": {
+            "prefix_prefill_tps": 16969.6,
+            "prefix_prefill_gpu_ms": 482.7,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 1329.3,
+                "decode_gpu_agg_tps": 1334.6,
+                "decode_per_req_tps": 166.2,
+                "step_gpu_ms": 5.99
+              },
+              "diverse": {
+                "decode_agg_tps": 1274.0,
+                "decode_gpu_agg_tps": 1278.8,
+                "decode_per_req_tps": 159.3,
+                "step_gpu_ms": 6.26
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 2495.7,
+                "decode_gpu_agg_tps": 2505.3,
+                "decode_per_req_tps": 156.0,
+                "step_gpu_ms": 6.39
+              },
+              "diverse": {
+                "decode_agg_tps": 2354.9,
+                "decode_gpu_agg_tps": 2362.9,
+                "decode_per_req_tps": 147.2,
+                "step_gpu_ms": 6.77
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 4044.9,
+                "decode_gpu_agg_tps": 4058.2,
+                "decode_per_req_tps": 126.4,
+                "step_gpu_ms": 7.89
+              },
+              "diverse": {
+                "decode_agg_tps": 3782.7,
+                "decode_gpu_agg_tps": 3793.7,
+                "decode_per_req_tps": 118.2,
+                "step_gpu_ms": 8.43
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 5784.0,
+                "decode_gpu_agg_tps": 5796.8,
+                "decode_per_req_tps": 90.4,
+                "step_gpu_ms": 11.04
+              },
+              "diverse": {
+                "decode_agg_tps": 5426.6,
+                "decode_gpu_agg_tps": 5439.5,
+                "decode_per_req_tps": 84.8,
+                "step_gpu_ms": 11.77
+              }
+            }
+          },
+          "P16384": {
+            "prefix_prefill_tps": 12609.9,
+            "prefix_prefill_gpu_ms": 1299.3,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 1203.1,
+                "decode_gpu_agg_tps": 1207.3,
+                "decode_per_req_tps": 150.4,
+                "step_gpu_ms": 6.63
+              },
+              "diverse": {
+                "decode_agg_tps": 1154.2,
+                "decode_gpu_agg_tps": 1158.1,
+                "decode_per_req_tps": 144.3,
+                "step_gpu_ms": 6.91
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 2199.5,
+                "decode_gpu_agg_tps": 2206.4,
+                "decode_per_req_tps": 137.5,
+                "step_gpu_ms": 7.25
+              },
+              "diverse": {
+                "decode_agg_tps": 2071.7,
+                "decode_gpu_agg_tps": 2078.1,
+                "decode_per_req_tps": 129.5,
+                "step_gpu_ms": 7.7
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 3288.2,
+                "decode_gpu_agg_tps": 3299.2,
+                "decode_per_req_tps": 102.8,
+                "step_gpu_ms": 9.7
+              },
+              "diverse": {
+                "decode_agg_tps": 3088.3,
+                "decode_gpu_agg_tps": 3095.5,
+                "decode_per_req_tps": 96.5,
+                "step_gpu_ms": 10.34
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 4559.0,
+                "decode_gpu_agg_tps": 4567.0,
+                "decode_per_req_tps": 71.2,
+                "step_gpu_ms": 14.01
+              },
+              "diverse": {
+                "decode_agg_tps": 4349.6,
+                "decode_gpu_agg_tps": 4358.2,
+                "decode_per_req_tps": 68.0,
+                "step_gpu_ms": 14.68
+              }
+            }
+          }
+        },
+        "checkpoint": "qwen3-30b-a3b-moe-h3-full-ldlq.fspr",
+        "size_gib": 12.81,
+        "bpw": 3.45,
+        "kv": "F16",
+        "load_s": 14.7,
+        "gpu": "H100",
+        "unshared": {
+          "b8_c4096": {
+            "same": {
+              "decode_agg_tps": 999.9,
+              "decode_gpu_agg_tps": 1002.8,
+              "decode_per_req_tps": 125.0,
+              "step_gpu_ms": 7.98,
+              "step_wall_ms": 8.0,
+              "prefill_agg_tps": 21067.9
+            }
+          },
+          "b16_c4096": {
+            "same": {
+              "decode_agg_tps": 1437.2,
+              "decode_gpu_agg_tps": 1440.3,
+              "decode_per_req_tps": 89.8,
+              "step_gpu_ms": 11.11,
+              "step_wall_ms": 11.13,
+              "prefill_agg_tps": 21195.9
+            }
+          },
+          "b32_c4096": {
+            "same": {
+              "decode_agg_tps": 1775.3,
+              "decode_gpu_agg_tps": 1777.6,
+              "decode_per_req_tps": 55.5,
+              "step_gpu_ms": 18.0,
+              "step_wall_ms": 18.02,
+              "prefill_agg_tps": 21198.7
+            }
+          },
+          "b8_c8192": {
+            "same": {
+              "decode_agg_tps": 715.5,
+              "decode_gpu_agg_tps": 717.1,
+              "decode_per_req_tps": 89.4,
+              "step_gpu_ms": 11.16,
+              "step_wall_ms": 11.18,
+              "prefill_agg_tps": 17129.3
+            }
+          },
+          "b16_c8192": {
+            "same": {
+              "decode_agg_tps": 921.8,
+              "decode_gpu_agg_tps": 923.1,
+              "decode_per_req_tps": 57.6,
+              "step_gpu_ms": 17.33,
+              "step_wall_ms": 17.36,
+              "prefill_agg_tps": 17131.5
+            }
+          },
+          "b32_c8192": {
+            "same": {
+              "decode_agg_tps": 1052.2,
+              "decode_gpu_agg_tps": 1053.1,
+              "decode_per_req_tps": 32.9,
+              "step_gpu_ms": 30.39,
+              "step_wall_ms": 30.41,
+              "prefill_agg_tps": 17127.1
+            }
+          }
+        }
+      },
+      {
+        "model": "Qwen3-235B-A22B",
+        "label": "moe-f24",
+        "ok": true,
+        "elapsed_s": 233.5,
+        "cascade": {
+          "P4096": {
+            "prefix_prefill_tps": 3332.4,
+            "prefix_prefill_gpu_ms": 1135.8,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 472.4,
+                "decode_gpu_agg_tps": 473.3,
+                "decode_per_req_tps": 59.1,
+                "step_gpu_ms": 16.9
+              },
+              "diverse": {
+                "decode_agg_tps": 384.1,
+                "decode_gpu_agg_tps": 384.6,
+                "decode_per_req_tps": 48.0,
+                "step_gpu_ms": 20.8
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 824.0,
+                "decode_gpu_agg_tps": 825.1,
+                "decode_per_req_tps": 51.5,
+                "step_gpu_ms": 19.39
+              },
+              "diverse": {
+                "decode_agg_tps": 614.2,
+                "decode_gpu_agg_tps": 614.8,
+                "decode_per_req_tps": 38.4,
+                "step_gpu_ms": 26.02
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 1111.3,
+                "decode_gpu_agg_tps": 1112.4,
+                "decode_per_req_tps": 34.7,
+                "step_gpu_ms": 28.77
+              },
+              "diverse": {
+                "decode_agg_tps": 840.4,
+                "decode_gpu_agg_tps": 841.1,
+                "decode_per_req_tps": 26.3,
+                "step_gpu_ms": 38.04
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 1342.1,
+                "decode_gpu_agg_tps": 1343.0,
+                "decode_per_req_tps": 21.0,
+                "step_gpu_ms": 47.65
+              },
+              "diverse": {
+                "decode_agg_tps": 1084.4,
+                "decode_gpu_agg_tps": 1085.0,
+                "decode_per_req_tps": 16.9,
+                "step_gpu_ms": 58.99
+              }
+            }
+          },
+          "P8192": {
+            "prefix_prefill_tps": 3239.2,
+            "prefix_prefill_gpu_ms": 2529.0,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 449.8,
+                "decode_gpu_agg_tps": 450.5,
+                "decode_per_req_tps": 56.2,
+                "step_gpu_ms": 17.76
+              },
+              "diverse": {
+                "decode_agg_tps": 344.1,
+                "decode_gpu_agg_tps": 344.6,
+                "decode_per_req_tps": 43.0,
+                "step_gpu_ms": 23.22
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 768.0,
+                "decode_gpu_agg_tps": 768.8,
+                "decode_per_req_tps": 48.0,
+                "step_gpu_ms": 20.81
+              },
+              "diverse": {
+                "decode_agg_tps": 546.9,
+                "decode_gpu_agg_tps": 547.5,
+                "decode_per_req_tps": 34.2,
+                "step_gpu_ms": 29.23
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 1014.8,
+                "decode_gpu_agg_tps": 1015.8,
+                "decode_per_req_tps": 31.7,
+                "step_gpu_ms": 31.5
+              },
+              "diverse": {
+                "decode_agg_tps": 768.7,
+                "decode_gpu_agg_tps": 769.1,
+                "decode_per_req_tps": 24.0,
+                "step_gpu_ms": 41.6
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 1182.7,
+                "decode_gpu_agg_tps": 1183.5,
+                "decode_per_req_tps": 18.5,
+                "step_gpu_ms": 54.08
+              },
+              "diverse": {
+                "decode_agg_tps": 970.0,
+                "decode_gpu_agg_tps": 970.5,
+                "decode_per_req_tps": 15.2,
+                "step_gpu_ms": 65.95
+              }
+            }
+          },
+          "P16384": {
+            "prefix_prefill_tps": 2554.2,
+            "prefix_prefill_gpu_ms": 6414.5,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 409.3,
+                "decode_gpu_agg_tps": 409.9,
+                "decode_per_req_tps": 51.2,
+                "step_gpu_ms": 19.52
+              },
+              "diverse": {
+                "decode_agg_tps": 326.0,
+                "decode_gpu_agg_tps": 326.3,
+                "decode_per_req_tps": 40.7,
+                "step_gpu_ms": 24.52
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 655.5,
+                "decode_gpu_agg_tps": 656.4,
+                "decode_per_req_tps": 41.0,
+                "step_gpu_ms": 24.37
+              },
+              "diverse": {
+                "decode_agg_tps": 496.4,
+                "decode_gpu_agg_tps": 496.9,
+                "decode_per_req_tps": 31.0,
+                "step_gpu_ms": 32.2
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 848.4,
+                "decode_gpu_agg_tps": 849.2,
+                "decode_per_req_tps": 26.5,
+                "step_gpu_ms": 37.68
+              },
+              "diverse": {
+                "decode_agg_tps": 664.7,
+                "decode_gpu_agg_tps": 665.1,
+                "decode_per_req_tps": 20.8,
+                "step_gpu_ms": 48.11
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 977.9,
+                "decode_gpu_agg_tps": 978.7,
+                "decode_per_req_tps": 15.3,
+                "step_gpu_ms": 65.4
+              },
+              "diverse": {
+                "decode_agg_tps": 834.0,
+                "decode_gpu_agg_tps": 834.4,
+                "decode_per_req_tps": 13.0,
+                "step_gpu_ms": 76.7
+              }
+            }
+          }
+        },
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-f24-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 49.0,
+        "bpw": 1.74,
+        "kv": "F16",
+        "load_s": 53.2,
+        "gpu": "H100",
+        "unshared": {
+          "b8_c4096": {
+            "same": {
+              "decode_agg_tps": 304.2,
+              "decode_gpu_agg_tps": 304.5,
+              "decode_per_req_tps": 38.0,
+              "step_gpu_ms": 26.27,
+              "step_wall_ms": 26.3,
+              "prefill_agg_tps": 3724.9
+            }
+          },
+          "b16_c4096": {
+            "same": {
+              "decode_agg_tps": 419.9,
+              "decode_gpu_agg_tps": 420.2,
+              "decode_per_req_tps": 26.2,
+              "step_gpu_ms": 38.08,
+              "step_wall_ms": 38.1,
+              "prefill_agg_tps": 3738.4
+            }
+          }
+        }
+      },
+      {
+        "model": "Qwen3-235B-A22B",
+        "label": "moe-f600",
+        "ok": true,
+        "elapsed_s": 244.8,
+        "cascade": {
+          "P4096": {
+            "prefix_prefill_tps": 3483.7,
+            "prefix_prefill_gpu_ms": 1095.6,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 443.0,
+                "decode_gpu_agg_tps": 443.6,
+                "decode_per_req_tps": 55.4,
+                "step_gpu_ms": 18.03
+              },
+              "diverse": {
+                "decode_agg_tps": 396.9,
+                "decode_gpu_agg_tps": 397.4,
+                "decode_per_req_tps": 49.6,
+                "step_gpu_ms": 20.13
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 774.6,
+                "decode_gpu_agg_tps": 775.5,
+                "decode_per_req_tps": 48.4,
+                "step_gpu_ms": 20.63
+              },
+              "diverse": {
+                "decode_agg_tps": 689.4,
+                "decode_gpu_agg_tps": 690.1,
+                "decode_per_req_tps": 43.1,
+                "step_gpu_ms": 23.19
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 985.1,
+                "decode_gpu_agg_tps": 985.8,
+                "decode_per_req_tps": 30.8,
+                "step_gpu_ms": 32.46
+              },
+              "diverse": {
+                "decode_agg_tps": 924.0,
+                "decode_gpu_agg_tps": 924.6,
+                "decode_per_req_tps": 28.9,
+                "step_gpu_ms": 34.61
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 1238.0,
+                "decode_gpu_agg_tps": 1238.7,
+                "decode_per_req_tps": 19.3,
+                "step_gpu_ms": 51.67
+              },
+              "diverse": {
+                "decode_agg_tps": 1171.8,
+                "decode_gpu_agg_tps": 1172.4,
+                "decode_per_req_tps": 18.3,
+                "step_gpu_ms": 54.59
+              }
+            }
+          },
+          "P8192": {
+            "prefix_prefill_tps": 3326.3,
+            "prefix_prefill_gpu_ms": 2462.8,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 421.9,
+                "decode_gpu_agg_tps": 422.3,
+                "decode_per_req_tps": 52.7,
+                "step_gpu_ms": 18.94
+              },
+              "diverse": {
+                "decode_agg_tps": 374.9,
+                "decode_gpu_agg_tps": 375.3,
+                "decode_per_req_tps": 46.9,
+                "step_gpu_ms": 21.32
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 719.1,
+                "decode_gpu_agg_tps": 719.8,
+                "decode_per_req_tps": 44.9,
+                "step_gpu_ms": 22.23
+              },
+              "diverse": {
+                "decode_agg_tps": 635.4,
+                "decode_gpu_agg_tps": 635.9,
+                "decode_per_req_tps": 39.7,
+                "step_gpu_ms": 25.16
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 904.4,
+                "decode_gpu_agg_tps": 905.0,
+                "decode_per_req_tps": 28.3,
+                "step_gpu_ms": 35.36
+              },
+              "diverse": {
+                "decode_agg_tps": 841.1,
+                "decode_gpu_agg_tps": 841.6,
+                "decode_per_req_tps": 26.3,
+                "step_gpu_ms": 38.02
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 1120.8,
+                "decode_gpu_agg_tps": 1121.3,
+                "decode_per_req_tps": 17.5,
+                "step_gpu_ms": 57.08
+              },
+              "diverse": {
+                "decode_agg_tps": 1045.3,
+                "decode_gpu_agg_tps": 1045.7,
+                "decode_per_req_tps": 16.3,
+                "step_gpu_ms": 61.2
+              }
+            }
+          },
+          "P16384": {
+            "prefix_prefill_tps": 2598.2,
+            "prefix_prefill_gpu_ms": 6305.8,
+            "b8": {
+              "same": {
+                "decode_agg_tps": 368.3,
+                "decode_gpu_agg_tps": 368.7,
+                "decode_per_req_tps": 46.0,
+                "step_gpu_ms": 21.7
+              },
+              "diverse": {
+                "decode_agg_tps": 338.7,
+                "decode_gpu_agg_tps": 339.0,
+                "decode_per_req_tps": 42.3,
+                "step_gpu_ms": 23.6
+              }
+            },
+            "b16": {
+              "same": {
+                "decode_agg_tps": 601.1,
+                "decode_gpu_agg_tps": 601.7,
+                "decode_per_req_tps": 37.6,
+                "step_gpu_ms": 26.59
+              },
+              "diverse": {
+                "decode_agg_tps": 533.2,
+                "decode_gpu_agg_tps": 533.6,
+                "decode_per_req_tps": 33.3,
+                "step_gpu_ms": 29.99
+              }
+            },
+            "b32": {
+              "same": {
+                "decode_agg_tps": 727.3,
+                "decode_gpu_agg_tps": 727.7,
+                "decode_per_req_tps": 22.7,
+                "step_gpu_ms": 43.97
+              },
+              "diverse": {
+                "decode_agg_tps": 693.8,
+                "decode_gpu_agg_tps": 694.2,
+                "decode_per_req_tps": 21.7,
+                "step_gpu_ms": 46.09
+              }
+            },
+            "b64": {
+              "same": {
+                "decode_agg_tps": 887.6,
+                "decode_gpu_agg_tps": 888.2,
+                "decode_per_req_tps": 13.9,
+                "step_gpu_ms": 72.06
+              },
+              "diverse": {
+                "decode_agg_tps": 860.4,
+                "decode_gpu_agg_tps": 860.7,
+                "decode_per_req_tps": 13.4,
+                "step_gpu_ms": 74.36
+              }
+            }
+          }
+        },
+        "checkpoint": "qwen3-235b-a22b-instruct-2507-moe-f600-mixed-bw-e2e-kl-a7.fspr",
+        "size_gib": 62.22,
+        "bpw": 2.22,
+        "kv": "F16",
+        "load_s": 64.0,
+        "gpu": "H100",
+        "unshared": {
+          "b8_c4096": {
+            "same": {
+              "decode_agg_tps": 287.3,
+              "decode_gpu_agg_tps": 287.5,
+              "decode_per_req_tps": 35.9,
+              "step_gpu_ms": 27.82,
+              "step_wall_ms": 27.85,
+              "prefill_agg_tps": 3909.9
+            }
+          }
+        }
+      }
+    ]
+  },
+  "vllm_apc_h200": {
+    "engine": "vllm-apc",
+    "gpu": "H200",
+    "smi": "NVIDIA H200, 143771 MiB, 620.70.10",
+    "rows": [
+      {
+        "engine": "vllm-apc",
+        "gpu": "H200",
+        "model": "Qwen3-30B-A3B",
+        "precision": "FP8",
+        "label": "Qwen3-30B-A3B FP8 (APC)",
+        "repo_id": "Qwen/Qwen3-30B-A3B-Instruct-2507-FP8",
+        "size_gib": 29.03,
+        "ok": true,
+        "cascade": {
+          "P4096": {
+            "b8": {
+              "decode_agg_tps": 1207.0,
+              "decode_per_req_tps": 150.9
+            },
+            "b16": {
+              "decode_agg_tps": 2046.6,
+              "decode_per_req_tps": 127.9
+            },
+            "b32": {
+              "decode_agg_tps": 3319.8,
+              "decode_per_req_tps": 103.7
+            },
+            "b64": {
+              "decode_agg_tps": 5283.5,
+              "decode_per_req_tps": 82.6
+            }
+          },
+          "P8192": {
+            "b8": {
+              "decode_agg_tps": 1122.9,
+              "decode_per_req_tps": 140.4
+            },
+            "b16": {
+              "decode_agg_tps": 1814.4,
+              "decode_per_req_tps": 113.4
+            },
+            "b32": {
+              "decode_agg_tps": 2828.3,
+              "decode_per_req_tps": 88.4
+            },
+            "b64": {
+              "decode_agg_tps": 4117.3,
+              "decode_per_req_tps": 64.3
+            }
+          },
+          "P16384": {
+            "b8": {
+              "decode_agg_tps": 1029.5,
+              "decode_per_req_tps": 128.7
+            },
+            "b16": {
+              "decode_agg_tps": 1535.0,
+              "decode_per_req_tps": 95.9
+            },
+            "b32": {
+              "decode_agg_tps": 2170.5,
+              "decode_per_req_tps": 67.8
+            },
+            "b64": {
+              "decode_agg_tps": 2864.2,
+              "decode_per_req_tps": 44.8
+            }
+          }
+        }
+      },
+      {
+        "engine": "vllm-apc",
+        "gpu": "H200",
+        "model": "Qwen3-30B-A3B",
+        "precision": "W4A16-Marlin",
+        "label": "Qwen3-30B-A3B W4A16 (APC)",
+        "repo_id": "RedHatAI/Qwen3-30B-A3B-Instruct-2507-quantized.w4a16",
+        "size_gib": 15.53,
+        "ok": true,
+        "cascade": {
+          "P4096": {
+            "b8": {
+              "decode_agg_tps": 1324.0,
+              "decode_per_req_tps": 165.5
+            },
+            "b16": {
+              "decode_agg_tps": 2182.5,
+              "decode_per_req_tps": 136.4
+            },
+            "b32": {
+              "decode_agg_tps": 3554.3,
+              "decode_per_req_tps": 111.1
+            },
+            "b64": {
+              "decode_agg_tps": 5230.7,
+              "decode_per_req_tps": 81.7
+            }
+          },
+          "P8192": {
+            "b8": {
+              "decode_agg_tps": 1226.7,
+              "decode_per_req_tps": 153.3
+            },
+            "b16": {
+              "decode_agg_tps": 1955.3,
+              "decode_per_req_tps": 122.2
+            },
+            "b32": {
+              "decode_agg_tps": 2985.5,
+              "decode_per_req_tps": 93.3
+            },
+            "b64": {
+              "decode_agg_tps": 4087.8,
+              "decode_per_req_tps": 63.9
+            }
+          },
+          "P16384": {
+            "b8": {
+              "decode_agg_tps": 1093.4,
+              "decode_per_req_tps": 136.7
+            },
+            "b16": {
+              "decode_agg_tps": 1635.4,
+              "decode_per_req_tps": 102.2
+            },
+            "b32": {
+              "decode_agg_tps": 2273.5,
+              "decode_per_req_tps": 71.0
+            },
+            "b64": {
+              "decode_agg_tps": 2878.2,
+              "decode_per_req_tps": 45.0
+            }
+          }
+        }
+      },
+      {
+        "engine": "vllm-apc",
+        "gpu": "H200",
+        "model": "Qwen3-30B-A3B",
+        "precision": "MXFP4",
+        "label": "Qwen3-30B-A3B MXFP4 (APC)",
+        "repo_id": "IteraCompute/Qwen3-30B-A3B-MXFP4",
+        "size_gib": 16.0,
+        "ok": true,
+        "cascade": {
+          "P4096": {
+            "b8": {
+              "decode_agg_tps": 1447.2,
+              "decode_per_req_tps": 180.9
+            },
+            "b16": {
+              "decode_agg_tps": 2310.8,
+              "decode_per_req_tps": 144.4
+            },
+            "b32": {
+              "decode_agg_tps": 3621.2,
+              "decode_per_req_tps": 113.2
+            },
+            "b64": {
+              "decode_agg_tps": 5257.2,
+              "decode_per_req_tps": 82.1
+            }
+          },
+          "P8192": {
+            "b8": {
+              "decode_agg_tps": 1307.9,
+              "decode_per_req_tps": 163.5
+            },
+            "b16": {
+              "decode_agg_tps": 2026.5,
+              "decode_per_req_tps": 126.7
+            },
+            "b32": {
+              "decode_agg_tps": 3032.9,
+              "decode_per_req_tps": 94.8
+            },
+            "b64": {
+              "decode_agg_tps": 4076.5,
+              "decode_per_req_tps": 63.7
+            }
+          },
+          "P16384": {
+            "b8": {
+              "decode_agg_tps": 1144.4,
+              "decode_per_req_tps": 143.1
+            },
+            "b16": {
+              "decode_agg_tps": 1675.5,
+              "decode_per_req_tps": 104.7
+            },
+            "b32": {
+              "decode_agg_tps": 2280.3,
+              "decode_per_req_tps": 71.3
+            },
+            "b64": {
+              "decode_agg_tps": 2769.9,
+              "decode_per_req_tps": 43.3
+            }
+          }
+        }
+      },
+      {
+        "engine": "vllm-apc",
+        "gpu": "H200",
+        "model": "Qwen3-235B-A22B",
+        "precision": "W4A16-AWQ",
+        "label": "Qwen3-235B-A22B AWQ-W4A16 (APC)",
+        "repo_id": "QuantTrio/Qwen3-235B-A22B-Instruct-2507-AWQ",
+        "size_gib": 115.6,
+        "ok": true,
+        "cascade": {
+          "P4096": {
+            "b8": {
+              "decode_agg_tps": 379.6,
+              "decode_per_req_tps": 47.5
+            },
+            "b16": {
+              "decode_agg_tps": 598.1,
+              "decode_per_req_tps": 37.4
+            },
+            "b32": {
+              "decode_agg_tps": 873.4,
+              "decode_per_req_tps": 27.3
+            },
+            "b64": {
+              "decode_agg_tps": 1247.4,
+              "decode_per_req_tps": 19.5
+            }
+          },
+          "P8192": {
+            "b8": {
+              "decode_agg_tps": 383.5,
+              "decode_per_req_tps": 47.9
+            },
+            "b16": {
+              "decode_agg_tps": 589.2,
+              "decode_per_req_tps": 36.8
+            },
+            "b32": {
+              "decode_agg_tps": 824.7,
+              "decode_per_req_tps": 25.8
+            },
+            "b64": {
+              "decode_agg_tps": 1104.7,
+              "decode_per_req_tps": 17.3
+            }
+          },
+          "P16384": {
+            "b8": {
+              "decode_agg_tps": 325.9,
+              "decode_per_req_tps": 40.7
+            },
+            "b16": {
+              "decode_agg_tps": 486.2,
+              "decode_per_req_tps": 30.4
+            },
+            "b32": {
+              "decode_agg_tps": 655.1,
+              "decode_per_req_tps": 20.5
+            },
+            "b64": {
+              "decode_agg_tps": 845.1,
+              "decode_per_req_tps": 13.2
+            }
+          }
+        }
+      },
+      {
+        "engine": "vllm-apc",
+        "gpu": "H200",
+        "model": "Qwen3-235B-A22B",
+        "precision": "MXFP4",
+        "label": "Qwen3-235B-A22B MXFP4 (APC)",
+        "repo_id": "amd/Qwen3-235B-A22B-Instruct-2507-MXFP4",
+        "size_gib": 118.0,
+        "ok": false,
+        "error": "Timed out after 1800s (118 GiB download + Triton/MXFP4 JIT)"
+      }
+    ]
+  }
+}

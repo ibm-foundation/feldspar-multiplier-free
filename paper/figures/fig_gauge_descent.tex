@@ -1,0 +1,155 @@
+% Figure 5 (Section 3.3): Schematic Geometry of Gauge Descent vs. Regular Gradient Descent
+% Full width 6.8in = 489pt, height 204pt
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % =========================================================================
+  % PANEL A (Left, x=0..250): Loss landscape, flat gauge orbit & D4* lattice
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.0}{10.5}\selectfont,text=scink,inner sep=0pt] at (0,196) {a};
+  \node[anchor=west,font=\sffamily\fontsize{8.5}{10.5}\selectfont,text=scmuted,inner sep=0pt] at (10,196) {Zero-loss gauge orbit vs.\ regular gradient descent on $L(W)$};
+
+  \begin{scope}[shift={(124,104)}]
+    % Frame
+    \draw[scrule,line width=0.5pt] (-122,-80) rectangle (122,80);
+
+    % Iso-loss contours of L(W) = 0.5 ||(W - W_0) X||_F^2 (elongated valley along gauge direction)
+    \begin{scope}[rotate=18]
+      \fill[scwashslate,fill opacity=0.07] (0,0) ellipse (112pt and 54pt);
+      \draw[scgraphite,line width=0.45pt] (0,0) ellipse (108pt and 52pt);
+      \fill[scwashslate,fill opacity=0.08] (0,0) ellipse (82pt and 38pt);
+      \draw[scgraphite,line width=0.45pt] (0,0) ellipse (82pt and 38pt);
+      \fill[scwashslate,fill opacity=0.09] (0,0) ellipse (56pt and 24pt);
+      \draw[scgraphite,line width=0.45pt] (0,0) ellipse (56pt and 24pt);
+      \fill[scwashplum,fill opacity=0.11] (0,0) ellipse (30pt and 11.5pt);
+      \draw[scgraphite,line width=0.5pt] (0,0) ellipse (30pt and 11.5pt);
+    \end{scope}
+
+    % Discrete D4* lattice points overlaid (t=0 blue squares, t=1 plum circles)
+    \foreach \lx/\ly in {-96/36, -54/48, -8/54, 42/48, 88/36, -84/-26, -34/-46, 18/-44, 68/-36, 98/-10} {
+      \fill[sccomparand] (\lx-2.1,\ly-2.1) rectangle (\lx+2.1,\ly+2.1);
+      \draw[scink,line width=0.55pt] (\lx-2.1,\ly-2.1) rectangle (\lx+2.1,\ly+2.1);
+    }
+    \foreach \lx/\ly in {-74/8, -28/18, 22/24, 68/18, -56/-38, -6/-12, 46/12, 54/-18} {
+      \fill[scaccent] (\lx,\ly) circle (2.3pt);
+    }
+
+    % Exact zero-loss gauge equivalence manifold G(W_0) = {g . W_0}
+    \draw[scaccent,line width=1.8pt] (-98,-32) .. controls (-42,-16) and (10,2) .. (96,28);
+    \node[anchor=south east,font=\sffamily\bfseries\fontsize{7.3}{8.6}\selectfont,text=scaccent,fill=scpaper,fill opacity=0.84,text opacity=1,inner sep=1.2pt] at (117,34) {gauge orbit $\mathcal{G}(W_0)$};
+    \node[anchor=north east,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scmuted,fill=scpaper,fill opacity=0.84,text opacity=1,inner sep=1pt] at (118,24) {$f_{g\cdot W_0} \equiv f_{W_0}$ (0 drift)};
+
+    % Initial pretrained weight W_0 on the orbit at (-54, -19), far from nearest lattice vertex!
+    \draw[scink,line width=1.2pt] (-57,-22) -- (-51,-16);
+    \draw[scink,line width=1.2pt] (-57,-16) -- (-51,-22);
+    \node[anchor=south east,font=\sffamily\bfseries\fontsize{7.6}{8.8}\selectfont,text=scink,fill=scpaper,fill opacity=0.8,text opacity=1,inner sep=0.8pt] at (-59,-14) {$W_0$};
+
+    % Trajectory 1: Regular gradient / naive RTN snap -> orthogonal to contour, lands on high-loss vertex (-56, -38)
+    \draw[sccatslate,line width=1.05pt,dash pattern=on 3pt off 2pt] (-54,-20) -- (-56,-35.5);
+    \draw[sccatslate,line width=1.0pt] (-58.5,-32.5) -- (-56,-35.5) -- (-53.5,-32.5);
+    \draw[sccatslate,line width=0.95pt] (-56,-38) circle (4.5pt);
+    \node[anchor=north west,font=\sffamily\fontsize{7.1}{8.5}\selectfont,text=sccatslate,fill=scpaper,fill opacity=0.85,text opacity=1,inner sep=1pt] at (-50,-39) {RTN / regular grad};
+    \node[anchor=north west,font=\sffamily\fontsize{6.7}{8.0}\selectfont,text=scmuted,fill=scpaper,fill opacity=0.85,text opacity=1,inner sep=1pt] at (-50,-49) {high quantized loss};
+
+    % Trajectory 2: Gauge descent sliding along zero-loss valley to W* = (44, 12) right next to D4* vertex (46, 12)!
+    \draw[scaccent,line width=1.1pt] (-45,-16.5) -- (-39,-14.5);
+    \draw[scaccent,line width=1.1pt] (-42.5,-13.5) -- (-39,-14.5) -- (-41,-17.5);
+    \draw[scaccent,line width=1.1pt] (6,0.5) -- (12,2.5);
+    \draw[scaccent,line width=1.1pt] (8.5,3.5) -- (12,2.5) -- (10,-0.5);
+
+    % Optimal gauge point W* & adjacent D4* vertex (46, 12)
+    \fill[scaccent] (46,12) circle (3.6pt);
+    \draw[scink,line width=0.9pt] (46,12) circle (6.0pt);
+    \node[anchor=north west,font=\sffamily\bfseries\fontsize{7.5}{8.8}\selectfont,text=scaccent,fill=scpaper,fill opacity=0.85,text opacity=1,inner sep=1pt] at (53,7) {$W^\star = g^\star \cdot W_0$};
+    \node[anchor=north west,font=\sffamily\fontsize{6.8}{8.2}\selectfont,text=scink,fill=scpaper,fill opacity=0.85,text opacity=1,inner sep=1pt] at (53,-3.5) {near $D_4^*$ vertex!};
+
+    % Iso-loss label
+    \node[anchor=west,font=\sffamily\fontsize{6.8}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (-116,66) {iso-loss contours $L(W)$};
+    % Mini legend bottom-left inside frame
+    \fill[sccomparand] (-114,-70) rectangle (-110,-66);
+    \draw[scink,line width=0.5pt] (-114,-70) rectangle (-110,-66);
+    \node[anchor=west,font=\sffamily\fontsize{6.8}{8}\selectfont,text=scmuted,inner sep=0pt] at (-107,-68) {$t{=}0$};
+    \fill[scaccent] (-82,-68) circle (2.0pt);
+    \node[anchor=west,font=\sffamily\fontsize{6.8}{8}\selectfont,text=scmuted,inner sep=0pt] at (-77,-68) {$t{=}1$ ($D_4^*$)};
+  \end{scope}
+
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.5}\selectfont,text=scmuted,inner sep=0pt] at (2,10) {Free-column SwiGLU/GQA scales ($s_i, s_i^{-1}$) \& orthogonal rotations ($Q \in O(d)$).};
+
+  % =========================================================================
+  % PANEL B (Right, x=268..489): C^1 Soft H-Twist Relaxation & Alternating Loop
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.0}{10.5}\selectfont,text=scink,inner sep=0pt] at (268,196) {b};
+  \node[anchor=west,font=\sffamily\fontsize{8.5}{10.5}\selectfont,text=scmuted,inner sep=0pt] at (278,196) {$C^1$ Soft H-Twist relaxation \& exact $2\times 2$ Hurwitz VJP};
+
+  % Plot area: x=292..484 (v in [-4, 4], center=388, scale=24 pt/unit), y=74..176 (q in [-3.5, 3.5], center=125, scale=14 pt/unit)
+  \draw[scgraphite,line width=0.45pt] (292,125) -- (484,125);
+  \draw[scgraphite,line width=0.45pt] (388,74) -- (388,176);
+
+  % Detached axes
+  \draw[scink,line width=0.75pt] (286,74) -- (286,176);
+  \draw[scink,line width=0.75pt] (283,74) -- (286,74);
+  \draw[scink,line width=0.75pt] (283,176) -- (286,176);
+  \node[anchor=east,font=\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,inner sep=0pt] at (281,83) {$-3$};
+  \node[anchor=east,font=\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,inner sep=0pt] at (281,111) {$-1$};
+  \node[anchor=east,font=\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,inner sep=0pt] at (281,139) {$+1$};
+  \node[anchor=east,font=\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,inner sep=0pt] at (281,167) {$+3$};
+
+  \draw[scink,line width=0.75pt] (292,68) -- (484,68);
+  \draw[scink,line width=0.75pt] (292,68) -- (292,65);
+  \draw[scink,line width=0.75pt] (484,68) -- (484,65);
+  \node[anchor=north,font=\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,inner sep=0pt] at (292,63) {$-4$};
+  \node[anchor=north,font=\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,inner sep=0pt] at (388,63) {$0$};
+  \node[anchor=north,font=\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,inner sep=0pt] at (484,63) {$+4$};
+
+  % Hard discontinuous odd staircase: -3 on [-4,-2], -1 on [-2,0], +1 on [0,2], +3 on [2,4]
+  \draw[scgraphite,line width=1.0pt,dash pattern=on 2.5pt off 2pt]
+    (292,83) -- (340,83) -- (340,111) -- (388,111) -- (388,139) -- (436,139) -- (436,167) -- (484,167);
+
+  % Soft C^1 tanh relaxation (warm tau=0.45, slate)
+  \draw[sccatslate,line width=1.1pt]
+    (292,83) .. controls (324,84) and (332,90) .. (340,97)
+             .. controls (348,104) and (356,110) .. (364,111)
+             .. controls (372,112) and (380,118) .. (388,125)
+             .. controls (396,132) and (404,138) .. (412,139)
+             .. controls (420,140) and (428,146) .. (436,153)
+             .. controls (444,160) and (452,166) .. (484,167);
+
+  % Annealed sharp C^1 tanh relaxation (cool tau=0.08, solid plum)
+  \draw[scaccent,line width=1.65pt]
+    (292,83) -- (331,83.2) .. controls (337,84) and (339,90) .. (340,97)
+             .. controls (341,104) and (343,110) .. (349,110.8) -- (379,111.2)
+             .. controls (385,112) and (387,118) .. (388,125)
+             .. controls (389,132) and (391,138) .. (397,138.8) -- (427,139.2)
+             .. controls (433,140) and (435,146) .. (436,153)
+             .. controls (437,160) and (439,166) .. (445,166.8) -- (484,167);
+
+  % Direct curve labels
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (294,168) {Hard odd snap (0 grad)};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=sccatslate,inner sep=0pt] at (294,157) {Warm $\tau{=}0.45$ ($C^1$ smooth)};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont,text=scaccent,inner sep=0pt] at (294,146) {Annealed $\tau{=}0.08$ (tight)};
+  \node[anchor=east,font=\sffamily\fontsize{6.9}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (483,84) {Coset blend: $\sigma((d_0-d_1)/\tau_c)$};
+
+  % Alternating refinement loop strip at bottom (y=22..48)
+  \fill[scwashplum,fill opacity=0.16] (268,24) rectangle (334,47);
+  \draw[scaccent,line width=0.8pt] (268,24) rectangle (334,47);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{6.9}{8.2}\selectfont,text=scink] at (301,39) {1.\ Soft 2$\times$2 VJP};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scmuted] at (301,30) {$(J_{\tilde{Q}}^T - I)g$};
+
+  \draw[scink,line width=0.75pt] (334,35.5) -- (345,35.5);
+  \draw[scink,line width=0.75pt] (342,38) -- (345,35.5) -- (342,33);
+
+  \fill[scwashslate,fill opacity=0.18] (346,24) rectangle (414,47);
+  \draw[sccatslate,line width=0.8pt] (346,24) rectangle (414,47);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{6.9}{8.2}\selectfont,text=scink] at (380,39) {2.\ $G{\times}G$ SPD};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scmuted] at (380,30) {$H$-opt FP16 scales};
+
+  \draw[scink,line width=0.75pt] (414,35.5) -- (425,35.5);
+  \draw[scink,line width=0.75pt] (422,38) -- (425,35.5) -- (422,33);
+
+  \fill[scwashplum,fill opacity=0.22] (426,24) rectangle (489,47);
+  \draw[scaccent,line width=0.9pt] (426,24) rectangle (489,47);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{6.9}{8.2}\selectfont,text=scink] at (457.5,39) {3.\ Hard snap};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scaccent] at (457.5,30) {monotonic accept};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.5}\selectfont,text=scmuted,inner sep=0pt] at (268,10) {Vectorized GPU loop (30 steps) initialized from Block-4 LDLQ.};
+
+  \path (0,0) rectangle (489,204);
+\end{tikzpicture}

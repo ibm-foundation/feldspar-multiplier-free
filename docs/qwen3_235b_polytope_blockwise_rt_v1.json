@@ -1,0 +1,107 @@
+{
+  "model": "qwen3-235b-a22b-instruct-2507",
+  "suite_version": "rt_v1",
+  "engine": "feldspar-runtime eval-worker --gpu (CUDA H200)",
+  "results": [
+    {
+      "target": "moe-f24-mixed-blockwise-a7",
+      "kv": "f16",
+      "backend": "feldspar-runtime-cuda-h200",
+      "fidelity": {
+        "overall_ppl": 6.3488,
+        "kl_mean": 0.86481,
+        "kl_se": 0.03396,
+        "top1_agree": 73.7,
+        "top5_agree": 92.92,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 7.1355,
+            "kl": 1.0439,
+            "top1": 66.08,
+            "top5": 88.92,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 17.1274,
+            "kl": 0.4035,
+            "top1": 67.84,
+            "top5": 93.04,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.092,
+            "kl": 0.38247,
+            "top1": 85.88,
+            "top5": 98.24,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 6.3546,
+            "kl": 1.62936,
+            "top1": 75.0,
+            "top5": 91.47,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-f24-mixed-blockwise-a7",
+        "body_bpw": 1.739,
+        "body_mb": 48474.6,
+        "kv": "f16",
+        "elapsed_s": 134.1
+      },
+      "tasks": {},
+      "elapsed_s": 208.8
+    },
+    {
+      "target": "moe-f600-mixed-blockwise-a7",
+      "kv": "f16",
+      "backend": "feldspar-runtime-cuda-h200",
+      "fidelity": {
+        "overall_ppl": 3.7498,
+        "kl_mean": 0.32566,
+        "kl_se": 0.01447,
+        "top1_agree": 83.46,
+        "top5_agree": 97.57,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 4.3524,
+            "kl": 0.53574,
+            "top1": 78.04,
+            "top5": 94.71,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 13.4832,
+            "kl": 0.15429,
+            "top1": 78.53,
+            "top5": 98.43,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 1.9722,
+            "kl": 0.30117,
+            "top1": 88.43,
+            "top5": 99.12,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 1.7082,
+            "kl": 0.31145,
+            "top1": 88.82,
+            "top5": 98.04,
+            "tokens": 1020
+          }
+        },
+        "target": "moe-f600-mixed-blockwise-a7",
+        "body_bpw": 2.224,
+        "body_mb": 62010.6,
+        "kv": "f16",
+        "elapsed_s": 152.2
+      },
+      "tasks": {},
+      "elapsed_s": 255.5
+    }
+  ]
+}

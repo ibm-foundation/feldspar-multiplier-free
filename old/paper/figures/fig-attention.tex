@@ -1,0 +1,63 @@
+% Conceptual figure: attention on the format — what is exact, what is declared.
+% \input into a {figure} environment; requires tikz with arrows.meta, positioning, calc.
+\begin{tikzpicture}[
+  font=\small,
+  blk/.style={draw, rounded corners=1pt, minimum height=2.2em, inner sep=5pt, align=center},
+  soft/.style={draw, dashed, rounded corners=1pt, minimum height=2.2em, inner sep=5pt, align=center},
+  lab/.style={font=\scriptsize, text=black!60, align=center},
+  >={Stealth[length=2mm]},
+  node distance=0.55cm and 0.8cm
+]
+  % ---- inputs ----------------------------------------------------------
+  \node[blk, fill=blue!8] (q) {query chunk\\ $(t_1,\ v_1,\ \rho_1)$};
+  \node[blk, fill=blue!8, below=1.6 of q] (k) {key chunk (from cache)\\ $(t_2,\ v_2,\ \rho_2)$};
+
+  % ---- the two parts of a score ---------------------------------------
+  \node[blk, fill=purple!10, right=1.1 of q, yshift=-0.35cm] (dir)
+    {\textbf{directions}: one table-lookup\\ multiply of the two labels\\
+     \scriptsize $(L',c) = \mathrm{label\_mul}(\mathrm{CONJ}[v_1],\,v_2)$};
+  \node[blk, fill=orange!12, below=0.55 of dir] (res)
+    {\textbf{details}: short integer product\\ of the two residuals\\
+     \scriptsize work bounded by residual width $b$};
+
+  \node[blk, fill=green!12, right=1.1 of dir, yshift=-0.95cm] (score)
+    {\textbf{score} $=$ exact integer\\[-1pt]
+     $S_{qk} = 4\,\langle Q,K\rangle$, exactly\\
+     \scriptsize shift by $t_1{+}t_2{+}c$; no approximation};
+
+  \draw[->] (q.east) -- ($(dir.west)+(0,0.3)$);
+  \draw[->] (k.east) -- ($(res.west)+(0,-0.3)$);
+  \draw[->] ($(q.east)+(0,-0.15)$) .. controls +(0.6,-0.6) .. ($(res.west)+(0,0.3)$);
+  \draw[->] ($(k.east)+(0,0.15)$) .. controls +(0.6,0.6) .. ($(dir.west)+(0,-0.3)$);
+  \draw[->] (dir.east) -- ($(score.west)+(0,0.3)$);
+  \draw[->] (res.east) -- ($(score.west)+(0,-0.3)$);
+
+  % ---- softmax: outside the format ------------------------------------
+  \node[soft, fill=black!3, right=1.0 of score] (softmax)
+    {\textbf{softmax} $\to$ mixing weights\\
+     \scriptsize outside the format;\\
+     \scriptsize each engine declares its scheme\\
+     \scriptsize (e.g.\ power-of-two weights $\Rightarrow$ shifts)};
+  \draw[->] (score.east) -- (softmax.west);
+
+  % ---- V mixing --------------------------------------------------------
+  \node[blk, fill=blue!8, below=1.05 of softmax, xshift=-0.2cm] (v)
+    {value rows (from cache):\\ exact integers, shared\\ power-of-two scale};
+  \node[blk, fill=green!12, right=0.9 of v] (out)
+    {output $=$ weighted\\ mix of V rows};
+  \draw[->] (softmax.south) .. controls +(0.3,-0.5) .. (out.north);
+  \draw[->] (v.east) -- (out.west);
+
+  % ---- the cache note --------------------------------------------------
+  \node[blk, fill=red!6, below=1.15 of k, align=center, text width=15em] (cache)
+    {\textbf{the KV cache stays in the exact form}\\[-1pt]
+     \scriptsize K as triples, V as integers. Caching in fp16 is
+     allowed --- but must be declared, and the bit-exact attention
+     claim is then forfeited. The cache is where most systems lose
+     precision silently; here it is part of the contract.};
+  \draw[->, black!50] (cache.north) -- (k.south);
+
+  % ---- boundary annotation --------------------------------------------
+  \node[lab, above=0.15 of dir, xshift=1.6cm]
+    {\emph{inside the format: everything on this side is exact integers}};
+\end{tikzpicture}

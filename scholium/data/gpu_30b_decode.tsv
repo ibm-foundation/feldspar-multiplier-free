@@ -1,0 +1,11 @@
+engine_gpu	speed
+H200 Twindragon	343.3
+H100 Twindragon	333.3
+L40S Twindragon	275.8
+H200 vLLM	267.8
+H100 vLLM	249.1
+A100 Twindragon	228.2
+L40S vLLM	184.3
+A100 vLLM	156.3
+L4 Twindragon	121.6
+L4 vLLM	88.9

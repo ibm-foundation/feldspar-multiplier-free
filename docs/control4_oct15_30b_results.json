@@ -1,0 +1,426 @@
+{
+  "control_key": "control_4_oct15_30b_moe",
+  "status": "complete",
+  "results": [
+    {
+      "id": "Td-C2g-O15",
+      "model": "qwen3-30b-a3b",
+      "engine": "twindragon-runtime-cuda",
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-c2g-o15-c4-seq-kl240.fspr",
+      "calibration": {
+        "pool": "cal6p_mix_bal+uniform-8p",
+        "sources": [
+          "cal6p_mix_bal_qwen3_512x2048.pt",
+          "pillar_pool/qwen3-30b-a3b__*__256x1024_k64.pt"
+        ],
+        "pillars": [
+          "olmoe_dclm",
+          "olmoe_starcoder",
+          "olmoe_stem_wiki",
+          "olmoe_math",
+          "dolmino_qa_tagged",
+          "onpolicy_chat_qa",
+          "onpolicy_code",
+          "onpolicy_think_math"
+        ],
+        "contamination_guard_passed": true,
+        "prompt_hash_overlaps": 0,
+        "forbidden_splits_excluded": [
+          "wikitext2_test",
+          "wikitext2_any",
+          "gsm8k_test",
+          "mbpp_plus",
+          "humaneval_plus",
+          "math500",
+          "gpqa_diamond",
+          "simpleqa",
+          "ruler_eval",
+          "c4_val_eval"
+        ]
+      },
+      "storage": {
+        "total_params": 30532122624,
+        "file_bytes": 10724222958,
+        "file_gib": 9.9877,
+        "whole_file_effective_bpw": 2.81,
+        "body_bpw": 2.637,
+        "wire_bpw": 2.5,
+        "resident_ram_gib": 9.5331
+      },
+      "fidelity": {
+        "overall_ppl": 5.7859,
+        "wt2_ppl": 8.0469,
+        "teacher_kl": 0.14264,
+        "kl_se": 0.00622,
+        "teacher_kl_ci95": [
+          0.130449,
+          0.154831
+        ],
+        "top1_agree_pct": 86.3,
+        "top5_agree_pct": 98.9,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 8.0469,
+            "kl": 0.18269,
+            "top1": 82.16,
+            "top5": 98.24,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 20.4109,
+            "kl": 0.12923,
+            "top1": 80.39,
+            "top5": 98.82,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.2509,
+            "kl": 0.07197,
+            "top1": 92.84,
+            "top5": 99.61,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 3.0314,
+            "kl": 0.18666,
+            "top1": 89.8,
+            "top5": 98.92,
+            "tokens": 1020
+          }
+        }
+      },
+      "summary": {
+        "humaneval_plus": {
+          "pass_at_1": 84.15,
+          "passed": 138,
+          "n": 164,
+          "loops": 0,
+          "se": 2.85,
+          "wilson_ci95": [
+            77.79,
+            88.95
+          ]
+        },
+        "mbpp_plus": {
+          "pass_at_1": 70.63,
+          "passed": 267,
+          "n": 378,
+          "loops": 0,
+          "se": 2.34,
+          "wilson_ci95": [
+            65.85,
+            75.0
+          ]
+        },
+        "math500": {
+          "acc": 79.6,
+          "correct": 398,
+          "n": 500,
+          "se": 1.8,
+          "wilson_ci95": [
+            75.85,
+            82.9
+          ]
+        },
+        "gpqa_diamond": {
+          "acc": 40.91,
+          "correct": 81,
+          "n": 198,
+          "se": 3.49,
+          "wilson_ci95": [
+            34.3,
+            47.87
+          ]
+        },
+        "simpleqa": {
+          "acc": 2.8,
+          "correct": 14,
+          "n": 500,
+          "se": 0.74,
+          "wilson_ci95": [
+            1.68,
+            4.64
+          ]
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 17851.5,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 15072.1,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 11675.5,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          },
+          "n": 108,
+          "se": 0.0,
+          "wilson_ci95": [
+            96.57,
+            100.0
+          ]
+        }
+      },
+      "determinism": {
+        "det_mode": 2,
+        "backend": "x86_64-cuda",
+        "engine": "twindragon-runtime",
+        "n_prompts": 4,
+        "gen_tokens_per_prompt": 64,
+        "all_logits_fnv64": "22f9833a71f55ee7",
+        "all_gen_fnv64": "6d4a34a6f86f5c3a"
+      },
+      "eval_elapsed_s": 2966.6,
+      "status": "complete",
+      "family": "twindragon-oct15",
+      "k_bits": 102,
+      "wall_time_s": {
+        "seq_4state_dp_ldlq_s": 1210.1,
+        "frozen_code_kl_s": 11908.4,
+        "total_s": 13227.4
+      }
+    },
+    {
+      "id": "Td-C3g-O15",
+      "model": "qwen3-30b-a3b",
+      "engine": "twindragon-runtime-cuda",
+      "fspr_path": "/cache/fspr/qwen3-30b-a3b-c3g-o15-c4-seq-kl240.fspr",
+      "calibration": {
+        "pool": "cal6p_mix_bal+uniform-8p",
+        "sources": [
+          "cal6p_mix_bal_qwen3_512x2048.pt",
+          "pillar_pool/qwen3-30b-a3b__*__256x1024_k64.pt"
+        ],
+        "pillars": [
+          "olmoe_dclm",
+          "olmoe_starcoder",
+          "olmoe_stem_wiki",
+          "olmoe_math",
+          "dolmino_qa_tagged",
+          "onpolicy_chat_qa",
+          "onpolicy_code",
+          "onpolicy_think_math"
+        ],
+        "contamination_guard_passed": true,
+        "prompt_hash_overlaps": 0,
+        "forbidden_splits_excluded": [
+          "wikitext2_test",
+          "wikitext2_any",
+          "gsm8k_test",
+          "mbpp_plus",
+          "humaneval_plus",
+          "math500",
+          "gpqa_diamond",
+          "simpleqa",
+          "ruler_eval",
+          "c4_val_eval"
+        ]
+      },
+      "storage": {
+        "total_params": 30532122624,
+        "file_bytes": 12592785390,
+        "file_gib": 11.7279,
+        "whole_file_effective_bpw": 3.2996,
+        "body_bpw": 3.137,
+        "wire_bpw": 3.0,
+        "resident_ram_gib": 11.2733
+      },
+      "fidelity": {
+        "overall_ppl": 5.5251,
+        "wt2_ppl": 7.696,
+        "teacher_kl": 0.08646,
+        "kl_se": 0.00471,
+        "teacher_kl_ci95": [
+          0.077228,
+          0.095692
+        ],
+        "top1_agree_pct": 90.07,
+        "top5_agree_pct": 99.53,
+        "scored_tokens": 4080,
+        "per_domain": {
+          "wikitext2": {
+            "ppl": 7.696,
+            "kl": 0.11033,
+            "top1": 87.25,
+            "top5": 99.12,
+            "tokens": 1020
+          },
+          "c4_val": {
+            "ppl": 19.8636,
+            "kl": 0.07245,
+            "top1": 85.69,
+            "top5": 99.61,
+            "tokens": 1020
+          },
+          "gsm8k_text": {
+            "ppl": 2.2734,
+            "kl": 0.05236,
+            "top1": 94.41,
+            "top5": 99.9,
+            "tokens": 1020
+          },
+          "mbpp_code": {
+            "ppl": 2.6814,
+            "kl": 0.11072,
+            "top1": 92.94,
+            "top5": 99.51,
+            "tokens": 1020
+          }
+        }
+      },
+      "summary": {
+        "humaneval_plus": {
+          "pass_at_1": 82.32,
+          "passed": 135,
+          "n": 164,
+          "loops": 0,
+          "se": 2.98,
+          "wilson_ci95": [
+            75.76,
+            87.4
+          ]
+        },
+        "mbpp_plus": {
+          "pass_at_1": 73.54,
+          "passed": 278,
+          "n": 378,
+          "loops": 0,
+          "se": 2.27,
+          "wilson_ci95": [
+            68.87,
+            77.73
+          ]
+        },
+        "math500": {
+          "acc": 85.4,
+          "correct": 427,
+          "n": 500,
+          "se": 1.58,
+          "wilson_ci95": [
+            82.04,
+            88.23
+          ]
+        },
+        "gpqa_diamond": {
+          "acc": 42.93,
+          "correct": 85,
+          "n": 198,
+          "se": 3.52,
+          "wilson_ci95": [
+            36.23,
+            49.89
+          ]
+        },
+        "simpleqa": {
+          "acc": 3.8,
+          "correct": 19,
+          "n": 500,
+          "se": 0.86,
+          "wilson_ci95": [
+            2.45,
+            5.86
+          ]
+        },
+        "ruler_longctx": {
+          "acc": 100.0,
+          "by_length": {
+            "4096": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 18414.3,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "8192": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 15491.0,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            },
+            "16384": {
+              "acc": 100.0,
+              "correct": 36,
+              "n": 36,
+              "prefill_tok_s": 11920.3,
+              "by_subtask": {
+                "s_niah": 100.0,
+                "mk_niah": 100.0,
+                "var_track": 100.0
+              }
+            }
+          },
+          "by_subtask": {
+            "s_niah": 100.0,
+            "mk_niah": 100.0,
+            "var_track": 100.0
+          },
+          "n": 108,
+          "se": 0.0,
+          "wilson_ci95": [
+            96.57,
+            100.0
+          ]
+        }
+      },
+      "determinism": {
+        "det_mode": 2,
+        "backend": "x86_64-cuda",
+        "engine": "twindragon-runtime",
+        "n_prompts": 4,
+        "gen_tokens_per_prompt": 64,
+        "all_logits_fnv64": "6b50fa29759f72f8",
+        "all_gen_fnv64": "795abc6c390fed21"
+      },
+      "eval_elapsed_s": 2932.0,
+      "status": "complete",
+      "family": "twindragon-oct15",
+      "k_bits": 103,
+      "wall_time_s": {
+        "seq_4state_dp_ldlq_s": 2009.5,
+        "frozen_code_kl_s": 17849.3,
+        "total_s": 19946.9
+      }
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+\chapter{Situating Feldspar, and What Comes Next}
+\label{ch:outlook}
+
+\section{Relation to the literature}
+
+\paragraph{Extreme quantization.} The 2-bit frontier of LLM
+quantization converged on lattice codebooks with incoherence
+preprocessing: QuIP established the guarantees-first framing
+\citep{chee2023quip}, QuIP\# added Hadamard incoherence and $E_8$-based
+codebooks \citep{tseng2024quip}, QuaRot and SpinQuant moved rotations
+into the inference graph \citep{ashkboos2024quarot, liu2024spinquant},
+AQLM took the additive-codebook route \citep{egiazarian2024aqlm}, and
+BitNet showed ternary end-to-end training at scale
+\citep{wang2023bitnet, ma2024era}. Feldspar's codebook sits in the same
+$D_4$ family this literature already uses \citep{conway1999sphere,
+conway1982voronoi} and builds on our earlier Hurwitz-lattice
+quantization results \citep{cox2026hurwitz}; its departure is to use
+the codebook's \emph{group structure} for execution. Where others
+dequantize codes into floating point, Feldspar computes on the codes:
+inner products are index algebra plus select--add; the incoherence
+rotations others apply externally are elements of the codebook's own
+symmetry group; subgroup nesting gives precision rungs on one stored
+stream; and activations join the weights on the lattice, exactly.
+
+\paragraph{Multiplier-free arithmetic.} Relative to AdderNet,
+ShiftAddNet, DeepShift, and the logarithmic/power-of-two line
+\citep{chen2020addernet, you2020shiftaddnet, elhoushi2021deepshift,
+miyashita2016lognet, zhou2017incremental}, the distinction is
+semantic: those works change the operator and retrain toward the new
+semantics; Feldspar keeps the semantics (an exact integer identity
+over the coded model) and lets the operator inventory --- lookup,
+select, negate, shift, add --- fall out of the codebook's coordinate
+structure. Hardware-wise the select--add lane inherits the
+sign-magnitude and popcount traditions of binarized networks
+\citep{courbariaux2015binaryconnect, rastegari2016xnor} and the
+compressed-inference lineage \citep{han2016eie}, with the energy
+analysis of Chapter~\ref{ch:silicon} adding a glitch-accounting
+correction that the cheap-operator literature generally omits.
+
+\paragraph{Exact and reproducible computation.} Integer-only inference
+\citep{jacob2018quantization} and deterministic-kernel efforts secure
+reproducibility within an implementation; Feldspar's contract secures
+it \emph{across} implementations, by making bit-exactness the
+definition of conformance and publishing per-engine declarations. The
+nearest kin are wire-format standards, not quantization papers: the
+codec is an interchange format with test vectors, and quality
+strategies are encoder policies above it.
+
+\paragraph{Quaternion structure.} Quaternion networks
+\citep{parcollet2019quaternion} use the Hamilton product for parameter
+sharing in float; Feldspar's Track Q does the same tying \emph{inside}
+the exact representation, where the product is also the execution
+primitive. The finite quaternion groups themselves are classical
+\citep{conway2003quaternions, hurwitz1896}; their application as an
+executable codebook --- with the $\sigma$-adic valuation as the
+exponent field and conjugation as a write-time relabeling --- is, to
+our knowledge, new.
+
+\paragraph{Positional numeral systems.} The complex-base precedents
+are classical: Penney's base $-1{+}i$ for the Gaussian integers
+\citep{penney1965}, Knuth's treatment of complex and negative bases
+\citep{knuth1997seminumerical}, and the K{\'a}tai--Szab{\'o}
+characterization of canonical bases in $\mathbb{Z}[i]$
+\citep{katai1975canonical}, with the twindragon as the standard
+fractal tile. Feldspar's numeral system appears to be the first
+canonical number system over a non-commutative maximal order used as
+a machine-learning weight format, and the sum-zero completeness
+characterization (Theorem~\ref{thm:sumzero}) appears to be new. On
+the coding side, the glue ladder is classical structure ---
+$E_8$, Barnes--Wall, Leech \citep{conway1999sphere}, Reed--Muller
+codes \citep{macwilliams1977theory} --- organized down a radix trie
+rather than assembled per codebook; and the single arithmetic
+primitive is the FFT butterfly \citep{cooley1965algorithm}, an
+IBM-Research primitive for sixty years, here running decimation over
+the same ramified prime lifted from $\mathbb{Z}[i]$ to $\Hq$.
+
+\section{Design positions worth defending}
+
+Looking back over the program, five positions carry most of its
+identity, and each was earned by a measurement recorded in
+Chapter~\ref{ch:evidence}:
+
+\begin{enumerate}
+\item \textbf{Exactness before speed.} Bit-exactness is the
+conformance bar; speed claims attach to declared modes. The
+bit-identical select--add / integer-dot engine pair shows the bar does
+not price out performance.
+\item \textbf{Lossy is legal, silent is not.} The skeleton runs
+3$\times$ faster and is quoted only with its cost; the fp dequant
+control exists precisely to be non-conformant out loud.
+\item \textbf{The failure is part of the result.} Error feedback
+harmful at $S{=}1$ (three confirmations); the flat-ANF negative; the
+1.67$\times$ energy firing and its structural recovery; the attention
+rejection dissected into a placement rule. The program's records keep
+their negatives, regime-labeled.
+\item \textbf{Match the structure, don't fight it.} Support-matched
+pruning to the stratum that exists; conjugation moved to write time
+because the Boolean form said no; grids where the error structure
+demands them.
+\item \textbf{Formats outlive kernels.} The one deliberate
+read-incompatibility (the rename) and the one deliberately-rejecting
+extension (\texttt{intgrid}) both chose loud failure over silent
+drift.
+\end{enumerate}
+
+\section{The road ahead}
+
+In rough dependency order: run the G3 measurement battery and close
+G2/G4 (the positional framing's own checks --- cheap, one-table
+answers that decide which of the new readings carry weight); close
+the 3B QAT endpoint and the tail-class quality cells (the scale
+question); land the end-to-end trained-checkpoint demonstration
+through the exact C engine (the integration question); bring
+attention onto the format in the real-container engine, with the
+coded KV cache, and test tail-digit codewords on the score path
+against the integer-grid sidecars (the completeness question); take a
+tail-class lane --- butterfly ladder plus per-digit selects --- into
+RTL beside the validated head-only lane once G4 fixes the width
+table, and run the FPGA exhibit with its \emph{DSP slices used: 0}
+screenshot (the hardware question); and scale from-scratch,
+in-representation training beyond the sandbox, now with string
+annealing as its schedule vocabulary (the far question). Each item
+has a pre-registered shape in the program's documents; this
+exposition will re-version as they close.

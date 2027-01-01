@@ -1,0 +1,4 @@
+config	vu47p:%
+1 channel (32 PEs)	2.04
+4 channels (128 PEs, co-sim)	8.15
+16 channels (512 PEs, proj.)	32.60

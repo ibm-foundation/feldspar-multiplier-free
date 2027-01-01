@@ -1,0 +1,1117 @@
+{
+  "instance_type": "r8a.24xlarge",
+  "label": "AMD EPYC Turin Zen 5 768 GiB (96 vCPU, AVX-512)",
+  "started_at": "2026-12-25T22:17:34Z",
+  "cpu_info": {
+    "arch": "x86_64",
+    "os": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.39",
+    "cpus": 96,
+    "model_name": "AMD EPYC 9R45",
+    "flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq monitor ssse3 fma cx16 pcid sse4_1 sse4_2 x2api",
+    "ram_gib": 741.7
+  },
+  "microkernels": {
+    "ok": true,
+    "stdout": "\n===========================================================================================\n  3. AVX-512BW SPEED SHOWDOWN: Feldspar v0.2 H-Twist (0-mul, bit-exact) vs llama.cpp Q4_K x Q8_K\n===========================================================================================\n\n>>> Shape: 4096x4096 (LLM attn)\nKernel                               |   bpw |  Size MB |   1T (ms) |   4T (ms) |  vs Q4K 4T\n-----------------------------------------------------------------------------------------------\nllama.cpp Q4_K x Q8_K (AVX-512BW)    |  4.50 |  9.00 MB |  0.417 ms |  0.165 ms |    1.00x\nFeldspar H2-Twist (0-mul, A8)        |  2.25 |  4.50 MB |  0.250 ms |  0.143 ms |    1.16x\nFeldspar H2-Twist (0-mul, A6 1p)     |  2.25 |  4.50 MB |  0.138 ms |  0.110 ms |    1.51x\nFeldspar H3-Twist (0-mul, A8)        |  3.25 |  6.50 MB |  0.392 ms |  0.179 ms |    0.92x\nFeldspar H3-Twist (0-mul, A6 1p)     |  3.25 |  6.50 MB |  0.208 ms |  0.134 ms |    1.24x\nFeldspar H4-Twist (0-mul, A8)        |  4.25 |  8.50 MB |  0.484 ms |  0.215 ms |    0.77x\nFeldspar H4-Twist (0-mul, A6 1p)     |  4.25 |  8.50 MB |  0.258 ms |  0.148 ms |    1.11x\n-----------------------------------------------------------------------------------------------\nFeldspar H2-Twist (sdot, A8)         |  2.25 |  4.50 MB |  0.253 ms |  0.067 ms |    2.48x\nFeldspar H2-Twist (sdot, A7 x-tw)    |  2.25 |  4.50 MB |  0.192 ms |  0.053 ms |    3.09x\nFeldspar H3-Twist (sdot, A8)         |  3.25 |  6.50 MB |  0.321 ms |  0.084 ms |    1.96x\nFeldspar H3-Twist (sdot, A7 x-tw)    |  3.25 |  6.50 MB |  0.210 ms |  0.058 ms |    2.85x\nFeldspar H4-Twist (sdot, A8)         |  4.25 |  8.50 MB |  0.293 ms |  0.076 ms |    2.18x\nFeldspar H4-Twist (sdot, A7 x-tw)    |  4.25 |  8.50 MB |  0.219 ms |  0.059 ms |    2.79x\n\n>>> Shape: 4096x14336 (Llama-3-8B MLP)\nKernel                               |   bpw |  Size MB |   1T (ms) |   4T (ms) |  vs Q4K 4T\n-----------------------------------------------------------------------------------------------\nllama.cpp Q4_K x Q8_K (AVX-512BW)    |  4.50 | 31.50 MB |  1.507 ms |  0.556 ms |    1.00x\nFeldspar H2-Twist (0-mul, A8)        |  2.25 | 15.75 MB |  0.893 ms |  0.367 ms |    1.51x\nFeldspar H2-Twist (0-mul, A6 1p)     |  2.25 | 15.75 MB |  0.493 ms |  0.262 ms |    2.12x\nFeldspar H3-Twist (0-mul, A8)        |  3.25 | 22.75 MB |  1.493 ms |  0.494 ms |    1.13x\nFeldspar H3-Twist (0-mul, A6 1p)     |  3.25 | 22.75 MB |  0.843 ms |  0.301 ms |    1.85x\nFeldspar H4-Twist (0-mul, A8)        |  4.25 | 29.75 MB |  1.795 ms |  0.551 ms |    1.01x\nFeldspar H4-Twist (0-mul, A6 1p)     |  4.25 | 29.75 MB |  0.990 ms |  0.374 ms |    1.49x\n-----------------------------------------------------------------------------------------------\nFeldspar H2-Twist (sdot, A8)         |  2.25 | 15.75 MB |  0.905 ms |  0.225 ms |    2.47x\nFeldspar H2-Twist (sdot, A7 x-tw)    |  2.25 | 15.75 MB |  0.723 ms |  0.184 ms |    3.02x\nFeldspar H3-Twist (sdot, A8)         |  3.25 | 22.75 MB |  1.162 ms |  0.286 ms |    1.95x\nFeldspar H3-Twist (sdot, A7 x-tw)    |  3.25 | 22.75 MB |  0.890 ms |  0.208 ms |    2.67x\nFeldspar H4-Twist (sdot, A8)         |  4.25 | 29.75 MB |  1.090 ms |  0.264 ms |    2.11x\nFeldspar H4-Twist (sdot, A7 x-tw)    |  4.25 | 29.75 MB |  0.956 ms |  0.212 ms |    2.63x\n"
+  },
+  "train_cpu": {
+    "ok": true,
+    "stdout": "=========================================================================================================\n  1. FROM-SCRATCH CPU PRETRAINING: Associative Recall + Modular Arithmetic (2L RoPE+SwiGLU, d=64, CPU)\n=========================================================================================================\nConfiguration                      | ValLoss |  AR Acc | Mod Acc |  Body KB |   Opt KB | Time (s)\n---------------------------------------------------------------------------------------------------------\nFP32 Dense (AdamW)                 |   2.822 |    9.2% |    9.2% | 320.0 KB | 682.5 KB |    0.18s\nH4-Twist Isoclinic 4.25b (AdamW)   |   2.827 |    9.2% |    9.2% |  43.1 KB | 682.5 KB |    1.25s\nH3-Twist Isoclinic 3.25b (AdamW)   |   2.840 |   10.0% |    9.2% |  33.1 KB | 682.5 KB |    1.17s\nH2-Twist Isoclinic 2.25b (AdamW)   |   2.817 |   11.7% |   10.0% |  23.1 KB | 682.5 KB |    1.08s\nH4->H2 Annealed 2.25b (AdamW)      |   2.823 |   10.8% |    9.2% |  23.1 KB | 682.5 KB |    1.21s\nH4-Twist P1(Fp) 50% Sparse (AdamW) |   2.806 |    9.2% |    9.2% |  23.1 KB | 682.5 KB |    0.68s\nH4-Twist Isoclinic 4.25b (Muon)    |   2.802 |   10.8% |    9.2% |  43.1 KB | 362.5 KB |    2.39s\nH4-Twist Isoclinic 4.25b (Lion)    |   2.835 |    9.2% |    9.2% |  43.1 KB | 341.2 KB |    1.26s\nH4-Twist + QMC(2,3) Batch (AdamW)  |   2.831 |    9.2% |    9.2% |  43.1 KB | 682.5 KB |    1.26s\n\n=========================================================================================================\n  2. REAL TEXT AUTOREGRESSIVE LM (corpus=8112 chars, vocab=98, seq_len=32, 2L RoPE+SwiGLU d=64, CPU)\n=========================================================================================================\nConfiguration                      |  ValLoss |  Val PPL |  Body KB |   Opt KB | Train tok/s\n---------------------------------------------------------------------------------------------------------\nFP32 Dense (AdamW)                 |    2.875 |    17.73 | 320.0 KB | 740.5 KB |    26145/s\nH4-Twist Isoclinic 4.25b (AdamW)   |    2.869 |    17.62 |  43.1 KB | 740.5 KB |    13810/s\nH3-Twist Isoclinic 3.25b (AdamW)   |    2.922 |    18.58 |  33.1 KB | 740.5 KB |    14702/s\nH4->H2 Annealed 2.25b (AdamW)      |    2.916 |    18.47 |  23.1 KB | 740.5 KB |    14315/s\nH4-Twist P1(Fp) 50% Sparse (AdamW) |    2.892 |    18.04 |  23.1 KB | 740.5 KB |    23382/s\nH4-Twist Isoclinic 4.25b (Muon)    |    2.878 |    17.78 |  43.1 KB | 420.5 KB |     6288/s\n"
+  },
+  "models": {
+    "qwen3-0.6b": {
+      "feldspar": {
+        "h4-dot": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 0.304,
+            "prompt_toks": 136,
+            "pp_tps": 236.7,
+            "decode_toks": 64,
+            "tg_tps": 48.2,
+            "load_s": 0.08,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 229.7 MB body, 4.38 bpw) in 0.08s\n\n[Prefill: 136 tok (236.7 tok/s) | Decode: 64 tok (48.2 tok/s; body 16.26 ms + head 4.51 ms) | KV: 115.5 MB (I8)]"
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 0.304,
+            "prompt_toks": 136,
+            "pp_tps": 1382.4,
+            "decode_toks": 64,
+            "tg_tps": 269.8,
+            "load_s": 0.08,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 229.7 MB body, 4.38 bpw) in 0.08s\n\n[Prefill: 136 tok (1382.4 tok/s) | Decode: 64 tok (269.8 tok/s; body 3.06 ms + head 0.65 ms) | KV: 115.5 MB (I8)]"
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 0.304,
+            "prompt_toks": 136,
+            "pp_tps": 2489.0,
+            "decode_toks": 64,
+            "tg_tps": 369.6,
+            "load_s": 0.08,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 229.7 MB body, 4.38 bpw) in 0.08s\n\n[Prefill: 136 tok (2489.0 tok/s) | Decode: 64 tok (369.6 tok/s; body 2.32 ms + head 0.39 ms) | KV: 115.5 MB (I8)]"
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 0.304,
+            "prompt_toks": 136,
+            "pp_tps": 3091.3,
+            "decode_toks": 64,
+            "tg_tps": 488.4,
+            "load_s": 0.09,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 229.7 MB body, 4.38 bpw) in 0.09s\n\n[Prefill: 136 tok (3091.3 tok/s) | Decode: 64 tok (488.4 tok/s; body 1.85 ms + head 0.20 ms) | KV: 115.5 MB (I8)]"
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 0.304,
+            "prompt_toks": 136,
+            "pp_tps": 619.3,
+            "decode_toks": 64,
+            "tg_tps": 566.5,
+            "load_s": 0.07,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 229.7 MB body, 4.38 bpw) in 0.07s\n\n[Prefill: 136 tok (619.3 tok/s) | Decode: 64 tok (566.5 tok/s; body 1.62 ms + head 0.15 ms) | KV: 115.5 MB (I8)]"
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 0.304,
+            "prompt_toks": 136,
+            "pp_tps": 418.3,
+            "decode_toks": 64,
+            "tg_tps": 613.8,
+            "load_s": 0.08,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 229.7 MB body, 4.38 bpw) in 0.08s\n\n[Prefill: 136 tok (418.3 tok/s) | Decode: 64 tok (613.8 tok/s; body 1.55 ms + head 0.08 ms) | KV: 115.5 MB (I8)]"
+          }
+        ],
+        "h45p-dot": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 0.336,
+            "prompt_toks": 136,
+            "pp_tps": 233.3,
+            "decode_toks": 64,
+            "tg_tps": 40.4,
+            "load_s": 0.09,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 243.7 MB body, 4.64 bpw) in 0.09s\n\n[Prefill: 136 tok (233.3 tok/s) | Decode: 64 tok (40.4 tok/s; body 16.73 ms + head 8.02 ms) | KV: 115.5 MB (I8)]"
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 0.336,
+            "prompt_toks": 136,
+            "pp_tps": 1492.5,
+            "decode_toks": 64,
+            "tg_tps": 248.5,
+            "load_s": 0.08,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 243.7 MB body, 4.64 bpw) in 0.08s\n\n[Prefill: 136 tok (1492.5 tok/s) | Decode: 64 tok (248.5 tok/s; body 3.02 ms + head 1.00 ms) | KV: 115.5 MB (I8)]"
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 0.336,
+            "prompt_toks": 136,
+            "pp_tps": 2301.3,
+            "decode_toks": 64,
+            "tg_tps": 335.4,
+            "load_s": 0.1,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 243.7 MB body, 4.64 bpw) in 0.10s\n\n[Prefill: 136 tok (2301.3 tok/s) | Decode: 64 tok (335.4 tok/s; body 2.32 ms + head 0.66 ms) | KV: 115.5 MB (I8)]"
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 0.336,
+            "prompt_toks": 136,
+            "pp_tps": 2302.9,
+            "decode_toks": 64,
+            "tg_tps": 453.4,
+            "load_s": 0.09,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 243.7 MB body, 4.64 bpw) in 0.09s\n\n[Prefill: 136 tok (2302.9 tok/s) | Decode: 64 tok (453.4 tok/s; body 1.86 ms + head 0.35 ms) | KV: 115.5 MB (I8)]"
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 0.336,
+            "prompt_toks": 136,
+            "pp_tps": 957.0,
+            "decode_toks": 64,
+            "tg_tps": 572.9,
+            "load_s": 0.08,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 243.7 MB body, 4.64 bpw) in 0.08s\n\n[Prefill: 136 tok (957.0 tok/s) | Decode: 64 tok (572.9 tok/s; body 1.53 ms + head 0.22 ms) | KV: 115.5 MB (I8)]"
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 0.336,
+            "prompt_toks": 136,
+            "pp_tps": 270.4,
+            "decode_toks": 64,
+            "tg_tps": 577.5,
+            "load_s": 0.09,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (28 layers, d=1024, 243.7 MB body, 4.64 bpw) in 0.09s\n\n[Prefill: 136 tok (270.4 tok/s) | Decode: 64 tok (577.5 tok/s; body 1.58 ms + head 0.15 ms) | KV: 115.5 MB (I8)]"
+          }
+        ]
+      },
+      "llamacpp": {
+        "Q4_K_M": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 0.369,
+            "pp128_tps": 285.9,
+            "tg64_tps": 81.31
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 0.369,
+            "pp128_tps": 1567.5,
+            "tg64_tps": 243.89
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 0.369,
+            "pp128_tps": 2567.56,
+            "tg64_tps": 264.79
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 0.369,
+            "pp128_tps": 3320.82,
+            "tg64_tps": 282.65
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 0.369,
+            "pp128_tps": 4282.63,
+            "tg64_tps": 284.57
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 0.369,
+            "pp128_tps": 4207.11,
+            "tg64_tps": 258.74
+          }
+        ],
+        "IQ4_XS": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 0.343,
+            "pp128_tps": 472.93,
+            "tg64_tps": 60.28
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 0.343,
+            "pp128_tps": 1771.13,
+            "tg64_tps": 234.45
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 0.343,
+            "pp128_tps": 2538.0,
+            "tg64_tps": 307.17
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 0.343,
+            "pp128_tps": 3329.47,
+            "tg64_tps": 370.35
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 0.343,
+            "pp128_tps": 3628.15,
+            "tg64_tps": 355.46
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 0.343,
+            "pp128_tps": 3660.09,
+            "tg64_tps": 312.58
+          }
+        ],
+        "Q3_K_M": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 0.323,
+            "pp128_tps": 360.61,
+            "tg64_tps": 67.46
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 0.323,
+            "pp128_tps": 1641.9,
+            "tg64_tps": 230.43
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 0.323,
+            "pp128_tps": 2516.64,
+            "tg64_tps": 285.68
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 0.323,
+            "pp128_tps": 3106.97,
+            "tg64_tps": 317.02
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 0.323,
+            "pp128_tps": 3962.59,
+            "tg64_tps": 332.83
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 0.323,
+            "pp128_tps": 3870.67,
+            "tg64_tps": 299.72
+          }
+        ]
+      }
+    },
+    "olmoe": {
+      "feldspar": {
+        "moe-h4": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 3.719,
+            "prompt_toks": 128,
+            "pp_tps": 101.7,
+            "decode_toks": 64,
+            "tg_tps": 25.8,
+            "load_s": 0.99,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3540.0 MB body, 4.42 bpw) in 0.99s\n\n[Prefill: 128 tok (101.7 tok/s) | Decode: 64 tok (25.8 tok/s; body 35.52 ms + head 3.30 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 3.719,
+            "prompt_toks": 128,
+            "pp_tps": 614.7,
+            "decode_toks": 64,
+            "tg_tps": 162.0,
+            "load_s": 1.0,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3540.0 MB body, 4.42 bpw) in 1.00s\n\n[Prefill: 128 tok (614.7 tok/s) | Decode: 64 tok (162.0 tok/s; body 5.76 ms + head 0.41 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 3.719,
+            "prompt_toks": 128,
+            "pp_tps": 898.9,
+            "decode_toks": 64,
+            "tg_tps": 263.1,
+            "load_s": 1.02,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3540.0 MB body, 4.42 bpw) in 1.02s\n\n[Prefill: 128 tok (898.9 tok/s) | Decode: 64 tok (263.1 tok/s; body 3.57 ms + head 0.23 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 3.719,
+            "prompt_toks": 128,
+            "pp_tps": 545.9,
+            "decode_toks": 64,
+            "tg_tps": 368.2,
+            "load_s": 1.02,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3540.0 MB body, 4.42 bpw) in 1.02s\n\n[Prefill: 128 tok (545.9 tok/s) | Decode: 64 tok (368.2 tok/s; body 2.59 ms + head 0.13 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 3.719,
+            "prompt_toks": 128,
+            "pp_tps": 402.6,
+            "decode_toks": 64,
+            "tg_tps": 425.6,
+            "load_s": 1.04,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3540.0 MB body, 4.42 bpw) in 1.04s\n\n[Prefill: 128 tok (402.6 tok/s) | Decode: 64 tok (425.6 tok/s; body 2.25 ms + head 0.10 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 3.719,
+            "prompt_toks": 128,
+            "pp_tps": 144.9,
+            "decode_toks": 64,
+            "tg_tps": 455.5,
+            "load_s": 1.03,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3540.0 MB body, 4.42 bpw) in 1.03s\n\n[Prefill: 128 tok (144.9 tok/s) | Decode: 64 tok (455.5 tok/s; body 2.11 ms + head 0.08 ms) | KV: 132.0 MB (I8)]"
+          }
+        ],
+        "moe-h34": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 3.219,
+            "prompt_toks": 128,
+            "pp_tps": 106.0,
+            "decode_toks": 64,
+            "tg_tps": 28.3,
+            "load_s": 0.92,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3028.0 MB body, 3.78 bpw) in 0.92s\n\n[Prefill: 128 tok (106.0 tok/s) | Decode: 64 tok (28.3 tok/s; body 32.04 ms + head 3.27 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 3.219,
+            "prompt_toks": 128,
+            "pp_tps": 636.9,
+            "decode_toks": 64,
+            "tg_tps": 175.0,
+            "load_s": 0.9,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3028.0 MB body, 3.78 bpw) in 0.90s\n\n[Prefill: 128 tok (636.9 tok/s) | Decode: 64 tok (175.0 tok/s; body 5.30 ms + head 0.42 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 3.219,
+            "prompt_toks": 128,
+            "pp_tps": 928.2,
+            "decode_toks": 64,
+            "tg_tps": 274.6,
+            "load_s": 0.9,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3028.0 MB body, 3.78 bpw) in 0.90s\n\n[Prefill: 128 tok (928.2 tok/s) | Decode: 64 tok (274.6 tok/s; body 3.40 ms + head 0.24 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 3.219,
+            "prompt_toks": 128,
+            "pp_tps": 718.2,
+            "decode_toks": 64,
+            "tg_tps": 409.1,
+            "load_s": 0.92,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3028.0 MB body, 3.78 bpw) in 0.92s\n\n[Prefill: 128 tok (718.2 tok/s) | Decode: 64 tok (409.1 tok/s; body 2.33 ms + head 0.11 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 3.219,
+            "prompt_toks": 128,
+            "pp_tps": 472.3,
+            "decode_toks": 64,
+            "tg_tps": 443.5,
+            "load_s": 0.9,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3028.0 MB body, 3.78 bpw) in 0.90s\n\n[Prefill: 128 tok (472.3 tok/s) | Decode: 64 tok (443.5 tok/s; body 2.15 ms + head 0.11 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 3.219,
+            "prompt_toks": 128,
+            "pp_tps": 181.8,
+            "decode_toks": 64,
+            "tg_tps": 500.6,
+            "load_s": 0.91,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 3028.0 MB body, 3.78 bpw) in 0.91s\n\n[Prefill: 128 tok (181.8 tok/s) | Decode: 64 tok (500.6 tok/s; body 1.92 ms + head 0.08 ms) | KV: 132.0 MB (I8)]"
+          }
+        ],
+        "moe-h3": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 2.969,
+            "prompt_toks": 128,
+            "pp_tps": 107.3,
+            "decode_toks": 64,
+            "tg_tps": 30.6,
+            "load_s": 0.84,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 2772.0 MB body, 3.46 bpw) in 0.84s\n\n[Prefill: 128 tok (107.3 tok/s) | Decode: 64 tok (30.6 tok/s; body 29.37 ms + head 3.31 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 2.969,
+            "prompt_toks": 128,
+            "pp_tps": 644.3,
+            "decode_toks": 64,
+            "tg_tps": 198.8,
+            "load_s": 0.83,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 2772.0 MB body, 3.46 bpw) in 0.83s\n\n[Prefill: 128 tok (644.3 tok/s) | Decode: 64 tok (198.8 tok/s; body 4.62 ms + head 0.41 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 2.969,
+            "prompt_toks": 128,
+            "pp_tps": 941.1,
+            "decode_toks": 64,
+            "tg_tps": 316.9,
+            "load_s": 0.84,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 2772.0 MB body, 3.46 bpw) in 0.84s\n\n[Prefill: 128 tok (941.1 tok/s) | Decode: 64 tok (316.9 tok/s; body 2.94 ms + head 0.22 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 2.969,
+            "prompt_toks": 128,
+            "pp_tps": 751.9,
+            "decode_toks": 64,
+            "tg_tps": 442.0,
+            "load_s": 0.86,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 2772.0 MB body, 3.46 bpw) in 0.86s\n\n[Prefill: 128 tok (751.9 tok/s) | Decode: 64 tok (442.0 tok/s; body 2.15 ms + head 0.11 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 2.969,
+            "prompt_toks": 128,
+            "pp_tps": 404.9,
+            "decode_toks": 64,
+            "tg_tps": 466.0,
+            "load_s": 0.85,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 2772.0 MB body, 3.46 bpw) in 0.85s\n\n[Prefill: 128 tok (404.9 tok/s) | Decode: 64 tok (466.0 tok/s; body 2.05 ms + head 0.10 ms) | KV: 132.0 MB (I8)]"
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 2.969,
+            "prompt_toks": 128,
+            "pp_tps": 185.0,
+            "decode_toks": 64,
+            "tg_tps": 509.6,
+            "load_s": 0.87,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (16 layers, d=2048, 2772.0 MB body, 3.46 bpw) in 0.87s\n\n[Prefill: 128 tok (185.0 tok/s) | Decode: 64 tok (509.6 tok/s; body 1.89 ms + head 0.07 ms) | KV: 132.0 MB (I8)]"
+          }
+        ]
+      },
+      "llamacpp": {
+        "q4_k_m": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 3.924,
+            "pp128_tps": 73.39,
+            "tg64_tps": 45.0
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 3.924,
+            "pp128_tps": 492.73,
+            "tg64_tps": 183.0
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 3.924,
+            "pp128_tps": 856.31,
+            "tg64_tps": 232.35
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 3.924,
+            "pp128_tps": 1371.32,
+            "tg64_tps": 254.09
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 3.924,
+            "pp128_tps": 1701.24,
+            "tg64_tps": 247.03
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 3.924,
+            "pp128_tps": 1720.57,
+            "tg64_tps": 234.93
+          }
+        ],
+        "q3_k_m": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 3.114,
+            "pp128_tps": 97.54,
+            "tg64_tps": 35.92
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 3.114,
+            "pp128_tps": 628.58,
+            "tg64_tps": 175.04
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 3.114,
+            "pp128_tps": 1103.62,
+            "tg64_tps": 236.94
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 3.114,
+            "pp128_tps": 1501.9,
+            "tg64_tps": 281.96
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 3.114,
+            "pp128_tps": 1704.95,
+            "tg64_tps": 278.17
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 3.114,
+            "pp128_tps": 1696.97,
+            "tg64_tps": 266.02
+          }
+        ]
+      }
+    },
+    "qwen3-30b-a3b": {
+      "feldspar": {
+        "moe-h4": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 16.184,
+            "prompt_toks": 136,
+            "pp_tps": 39.4,
+            "decode_toks": 64,
+            "tg_tps": 10.6,
+            "load_s": 4.13,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 15748.5 MB body, 4.42 bpw) in 4.13s\n\n[Prefill: 136 tok (39.4 tok/s) | Decode: 64 tok (10.6 tok/s; body 84.75 ms + head 9.65 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 16.184,
+            "prompt_toks": 136,
+            "pp_tps": 237.6,
+            "decode_toks": 64,
+            "tg_tps": 67.9,
+            "load_s": 4.19,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 15748.5 MB body, 4.42 bpw) in 4.19s\n\n[Prefill: 136 tok (237.6 tok/s) | Decode: 64 tok (67.9 tok/s; body 13.36 ms + head 1.36 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 16.184,
+            "prompt_toks": 136,
+            "pp_tps": 388.9,
+            "decode_toks": 64,
+            "tg_tps": 97.2,
+            "load_s": 4.18,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 15748.5 MB body, 4.42 bpw) in 4.18s\n\n[Prefill: 136 tok (388.9 tok/s) | Decode: 64 tok (97.2 tok/s; body 9.50 ms + head 0.79 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 16.184,
+            "prompt_toks": 136,
+            "pp_tps": 519.9,
+            "decode_toks": 64,
+            "tg_tps": 131.1,
+            "load_s": 4.21,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 15748.5 MB body, 4.42 bpw) in 4.21s\n\n[Prefill: 136 tok (519.9 tok/s) | Decode: 64 tok (131.1 tok/s; body 7.16 ms + head 0.47 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 16.184,
+            "prompt_toks": 136,
+            "pp_tps": 267.1,
+            "decode_toks": 64,
+            "tg_tps": 143.3,
+            "load_s": 4.23,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 15748.5 MB body, 4.42 bpw) in 4.23s\n\n[Prefill: 136 tok (267.1 tok/s) | Decode: 64 tok (143.3 tok/s; body 6.50 ms + head 0.48 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 16.184,
+            "prompt_toks": 136,
+            "pp_tps": 111.1,
+            "decode_toks": 64,
+            "tg_tps": 151.0,
+            "load_s": 4.17,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 15748.5 MB body, 4.42 bpw) in 4.17s\n\n[Prefill: 136 tok (111.1 tok/s) | Decode: 64 tok (151.0 tok/s; body 6.21 ms + head 0.41 ms) | KV: 99.0 MB (I8)]"
+          }
+        ],
+        "moe-h34": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 13.934,
+            "prompt_toks": 136,
+            "pp_tps": 35.9,
+            "decode_toks": 64,
+            "tg_tps": 11.6,
+            "load_s": 3.71,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 13444.5 MB body, 3.77 bpw) in 3.71s\n\n[Prefill: 136 tok (35.9 tok/s) | Decode: 64 tok (11.6 tok/s; body 76.27 ms + head 9.71 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 13.934,
+            "prompt_toks": 136,
+            "pp_tps": 242.4,
+            "decode_toks": 64,
+            "tg_tps": 72.7,
+            "load_s": 3.67,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 13444.5 MB body, 3.77 bpw) in 3.67s\n\n[Prefill: 136 tok (242.4 tok/s) | Decode: 64 tok (72.7 tok/s; body 12.41 ms + head 1.35 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 13.934,
+            "prompt_toks": 136,
+            "pp_tps": 394.6,
+            "decode_toks": 64,
+            "tg_tps": 102.0,
+            "load_s": 3.73,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 13444.5 MB body, 3.77 bpw) in 3.73s\n\n[Prefill: 136 tok (394.6 tok/s) | Decode: 64 tok (102.0 tok/s; body 9.04 ms + head 0.77 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 13.934,
+            "prompt_toks": 136,
+            "pp_tps": 478.3,
+            "decode_toks": 64,
+            "tg_tps": 137.7,
+            "load_s": 3.79,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 13444.5 MB body, 3.77 bpw) in 3.79s\n\n[Prefill: 136 tok (478.3 tok/s) | Decode: 64 tok (137.7 tok/s; body 6.79 ms + head 0.47 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 13.934,
+            "prompt_toks": 136,
+            "pp_tps": 241.4,
+            "decode_toks": 64,
+            "tg_tps": 150.4,
+            "load_s": 3.83,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 13444.5 MB body, 3.77 bpw) in 3.83s\n\n[Prefill: 136 tok (241.4 tok/s) | Decode: 64 tok (150.4 tok/s; body 6.17 ms + head 0.48 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 13.934,
+            "prompt_toks": 136,
+            "pp_tps": 109.3,
+            "decode_toks": 64,
+            "tg_tps": 155.7,
+            "load_s": 3.74,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 13444.5 MB body, 3.77 bpw) in 3.74s\n\n[Prefill: 136 tok (109.3 tok/s) | Decode: 64 tok (155.7 tok/s; body 6.01 ms + head 0.41 ms) | KV: 99.0 MB (I8)]"
+          }
+        ],
+        "moe-h3": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 12.809,
+            "prompt_toks": 136,
+            "pp_tps": 40.8,
+            "decode_toks": 64,
+            "tg_tps": 11.8,
+            "load_s": 3.46,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 12292.5 MB body, 3.45 bpw) in 3.46s\n\n[Prefill: 136 tok (40.8 tok/s) | Decode: 64 tok (11.8 tok/s; body 75.25 ms + head 9.65 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 12.809,
+            "prompt_toks": 136,
+            "pp_tps": 244.7,
+            "decode_toks": 64,
+            "tg_tps": 74.6,
+            "load_s": 3.52,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 12292.5 MB body, 3.45 bpw) in 3.52s\n\n[Prefill: 136 tok (244.7 tok/s) | Decode: 64 tok (74.6 tok/s; body 12.06 ms + head 1.35 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 12.809,
+            "prompt_toks": 136,
+            "pp_tps": 421.0,
+            "decode_toks": 64,
+            "tg_tps": 110.1,
+            "load_s": 3.47,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 12292.5 MB body, 3.45 bpw) in 3.47s\n\n[Prefill: 136 tok (421.0 tok/s) | Decode: 64 tok (110.1 tok/s; body 8.31 ms + head 0.77 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 12.809,
+            "prompt_toks": 136,
+            "pp_tps": 491.1,
+            "decode_toks": 64,
+            "tg_tps": 147.3,
+            "load_s": 3.47,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 12292.5 MB body, 3.45 bpw) in 3.47s\n\n[Prefill: 136 tok (491.1 tok/s) | Decode: 64 tok (147.3 tok/s; body 6.33 ms + head 0.46 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 12.809,
+            "prompt_toks": 136,
+            "pp_tps": 229.6,
+            "decode_toks": 64,
+            "tg_tps": 157.0,
+            "load_s": 3.48,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 12292.5 MB body, 3.45 bpw) in 3.48s\n\n[Prefill: 136 tok (229.6 tok/s) | Decode: 64 tok (157.0 tok/s; body 5.92 ms + head 0.45 ms) | KV: 99.0 MB (I8)]"
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 12.809,
+            "prompt_toks": 136,
+            "pp_tps": 130.2,
+            "decode_toks": 64,
+            "tg_tps": 159.9,
+            "load_s": 3.51,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (48 layers, d=2048, 12292.5 MB body, 3.45 bpw) in 3.51s\n\n[Prefill: 136 tok (130.2 tok/s) | Decode: 64 tok (159.9 tok/s; body 5.84 ms + head 0.41 ms) | KV: 99.0 MB (I8)]"
+          }
+        ]
+      },
+      "llamacpp": {
+        "Q4_K_M": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 17.282,
+            "pp128_tps": 27.84,
+            "tg64_tps": 17.18
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 17.282,
+            "pp128_tps": 179.98,
+            "tg64_tps": 62.4
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 17.282,
+            "pp128_tps": 303.23,
+            "tg64_tps": 72.78
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 17.282,
+            "pp128_tps": 472.4,
+            "tg64_tps": 78.73
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 17.282,
+            "pp128_tps": 562.65,
+            "tg64_tps": 77.63
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 17.282,
+            "pp128_tps": 631.11,
+            "tg64_tps": 74.92
+          }
+        ],
+        "IQ4_XS": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 15.253,
+            "pp128_tps": 49.46,
+            "tg64_tps": 11.78
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 15.253,
+            "pp128_tps": 264.91,
+            "tg64_tps": 55.01
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 15.253,
+            "pp128_tps": 414.16,
+            "tg64_tps": 77.1
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 15.253,
+            "pp128_tps": 539.14,
+            "tg64_tps": 91.94
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 15.253,
+            "pp128_tps": 595.11,
+            "tg64_tps": 84.3
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 15.253,
+            "pp128_tps": 584.6,
+            "tg64_tps": 79.64
+          }
+        ],
+        "Q3_K_M": [
+          {
+            "threads": 1,
+            "ok": true,
+            "size_gib": 13.701,
+            "pp128_tps": 35.21,
+            "tg64_tps": 13.82
+          },
+          {
+            "threads": 8,
+            "ok": true,
+            "size_gib": 13.701,
+            "pp128_tps": 219.21,
+            "tg64_tps": 60.91
+          },
+          {
+            "threads": 16,
+            "ok": true,
+            "size_gib": 13.701,
+            "pp128_tps": 358.82,
+            "tg64_tps": 77.41
+          },
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 13.701,
+            "pp128_tps": 493.94,
+            "tg64_tps": 89.57
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 13.701,
+            "pp128_tps": 561.1,
+            "tg64_tps": 88.79
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 13.701,
+            "pp128_tps": 572.15,
+            "tg64_tps": 77.97
+          }
+        ]
+      }
+    },
+    "qwen3-235b-a22b": {
+      "feldspar": {
+        "moe-h34": [
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 104.081,
+            "prompt_toks": 136,
+            "pp_tps": 81.1,
+            "decode_toks": 32,
+            "tg_tps": 22.3,
+            "load_s": 25.12,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (94 layers, d=4096, 104874.6 MB body, 3.76 bpw) in 25.12s\n\n[Prefill: 136 tok (81.1 tok/s) | Decode: 32 tok (22.3 tok/s; body 43.80 ms + head 1.01 ms) | KV: 193.9 MB (I8)]"
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 104.081,
+            "prompt_toks": 136,
+            "pp_tps": 80.1,
+            "decode_toks": 32,
+            "tg_tps": 28.0,
+            "load_s": 25.3,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (94 layers, d=4096, 104874.6 MB body, 3.76 bpw) in 25.30s\n\n[Prefill: 136 tok (80.1 tok/s) | Decode: 32 tok (28.0 tok/s; body 34.80 ms + head 0.94 ms) | KV: 193.9 MB (I8)]"
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 104.081,
+            "prompt_toks": 136,
+            "pp_tps": 72.1,
+            "decode_toks": 32,
+            "tg_tps": 29.2,
+            "load_s": 25.31,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (94 layers, d=4096, 104874.6 MB body, 3.76 bpw) in 25.31s\n\n[Prefill: 136 tok (72.1 tok/s) | Decode: 32 tok (29.2 tok/s; body 33.32 ms + head 0.89 ms) | KV: 193.9 MB (I8)]"
+          }
+        ],
+        "moe-h3": [
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 95.269,
+            "prompt_toks": 136,
+            "pp_tps": 81.4,
+            "decode_toks": 32,
+            "tg_tps": 21.9,
+            "load_s": 23.22,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (94 layers, d=4096, 95850.6 MB body, 3.44 bpw) in 23.22s\n\n[Prefill: 136 tok (81.4 tok/s) | Decode: 32 tok (21.9 tok/s; body 44.59 ms + head 1.00 ms) | KV: 193.9 MB (I8)]"
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 95.269,
+            "prompt_toks": 136,
+            "pp_tps": 77.8,
+            "decode_toks": 32,
+            "tg_tps": 28.5,
+            "load_s": 23.51,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (94 layers, d=4096, 95850.6 MB body, 3.44 bpw) in 23.51s\n\n[Prefill: 136 tok (77.8 tok/s) | Decode: 32 tok (28.5 tok/s; body 34.17 ms + head 0.92 ms) | KV: 193.9 MB (I8)]"
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 95.269,
+            "prompt_toks": 136,
+            "pp_tps": 57.9,
+            "decode_toks": 32,
+            "tg_tps": 30.4,
+            "load_s": 23.39,
+            "sample": "The quaternion number system extends the complex numbers to four dimensions, introduced by William Rowan Hamilton in 1843. Every unit quaternion represents a th",
+            "stderr_tail": "Loaded .fspr checkpoint (94 layers, d=4096, 95850.6 MB body, 3.44 bpw) in 23.39s\n\n[Prefill: 136 tok (57.9 tok/s) | Decode: 32 tok (30.4 tok/s; body 32.04 ms + head 0.89 ms) | KV: 193.9 MB (I8)]"
+          }
+        ]
+      },
+      "llamacpp": {
+        "Q3_K_M": [
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 104.725,
+            "pp128_tps": 98.07,
+            "tg32_tps": 24.07
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 104.725,
+            "pp128_tps": 120.25,
+            "tg32_tps": 23.71
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 104.725,
+            "pp128_tps": 122.31,
+            "tg32_tps": 23.04
+          }
+        ],
+        "Q4_K_M": [
+          {
+            "threads": 32,
+            "ok": true,
+            "size_gib": 132.391,
+            "pp128_tps": 81.3,
+            "tg32_tps": 20.96
+          },
+          {
+            "threads": 64,
+            "ok": true,
+            "size_gib": 132.391,
+            "pp128_tps": 113.97,
+            "tg32_tps": 20.98
+          },
+          {
+            "threads": 96,
+            "ok": true,
+            "size_gib": 132.391,
+            "pp128_tps": 125.17,
+            "tg32_tps": 20.23
+          }
+        ]
+      }
+    }
+  },
+  "feldspar_build_s": 11.1,
+  "llamacpp_ok": true,
+  "llamacpp_build_s": 33.4,
+  "finished_at": "2026-12-25T22:47:01Z"
+}

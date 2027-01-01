@@ -1,0 +1,409 @@
+\chapter{Exact Activations and the Two-Path Calculus}
+\label{ch:activations}
+
+Weights can be quantized offline, at leisure, with calibration data and
+error feedback. Activations cannot: they are made and consumed inside
+the forward pass. Every practical quantization scheme therefore either
+leaves activations in floating point (weight-only quantization) or
+rounds them and eats the error. Feldspar does neither. This chapter
+develops the representation that carries activations \emph{exactly} ---
+losslessly --- on the codebook, and the inner-product calculus that
+computes with them multiplier-free.
+
+A scoping note for readers of the v3 line, updated for v3.2. The
+first two v3 revisions specified only the weight codec, and this
+chapter's activation-side material stood on the v2.2 specification.
+Spec v3.2 (2026-08-10) closed that gap deliberately --- its change
+log calls the earlier narrowing a defect that ``silently dropped
+v2's attention machinery'' --- and brought attention operands, their
+caches, and the AV path into the codec. The normative story it
+brought back is \emph{not} the v2 story: see
+\S\ref{sec:attn-v3} at the end of this chapter. The mathematics of
+this chapter --- the exact triple, the two-path inner product, the
+machine-verified QK identity --- remains true and carries its
+measured record with v2 vintage; the two-path calculus is the
+$T{=}0$ case that the butterfly ladder generalizes
+(Chapter~\ref{ch:engines}, \S\ref{sec:v3exec}).
+
+\section{The exact triple}
+
+Fix an activation chunk: a quaternion $Q$ on the integer lattice
+(upstream fixed-point rounding at a declared grid step is where the
+continuous world enters; the grid itself is outside the codec
+\specref{7.1}). The representation is the triple $(t, v, \rho)$ with
+\begin{equation}
+  2Q \;=\; 2^{t}\,\elt(v)\,\rho ,
+  \label{eq:triple}
+\end{equation}
+where $t \ge 0$ is a dyadic exponent, $v$ a codebook label, and
+$\rho \in \Hq$ a residual of \emph{odd} norm, in doubled coordinates.
+The factorization exists and is computed by a normative algorithm
+\specref{7.2}:
+
+\begin{enumerate}
+\item $a \leftarrow \nu_2(N(2Q))$: the 2-adic valuation of the norm
+counts the $\sigma$-factors ($N(\sigma) = 2$, and norms multiply).
+\item Divide out $\sigma^a$ by successive exact left $\sigma$-divisions;
+what remains, $g$, has odd norm.
+\item Split $\sigma^a = 2^m\, i^m\, \sigma^r$ ($m = \lfloor a/2\rfloor$,
+$r = a \bmod 2$): powers of $\sigma$ are powers of two, an axis twist,
+and at most one leftover $\sigma$.
+\item $u^\ast \leftarrow \arg\max_{u \in \Vtwentyfour}
+\mathrm{Re}(\conjq{u}\,g)$: the best-aligned unit, ties broken by a
+fixed iteration order --- an adds-and-compares butterfly over 24
+candidates, not a rounding step.
+\item $v \leftarrow w_0 u^\ast$, $\rho \leftarrow \conjq{u^\ast} g$
+(exact unit division), $t \leftarrow m$.
+\end{enumerate}
+
+Identity \eqref{eq:triple} is exact and \emph{lossless}: $t$ carries
+scale, $v$ carries direction, and $\rho$ --- the residual --- carries
+everything the codebook direction does not. Activation quantization
+error is not reduced; it is \emph{eliminated as a category}. Three
+independent implementations of the factorization (scalar Python,
+vectorized Python, C write-side) are required to agree bit-for-bit, and
+do \specref{7.2}.
+
+\begin{figure}[t]
+  \centering
+  \input{../../figures/fig-residual-triple}
+  \caption{Write-side factorization and the residual dial.}
+  \label{fig:triple}
+\end{figure}
+
+\section{The residual dial}
+
+Exactness is the reference point, not a straitjacket. A consumer may
+truncate residuals to their top $b$ bits per coordinate (round
+half-away-from-zero, low bits zeroed), down to the \emph{skeleton}
+$\rho = 1$: direction only \specref{7.3}. Each setting is a normative
+named mode; the program's conventions require any lossy setting to be
+declared wherever a number is quoted, and forbid \emph{snapping} (the
+skeleton) as a silent default --- it is the representation's named
+enemy precisely because it is the one lossy operation that discards
+information no downstream step can recover.
+
+The dial has a second reading: \emph{cost control}. Everywhere
+residuals enter the datapath, the work is bounded by the residual
+width, so $b$ is simultaneously the rate knob (bits stored per chunk:
+$\approx 5.585 + b_e + 4\bar b_\rho$), the accuracy knob, and the
+energy knob. One dial, three readings, all declared.
+
+\section{The two-path inner product}
+
+The object to compute is the inner product of one activation chunk
+with one weight chunk. Write the activation chunk as $x = 2^{t}\,u\,\rho$,
+where $u = \elt(v)$ is its codebook direction and $\rho$ its residual,
+and the weight chunk as $w = 2^{k_w}\,m$, where $m = \elt(w)$ is the
+weight's codebook point and $k_w$ its per-chunk exponent from the
+decode equation. (The per-stage float scale multiplies once per tensor
+at the output boundary; it takes no part in the chunk arithmetic.)
+
+The derivation is a chain of five equalities, each with an elementary
+reason:
+\begin{align}
+  \langle x, w \rangle
+  &= \mathrm{Re}\bigl(\conjq{x}\, w\bigr)
+   && \text{inner product = real part of } \conjq{x}w
+      \text{ (Ch.~\ref{ch:algebra}, eq.~\ref{eq:iprod})}
+   \notag\\
+  &= \mathrm{Re}\bigl(\conjq{(2^{t} u \rho)}\; 2^{k_w} m\bigr)
+   && \text{substitute both factorizations}
+   \notag\\
+  &= 2^{\,t+k_w}\,\mathrm{Re}\bigl(\conjq{\rho}\,\conjq{u}\, m\bigr)
+   && \text{conjugation reverses order: }
+      \conjq{u\rho} = \conjq{\rho}\,\conjq{u};
+      \text{ scalars pull out}
+   \notag\\
+  &= 2^{\,t+k_w}\,\mathrm{Re}\bigl(\conjq{\rho}\,(\conjq{u}\, m)\bigr)
+   && \text{group the two codebook elements}
+   \notag\\
+  &= 2^{\,t+k_w+c}\,\mathrm{Re}\bigl(\conjq{\rho}\;\elt(L')\bigr)
+   = 2^{\,t+k_w+c}\,\bigl\langle \rho,\ \elt(L') \bigr\rangle
+   && \text{closure: } \conjq{u}\,m = 2^{c}\,\elt(L').
+   \label{eq:twopathchain}
+\end{align}
+The step that makes the whole thing work is the last one.
+$\conjq{u}$ is again a codebook element --- conjugation is the label
+involution $\CONJ$, a table lookup --- so $\conjq{u}\,m$ is a product
+of two codebook elements, and by the multiplication law of
+\S\ref{sec:labelmul} it equals $2^{c}\,\elt(L')$ with
+$(L', c) = \lmul(\CONJ[v], w)$. The geometric interaction between the
+activation's direction and the weight's direction, which in a
+conventional datapath would be four real multiply--adds, has been
+absorbed into index arithmetic on two 6-bit labels.
+
+What remains is $\langle \rho, \elt(L')\rangle$: a four-term dot
+product in which one operand is the residual and the other is a
+codebook element, whose doubled coordinates lie in $\{0, \pm1, \pm2\}$.
+Each of the four terms therefore selects a coordinate of $\rho$,
+possibly negates it, possibly shifts it left by one bit; the four
+results add. No term multiplies.
+
+The computation thus splits into two paths \specref{7.4}:
+\begin{description}
+\item[The angle path] computes $L'$: one 6-bit label multiply, pure
+index algebra, realized by the Boolean circuit of
+\S\ref{sec:labelmul}.
+\item[The residual path] computes $S = \langle\rho, \ELT[L']\rangle$:
+at most four select/negate/shift-add terms.
+\end{description}
+The chunk's contribution to the row sum is $S \ll e$ with
+$e = t + k_w + c$, carried in quarter units (the factor of 4 from
+doubled-times-doubled coordinates).
+
+A row GEMV accumulates $S \ll e$ over chunks, in integers, in quarter
+units. Integer addition is associative, so \emph{any} parallel
+decomposition --- tiles, threads, SIMD lanes, cluster shards ---
+produces identical bits. The ground truth for all of it is the direct
+reconstruction dot product, against which the two-path form is
+verified exhaustively at small sizes and via fixed-seed golden rows at
+tensor size \specref{11.4}.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{0.98\textwidth}{!}{\input{../../figures/fig-two-path}}
+  \caption{The two-path inner product.}
+  \label{fig:twopath}
+\end{figure}
+
+At the skeleton point ($\rho = 1$) the residual path degenerates: $S$
+is a coordinate of $\ELT[L']$, and a whole row reduces to signed
+popcounts per exponent plane --- the operating point realized by the
+silicon lane of Chapter~\ref{ch:silicon} and by the bit-sliced ternary
+CPU kernels. The exact path and the skeleton path are not two systems:
+the exact circuit evaluated at $\rho = 1$ must reproduce the skeleton
+path bit-identically, and this degeneracy is one of the spec's
+verification checks \specref{11.4}.
+
+\section{Attention}
+\label{sec:attention}
+
+In a weight matmul, one operand is a stored code and the other is an
+activation. In an attention score, both operands are activations: a
+query computed at the current position, and a key computed many
+positions ago and read back from the cache. Both carry residuals. The
+score has the same two parts as the weight case \specref{7.5}: the two
+labels multiply by one table lookup, and the two residuals multiply as
+small integers, with a shift by the summed exponents:
+\begin{equation}
+  (L', c) = \lmul(\CONJ[v_1], v_2), \qquad
+  S_{qk} \;=\; \bigl(2\,\mathrm{Re}_{\mathrm{dbl}}
+  (\conjq{\rho_1}\,\ELT[L']\,\rho_2)\bigr) \ll (t_1 + t_2 + c).
+\end{equation}
+The result is exact --- $S_{qk} = 4\langle Q_1, Q_2\rangle$,
+machine-verified against direct evaluation on randomized inputs. The
+residual product is the only part whose cost grows with precision, and
+that cost is bounded by the residual width $b$; at $b = 0$ a score is
+one table lookup and a shift. Figure~\ref{fig:attention} shows the
+datapath.
+
+\subsection*{A worked example}
+
+Every number below is produced by the normative reference
+implementation (\texttt{feldspar\_boolean.py}), not by hand. Take
+\begin{equation*}
+  Q_1 = (3,\ 1,\ -2,\ 0), \qquad Q_2 = (1,\ 0,\ 2,\ 2), \qquad
+  \langle Q_1, Q_2 \rangle = 3 + 0 - 4 + 0 = -1 .
+\end{equation*}
+
+\emph{Step 1 --- factorize both operands.}
+\begin{align*}
+  Q_1 &\;\mapsto\; (t_1{=}0,\ v_1{=}57,\ \rho_1{=}(5,1,1,-1)),
+  &&\text{label 57} = \text{direction } (1, 0, -1, 0),\\
+  Q_2 &\;\mapsto\; (t_2{=}0,\ v_2{=}1,\ \rho_2{=}(5,-1,3,-1)),
+  &&\text{label 1} = \omega = \tfrac12(1,1,1,1),
+\end{align*}
+with residuals in doubled coordinates; their norms are 7 and 9 ---
+odd, as the factorization guarantees. (In a decode loop, step 1 for
+the key happened long ago: the cache already holds
+$(t_2, v_2, \rho_2)$.)
+
+\emph{Step 2 --- angle path: one table lookup.} The stored query label
+is already conjugated: $\CONJ[57] = 53$. Then
+\begin{equation*}
+  \lmul(53,\ 1) = (L'{=}54,\ c{=}0), \qquad
+  \ELT[54] = (0, 2, 2, 0).
+\end{equation*}
+
+\emph{Step 3 --- residual path: one short integer product.}
+\begin{equation*}
+  \conjq{\rho_1}\;\ELT[54]\;\rho_2
+  = \overline{(5,1,1,-1)}\,(0,2,2,0)\,(5,-1,3,-1)
+  = (-2,\ 6,\ 20,\ 8),
+\end{equation*}
+whose first (doubled-real) coordinate is $-2$.
+
+\emph{Step 4 --- assemble.}
+\begin{equation*}
+  S_{qk} \;=\; 2 \cdot (-2) \ll (t_1 + t_2 + c)
+        \;=\; -4
+        \;=\; 4\,\langle Q_1, Q_2 \rangle . \qquad\checkmark
+\end{equation*}
+No approximation occurred at any step: the score \emph{is} the dot
+product, computed by one lookup, a handful of small integer
+multiply--adds whose size is set by the residual width, and a shift.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{0.98\textwidth}{!}{\input{../../figures/fig-attention}}
+  \caption{Attention on the format. Everything left of the dashed box
+  is exact integers: a score is one label lookup plus a short residual
+  product and equals the true dot product exactly. Softmax is outside
+  the format; each engine declares how scores become mixing weights.
+  Keys and values are cached in the representation the datapath
+  computes.}
+  \label{fig:attention}
+\end{figure}
+
+Two boundary rules complete the definition \specref{7.6}. The
+\textbf{KV cache} stores what the datapath computed: keys as triples
+$(t, v, \rho)$, values as exact integers on a shared power-of-two
+scale. This matters because a key written today is read hundreds of
+positions later; if it is rounded to fp16 on the way into the cache
+--- the default in most serving stacks --- every future score against
+it is computed on a corrupted operand, regardless of how exact the
+arithmetic is. Truncating key residuals on write is allowed as a
+declared choice; an fp16 cache is also allowed, declared, and forfeits
+the bit-exact attention claim. \textbf{Softmax} is outside the format:
+it is a transcendental function, not integer arithmetic, and the
+format does not pretend to own it. The format defines the score
+integers and the value integers; the engine declares how it converts
+scores into mixing weights. Integer-friendly choices exist --- with
+base-2 exponentials of integer-scaled scores, $2^x$ is a shift, and a
+power-of-two weight scheme keeps the value mixing in shifts and adds
+--- but the choice belongs to the engine and appears in its
+declaration.
+
+\subsection*{Where attention stands}
+
+A reader at this point may reasonably ask whether attention actually
+runs inside this system or merely around it. The answer separates
+into three independent facts:
+
+\begin{center}
+\small
+\begin{tabular}{p{0.55\textwidth}p{0.38\textwidth}}
+\toprule
+question & answer today \\
+\midrule
+Is exact attention arithmetic defined and verified? &
+Yes. The score identity and cache format are normative
+\specref{7.5--7.6} and machine-verified. \\
+Does any engine execute it? &
+Yes. The exact CPU engine computes coded QK and runs its KV cache on
+the format, on ARM and x86; at small scale the attention path is a few
+percent of token time (Ch.~\ref{ch:engines}, \S\ref{sec:lut}). \\
+Do the 3B quality results use it? &
+No. The engine that runs real 3B containers executes attention in
+fp32, declared as such; the 3B numbers are storage-level results
+(Ch.~\ref{ch:evidence}). Closing this is the program's stated
+integration gap. \\
+Are attention \emph{weights} stored on the codebook? &
+No. In the 3B recipe of record they are stored on int4 grids ---
+ordinary per-coordinate scalar quantization, each weight rounded
+independently to one of 16 signed levels times a per-row power-of-two
+scale --- because of the measured error-structure result
+(Ch.~\ref{ch:evidence}). A storage decision, independent of the rows
+above. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+So attention is neither finished nor bypassed: the exact path exists
+and runs; its deployment in the real-container engine, at scale, is
+open work and is reported as such wherever a number depends on it.
+(The table above describes the v2-line record; the v3.2 normative
+treatment, which changes the terms of the first row, is
+\S\ref{sec:attn-v3}.)
+
+\section{Attention under the v3 codec}
+\label{sec:attn-v3}
+
+Spec v3.2 brought attention back into the codec, and the reader
+should see clearly why the v2 answer could not simply be reinstated.
+The v2 activation triple was \emph{lossless} --- the residual carried
+everything --- so both operands of a QK score could sit on the format
+at full fidelity. A v3 codeword has no residual; it is a rate-class
+object, exact about what it stores and lossy about what it encodes.
+That difference forces the v3.2 structure:
+
+\paragraph{Datapath asymmetry.} The execution form is
+$\langle\text{codeword},\ \text{integer 4-block}\rangle$: one operand
+coded, one an integer activation block. A weight matmul has this
+shape natively. A QK score --- activation against activation ---
+does not: one operand must be \emph{placed} on the codebook, at any
+finite rate class that placement is lossy, and the engine must
+declare which operand it codes.
+
+\paragraph{Operand encoding, and why it carries a declaration duty.}
+Attention operands are encoded per token, at inference time, as
+ordinary rate-class objects reusing the row-header structure --- no
+new format machinery. But unlike weight encoding, operand encoding
+is invisible in every stored artifact: two engines can serve
+byte-identical containers and differ only in how well they encode
+queries and keys on the fly. The spec records the measured case for
+the rule (engine arm, gpt2-124M, C2): an undeclared octave-heuristic
+encoder cost $+0.22$ nll versus the exact weighted argmin \emph{while
+producing identical artifacts}. Nothing but a declaration can
+surface that difference; hence the duty.
+
+\paragraph{The KV cache, write-once.} K is stored as codeword symbols
+with a per-position, per-head exponent, and the cache must never be
+re-clamped, re-scaled, or rewritten after write --- exponent
+reconciliation across positions happens at read time against the
+reading window, so a long context cannot silently degrade earlier
+entries as later positions widen the exponent range. V's storage
+form is declared; both coded V and exact-integer transport of
+coded-GEMV outputs are conformant (v3.2 scopes the scalar-grid
+prohibition to weight codeword sets precisely so that exact
+transport of the datapath's own outputs is legal). Measured anchors
+from the spec's engine arm at C2: fully coded K,V $+0.724$ nll
+against the fp32-attention control; coded K with exact-integer V,
+$+0.667$.
+
+\paragraph{AV mixing, and an inverted verdict.} The attention weight
+must be a power of two applied by shift--add; bounded-width
+fixed-point weight schemes need integer multiplies and are
+non-conformant once attention is in scope. The empirical surprise:
+the conformant pow2 scheme now also \emph{measures better} than
+$2^{-14}$ fixed point (5.275 vs.\ 5.492 with coded K,V; 4.941 vs.\
+5.191 with exact-integer V), inverting the $+0.34$ cost the v2-era
+measurements attributed to pow2 attention weights.
+
+\paragraph{The softmax boundary, sharpened.} The v2 line excluded
+softmax from the codec and left the multiplier-free claim to
+engine declarations. v3.2 sharpens this to a prohibition: a
+multiplier-free claim must not cover attention while the softmax
+evaluates in floating point, even with QK, AV, and the cache all
+on-codebook. The exclusion is superseded only by the \emph{integer
+inference profile} (Chapter~\ref{ch:codec},
+\S\ref{sec:profile}), whose windowed base-2 score semantics remove
+the floating-point softmax entirely --- and which is draft-normative,
+claimable by no engine until its tables issue and a
+cross-implementation bit-identity demonstration exists (G10).
+
+The open question this raises is pre-registered as G7: the general
+rate classes are product codes that spend bits on per-chunk radius,
+but a QK score consumes only the global direction --- measured,
+$\sim$91\% of coded-K error energy is angular ($\approx 13^{\circ}$
+RMS misdirection per 4-block). Whether an attention-specific support
+class that carries magnitude once per vector and spends its codeword
+budget on angle beats the general class at matched rate is exactly
+the kind of one-table question the program's gates exist to answer.
+
+\section{Where the costs live}
+
+The calculus concentrates cost in three places, each measurable and
+each with a design answer. The \emph{write-side butterfly} (the 24-way
+argmax at factorization) is the price of entering the representation;
+in software it can reach tens of percent of token time, which motivates
+both its own kernel and the hardware observation that it is
+adds-and-compares only. The \emph{exponent ledger} (aligning dyadic
+exponents across accumulation) costs shifts and, if capped, declared
+truncation events. And \emph{exact carry growth} --- roughly a dozen
+bits per layer in the closed pipeline --- sets accumulator widths
+($\sim$30-bit true widths observed), with formal overflow bounds proven
+for the silicon lane. None of these is hidden in a kernel; all of them
+appear in the cost ledger of the execution proposal and in engine
+declarations.

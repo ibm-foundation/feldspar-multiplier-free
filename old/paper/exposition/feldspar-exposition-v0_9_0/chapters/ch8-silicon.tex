@@ -1,0 +1,153 @@
+\chapter{Silicon: The Select--Add Lane}
+\label{ch:silicon}
+
+If the format's promise is that a multiplier-free implementation
+exists, silicon is where the promise is priced. This chapter surveys
+the RTL validation of the select--add arithmetic class: what was
+built, how it was measured under an entirely open flow, and what the
+numbers --- and their one instructive failure --- say.
+
+Scope, stated up front per the v3 spec: everything in this chapter
+characterizes the \emph{head-only} operating point (the
+ternary/skeleton lane, the software twin of the $T{=}0$ datapath).
+The spec directs that these figures must not be quoted for tail
+classes until the formal overflow proof is re-parameterized by ladder
+depth (open item G4, whose deliverable is a depth-vs-width table
+replacing the current conservative bound). A tail-class lane --- the
+butterfly ladder plus per-digit selects of
+Chapter~\ref{ch:engines} \S\ref{sec:v3exec} --- is the natural next
+block, \statusnotrun.
+
+\section{What was built}
+
+The vehicle is a \textbf{select--add lane} realizing the skeleton /
+ternary operating point of the calculus: weights stream as two bit
+planes (plus/minus --- 2.0 bits per weight at the interface, exact by
+format) against 8-bit activations sliced into bit planes. Per beat:
+AND-select of the weight planes against an activation plane, popcount
+through 3:2 compressor trees, cross-slice combine, shift by plane
+index, and one shared exact int32 accumulator. Zero multipliers. The
+contract is inherited from the software: bit-identical to the golden
+GEMV reference for any traversal order of a row's beats.
+
+Variants: a flat lane (8 MAC-equivalents/cycle), the \textbf{3-stage
+pipelined lane} (the block of record; pipeline registers double as
+glitch barriers), ganged lanes to 64 MAC-eq/cycle, and a 4-lane
+cluster. A Horner plane-major variant was tried and shelved twice
+--- worse area and delay, recorded with regime annotations rather
+than deleted. An int8 multiply--accumulate \emph{gang} ---
+throughput-matched, shared adder tree, same pipelining treatment ---
+is the fairness baseline, alongside a (deliberately conservative)
+fp16 MAC.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../../figures/imported/feldspar_lane_w8_blueprint.png}
+  \caption{Engineering blueprint of the ganged (W=8) select--add lane:
+  512 weight positions per beat, cross-slice combine, shared 32-bit
+  accumulator. (Imported from the silicon package; module names carry
+  the pre-rename \texttt{qa\_} prefix.)}
+  \label{fig:blueprint}
+\end{figure}
+
+\section{The all-open flow}
+
+Every number derives from open tools --- a deliberate constraint, both
+for reproducibility and because it prices the method without
+proprietary EDA favors: Verilator and Icarus (RTL and SDF-annotated
+gate simulation), Yosys+ABC (synthesis to SkyWater \texttt{sky130HD}
+and the predictive 7nm-class ASAP7 library), OpenROAD (floorplan
+through detailed placement), OpenSTA (per-arc SDF with placement
+parasitics), and \texttt{yosys-smtbmc}+Z3 for formal properties.
+Energy comes from a liberty-grade calculator --- measured toggle
+activity $\times$ internal-power tables $\times$ pin and wire
+capacitances --- because the stock power reporter proved
+workload-blind. Detailed routing and clock-tree synthesis were blocked
+by upstream tool-build bugs (logged as build, not design, issues), so
+physical results are \textbf{placement-grade}; no silicon was
+fabricated; nothing here is a tapeout claim.
+
+\section{Numbers of record}
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+axis & result & grade \\
+\midrule
+exactness & 36/36 bit-exact vs.\ golden model & RTL / mapped / SDF \\
+overflow & proven: $|\mathrm{acc}| \le \mathrm{beats}\times8192$;
+  512$\times$ headroom at $K{=}4096$ & formal k-induction \\
+density & 4.56$\times$ (sky130), 4.34$\times$ (ASAP7) vs.\ int8 gang;
+  19$\times$ vs.\ fp16 & synthesis \\
+density scaling & 2.90$\times$ (W=1) $\to$ 4.56$\times$ (W=8), asymptoting & ganging sweep \\
+frequency & 369 MHz sky130, 2.14 GHz ASAP7 (synthesis floors);
+  $\sim$115--129 MHz placed & ABC / placement \\
+energy & 3.15$\times$ vs.\ int8, matched pipelining; 1.40 pJ/MAC
+  (sky130, 1.8 V, TT) & SDF-annotated \\
+traffic & 2.0 bits/weight moved: 4$\times$ vs.\ int8, 8$\times$ vs.\ fp16 & exact by format \\
+fabric & GEMV at 98.5--99.9\% of bandwidth roofline; model within
+  1.52\% of RTL & calibrated model \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Cross-node agreement of the density ratio within $\pm3\%$ between
+sky130 and ASAP7 says the advantage is architectural, not a standard-cell
+accident; the measured sky130$\to$ASAP7 logic-density scaling
+($\sim$47$\times$) replaced an assumed 100$\times$ in all projections.
+A 20-effective-TOPS decode fabric projects to a fraction of a square
+millimeter at the 7nm class (\statusprojected, flagged as such).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.72\textwidth]{../../figures/imported/feldspar_lane_die_shot.png}
+  \caption{Placed die shot of the flat lane (sky130HD, OpenROAD
+  detailed placement; every rectangle a real standard cell at placed
+  coordinates). Placement-grade: routing and CTS not completed.}
+  \label{fig:dieshot}
+\end{figure}
+
+\section{The energy result and its recovery}
+
+The energy result is the chapter's best science, because it began as a
+failure. The pre-registered expectation was a large energy advantage;
+the first glitch-inclusive measurement returned only
+\textbf{1.67$\times$} --- below the registered re-price threshold,
+duly fired. The mechanism: the select--add reduction tree is XOR-class
+and \emph{transition-transparent} --- glitches propagate (lane glitch
+factor 6.53$\times$) --- whereas a multiplier's AND-gated partial
+products \emph{absorb} transitions (int8 gang: 3.10$\times$).
+Pipeline registers are glitch barriers: pipelining the lane collapses
+its glitch factor and lands 3.15$\times$ at SDF grade; pipelining the
+int8 gang barely helps (its glitching is multiplier-internal,
+register-unreachable). The asymmetry is structural --- and the
+recovery was \emph{designed}, not tuned: the fix is the pipeline
+stages the block of record already wanted.
+
+The methodological point generalizes: energy claims for
+``cheap-operator'' datapaths that ignore glitch power are not
+conservative, they are wrong in the flattering direction; and the
+program's habit of pre-registering thresholds and recording both
+firings is what made the recovery credible.
+
+\section{Relation to the full calculus, and the FPGA exhibit}
+
+The lane validates the select--add \emph{arithmetic class} --- the
+skeleton operating point, the software twin of the NEON bit-sliced
+kernel. The full two-path unit (Boolean label multiply on the angle
+path, residual pairing on a shared compressor, exponent ledger) exists
+as verified software and as claims-level design; its RTL is the
+natural next block, and its cost is bounded by the same residual dial
+$b$ that prices exact attention. A planned FPGA demonstrator (AWS F2,
+VU47P) frames the falsifiable exhibit: decode throughput against the
+host CPU, and a utilization report whose headline line is
+\emph{``DSP slices used: 0 of 9{,}024''} --- the multiplier-free claim
+as a screenshot (\statusnotrun; projected 200--300 tok/s for a
+5B-class model at 2 bpw from HBM bandwidth, \statusprojected).
+
+\todoresult{Before publication: complete detailed routing and CTS when
+the upstream OpenROAD builds clear; refresh the placed-timing
+artifacts (currently recorded only in the dated results ledger); and
+decide whether to rename or gloss the pre-rename \texttt{qa\_*} RTL
+identifiers that appear in reproduced figures.}

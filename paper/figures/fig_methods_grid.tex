@@ -1,0 +1,266 @@
+% Figure 7 (Section 4.2): Multi-Method Quantization Comparison Grid (2 showcase models x 3 columns)
+% Compares zero-calib, imatrix-ldlq, full-ldlq, gauge-ldlq vs. BF16, OCP MXFP4, and llama.cpp Q4_K_M.
+% Full width 6.8in = 489pt, height 278pt
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % Top key strip (clean horizontal direct-encoded key across 6.8in, y=268)
+  \draw[scaccent,line width=1.6pt] (0,271) -- (14,271); \fill[scaccent] (7,271) circle (2.2pt);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (17,271) {\texttt{gauge-ldlq}};
+  \draw[sccatslate,line width=1.1pt] (74,271) -- (88,271);
+  \fill[sccatslate] (81,273.3) -- (83.3,271) -- (81,268.7) -- (78.7,271) -- cycle;
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (91,271) {\texttt{full-ldlq}};
+  \draw[scsecondary,line width=1.1pt] (142,271) -- (156,271);
+  \fill[scsecondary] (149,273.3) -- (151.4,269) -- (146.6,269) -- cycle;
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (159,271) {\texttt{imatrix-ldlq}};
+  \draw[scaccent,line width=1.0pt,dash pattern=on 3pt off 2pt] (222,271) -- (236,271);
+  \fill[scpaper] (229,271) circle (2.0pt); \draw[scaccent,line width=0.9pt] (229,271) circle (2.0pt);
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (239,271) {\texttt{zero-calib}};
+  \fill[sccomparand] (296,268.7) rectangle (300.6,273.3); \draw[scink,line width=0.7pt] (296,268.7) rectangle (300.6,273.3);
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (304,271) {OCP MXFP4 / llama Q4\_K\_M};
+  \draw[scgraphite,line width=0.6pt,dash pattern=on 2.5pt off 2pt] (430,271) -- (444,271);
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (447,271) {BF16 ref};
+
+  \draw[scrule,line width=0.5pt] (0,261) -- (489,261);
+
+  % Column headers (y=252)
+  % Col 1: x=34..156 (w=122), Col 2: x=198..320 (w=122), Col 3: x=362..484 (w=122)
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (30,252) {Size (bpw) vs.\ WT2 PPL $\downarrow$};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (194,252) {Size (bpw) vs.\ \texttt{lm-eval} $\uparrow$};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (358,252) {A100 Decode vs.\ WT2 PPL $\downarrow$};
+
+  % =========================================================================
+  % ROW 1: Qwen3-30B-A3B (y=146..234, plot height = 88pt)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.2}{9.8}\selectfont,text=scaccent,inner sep=0pt] at (0,240) {Qwen3-30B-A3B \normalfont\fontsize{7.2}{8.6}\selectfont\color{scmuted}(30.5B / 3.3B active, 128 experts)};
+
+  % --- R1C1: Qwen3-30B Size (2.4..4.4 bpw -> x=34..154, 60pt/bpw) vs WT2 PPL (7.6..9.6 -> y=150..230, 40pt/unit) ---
+  % X: 2.47->38.2, 2.79->57.4, 3.44->96.4, 3.76->115.6, 4.25->145.0
+  % Y: 7.649->152.0(BF16), 7.798->157.9(h34 g), 7.831->159.2(h34 zc), 7.838->159.5(h34 fl),
+  %    7.866->160.6(h3 g), 7.892->161.7(h3 fl), 7.923->162.9(h3 im), 8.058->168.3(MXFP4),
+  %    8.090->169.6(h3 zc), 8.308->178.3(h23 g), 8.498->185.9(h23 fl), 8.650->192.0(h2 g),
+  %    8.718->194.7(h23 zc), 9.492->225.7(h2 zc)
+  \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2pt] (34,152.0) -- (154,152.0);
+  \draw[scgraphite,line width=0.55pt] (34,168.3) -- (154,168.3);
+  \fill[scwashplum,fill opacity=0.14] (79.5,168.3) -- (96.4,160.6) -- (115.6,157.9) -- (115.6,168.3) -- cycle;
+  \draw[scink,line width=0.7pt] (28,150) -- (28,230);
+  \foreach \y/\lbl in {150/7.6, 170/8.1, 190/8.6, 210/9.1, 230/9.6} {
+    \draw[scink,line width=0.55pt] (25.5,\y) -- (28,\y);
+    \node[anchor=east,font=\fontsize{7.2}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (23,\y) {\lbl};
+  }
+  \draw[scink,line width=0.7pt] (34,144) -- (154,144);
+  \foreach \x/\lbl in {34/2.4, 70/3.0, 130/4.0, 154/4.4} {
+    \draw[scink,line width=0.55pt] (\x,144) -- (\x,141.5);
+    \node[anchor=north,font=\fontsize{7.1}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,139.5) {\lbl};
+  }
+  % zero-calib
+  \draw[scaccent,line width=0.95pt,dash pattern=on 3pt off 2pt] (38.2,225.7) -- (57.4,194.7) -- (96.4,169.6) -- (115.6,159.2);
+  \foreach \px/\py in {38.2/225.7, 57.4/194.7, 96.4/169.6} {
+    \fill[scpaper] (\px,\py) circle (1.9pt); \draw[scaccent,line width=0.85pt] (\px,\py) circle (1.9pt);
+  }
+  % full-ldlq
+  \draw[sccatslate,line width=1.0pt] (57.4,185.9) -- (96.4,161.7) -- (115.6,159.5);
+  \foreach \px/\py in {57.4/185.9, 96.4/161.7} {
+    \fill[sccatslate] (\px,\py+2.2) -- (\px+2.2,\py) -- (\px,\py-2.2) -- (\px-2.2,\py) -- cycle;
+  }
+  % imatrix-ldlq point at 3.44
+  \fill[scsecondary] (96.4,165.1) -- (98.6,161.1) -- (94.2,161.1) -- cycle;
+  % gauge-ldlq (primary)
+  \draw[scaccent,line width=1.6pt] (38.2,192.0) -- (57.4,178.3) -- (96.4,160.6) -- (115.6,157.9);
+  \foreach \px/\py in {38.2/192.0, 57.4/178.3, 96.4/160.6, 115.6/157.9} {
+    \fill[scaccent] (\px,\py) circle (2.2pt);
+  }
+  % MXFP4
+  \fill[sccomparand] (142.8,166.1) rectangle (147.2,170.5); \draw[scink,line width=0.7pt] (142.8,166.1) rectangle (147.2,170.5);
+  \node[anchor=south,font=\sffamily\fontsize{6.8}{8}\selectfont,text=scink,inner sep=0pt] at (142,173) {MXFP4};
+  \node[anchor=west,font=\sffamily\fontsize{6.8}{8}\selectfont,text=scmuted,inner sep=0pt] at (44,225.7) {zero-calib};
+  \node[anchor=north,font=\sffamily\bfseries\fontsize{6.8}{8}\selectfont,text=scaccent,inner sep=0pt] at (50,174) {gauge};
+  \node[anchor=south west,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted,inner sep=0pt] at (35,153.5) {BF16};
+
+  % --- R1C2: Qwen3-30B Size (2.4..4.4 -> x=198..318) vs lm-eval avg (64..69% -> y=150..230, 16pt/%) ---
+  % X: 2.47->202.2, 2.79->221.4, 3.44->260.4, 3.76->279.6, 4.25->309.0
+  % Y: 64.75->162.0(h23 zc), 66.08->183.3(h3 g), 66.33->187.3(MXFP4 & h2 g), 66.67->192.7(h3 fl),
+  %    66.92->196.7(h34 zc), 67.25->202.0(h3 zc & h34 g), 67.75->210.0(h3 im),
+  %    67.83->211.3(h23 fl & h34 fl), 68.17->216.7(BF16), 68.33->219.3(h23 g)
+  \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2pt] (198,216.7) -- (318,216.7);
+  \draw[scgraphite,line width=0.55pt] (198,187.3) -- (318,187.3);
+  \draw[scink,line width=0.7pt] (192,150) -- (192,230);
+  \foreach \y/\lbl in {150/64, 166/65, 182/66, 198/67, 214/68, 230/69\%} {
+    \draw[scink,line width=0.55pt] (189.5,\y) -- (192,\y);
+    \node[anchor=east,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (187,\y) {\lbl};
+  }
+  \draw[scink,line width=0.7pt] (198,144) -- (318,144);
+  \foreach \x/\lbl in {198/2.4, 234/3.0, 294/4.0, 318/4.4} {
+    \draw[scink,line width=0.55pt] (\x,144) -- (\x,141.5);
+    \node[anchor=north,font=\fontsize{7.1}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,139.5) {\lbl};
+  }
+  % zero-calib
+  \draw[scaccent,line width=0.95pt,dash pattern=on 3pt off 2pt] (221.4,162.0) -- (260.4,202.0) -- (279.6,196.7);
+  \foreach \px/\py in {221.4/162.0, 260.4/202.0, 279.6/196.7} {
+    \fill[scpaper] (\px,\py) circle (1.9pt); \draw[scaccent,line width=0.85pt] (\px,\py) circle (1.9pt);
+  }
+  % full-ldlq
+  \draw[sccatslate,line width=1.0pt] (221.4,211.3) -- (260.4,192.7) -- (279.6,211.3);
+  \foreach \px/\py in {221.4/211.3, 260.4/192.7, 279.6/211.3} {
+    \fill[sccatslate] (\px,\py+2.2) -- (\px+2.2,\py) -- (\px,\py-2.2) -- (\px-2.2,\py) -- cycle;
+  }
+  % imatrix-ldlq
+  \fill[scsecondary] (260.4,212.2) -- (262.6,208.2) -- (258.2,208.2) -- cycle;
+  % gauge-ldlq
+  \draw[scaccent,line width=1.6pt] (202.2,187.3) -- (221.4,219.3) -- (260.4,183.3) -- (279.6,202.0);
+  \foreach \px/\py in {202.2/187.3, 221.4/219.3, 260.4/183.3, 279.6/202.0} {
+    \fill[scaccent] (\px,\py) circle (2.2pt);
+  }
+  % MXFP4
+  \fill[sccomparand] (306.8,185.1) rectangle (311.2,189.5); \draw[scink,line width=0.7pt] (306.8,185.1) rectangle (311.2,189.5);
+  \node[anchor=north,font=\sffamily\fontsize{6.8}{8}\selectfont,text=scink,inner sep=0pt] at (305,182.5) {MXFP4};
+  \node[anchor=south west,font=\sffamily\bfseries\fontsize{6.8}{8}\selectfont,text=scaccent,inner sep=0pt] at (200,221.5) {gauge h23 (68.3\%)};
+  \node[anchor=south east,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted,inner sep=0pt] at (318,218.5) {BF16};
+  \node[anchor=west,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted,inner sep=0pt] at (227,162) {zero-calib};
+
+  % --- R1C3: Qwen3-30B A100 Decode Speed (180..230 tok/s -> x=362..482, 2.4 pt/(t/s)) vs WT2 PPL (7.6..9.6 -> y=150..230) ---
+  % X: 188->381.2(Q3), 190.7->387.7(IQ4), 201.1->412.6(Q4), 215.3->446.7(h3), 217.9->453.0(h34), 219.2->456.1(h23), 219.6->457.0(h4)
+  \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2pt] (362,152.0) -- (482,152.0);
+  \draw[scink,line width=0.7pt] (356,150) -- (356,230);
+  \foreach \y/\lbl in {150/7.6, 190/8.6, 230/9.6} {
+    \draw[scink,line width=0.55pt] (353.5,\y) -- (356,\y);
+    \node[anchor=east,font=\fontsize{7.2}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (351,\y) {\lbl};
+  }
+  \draw[scink,line width=0.7pt] (362,144) -- (482,144);
+  \foreach \x/\lbl in {362/180, 410/200, 458/220, 482/230} {
+    \draw[scink,line width=0.55pt] (\x,144) -- (\x,141.5);
+    \node[anchor=north,font=\fontsize{7.1}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,139.5) {\lbl};
+  }
+  % Vertical guide showing identical runtime speed at h23 (219.2 t/s) across zero-calib -> full-ldlq -> gauge-ldlq!
+  \draw[scaccent,line width=0.75pt,dash pattern=on 2pt off 1.5pt] (456.1,194.7) -- (456.1,178.3);
+  \fill[scpaper] (456.1,194.7) circle (1.9pt); \draw[scaccent,line width=0.85pt] (456.1,194.7) circle (1.9pt);
+  \fill[sccatslate] (456.1,188.1) -- (458.3,185.9) -- (456.1,183.7) -- (453.9,185.9) -- cycle;
+  \fill[scaccent] (456.1,178.3) circle (2.3pt);
+  % Vertical guide at h3 (215.3 t/s): zero-calib -> imat -> full -> gauge
+  \draw[scaccent,line width=0.75pt,dash pattern=on 2pt off 1.5pt] (446.7,169.6) -- (446.7,160.6);
+  \fill[scpaper] (446.7,169.6) circle (1.9pt); \draw[scaccent,line width=0.85pt] (446.7,169.6) circle (1.9pt);
+  \fill[scsecondary] (446.7,165.1) -- (448.9,161.1) -- (444.5,161.1) -- cycle;
+  \fill[scaccent] (446.7,160.6) circle (2.3pt);
+  % h34 gauge at 217.9 t/s
+  \fill[scaccent] (453.0,157.9) circle (2.3pt);
+  % llama.cpp Q4_K_M A100 decode speed reference (201.1 t/s -> x=412.6; full WT2 PPL pending AWS sweep)
+  \draw[sccomparand,line width=1.1pt,dash pattern=on 3pt off 2pt] (412.6,150) -- (412.6,228);
+  \node[anchor=east,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted,inner sep=0pt] at (409,204) {llama Q4\_K\_M};
+  \node[anchor=east,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scmuted,inner sep=0pt] at (409,195) {(201\,t/s)};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{6.7}{8}\selectfont,text=scaccent,inner sep=0pt] at (451,210) {same speed,};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{6.7}{8}\selectfont,text=scaccent,inner sep=0pt] at (451,201) {lower PPL};
+  \node[anchor=west,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted,inner sep=0pt] at (459.5,178.3) {h23};
+  \node[anchor=west,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted,inner sep=0pt] at (458,158) {h34};
+
+  % =========================================================================
+  % ROW 2: OLMoE-1B-7B (y=24..112, plot height = 88pt)
+  % =========================================================================
+  \draw[scrule,line width=0.45pt] (0,126) -- (489,126);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.2}{9.8}\selectfont,text=scaccent,inner sep=0pt] at (0,117) {OLMoE-1B-7B \normalfont\fontsize{7.2}{8.6}\selectfont\color{scmuted}(6.9B / 1.3B active, 64 experts)};
+
+  % --- R2C1: OLMoE Size (2.4..4.6 bpw -> x=34..154, 54.55 pt/bpw) vs WT2 PPL (6.6..8.8 -> y=26..106, 36.36 pt/unit) ---
+  % X: 2.50->39.5, 2.81->56.4, 3.46->91.8, 3.77->108.7, 4.25->134.9, 4.42->144.2
+  % Y: 6.734->30.9(BF16), 6.834->34.5(h4), 7.011->40.9(h34 fl), 7.067->43.0(h34 zc),
+  %    7.137->45.5(h3 im), 7.147->45.9(h3 fl), 7.245->49.5(h3 zc), 7.262->50.1(MXFP4),
+  %    7.997->76.8(h23 fl), 8.085->80.0(h23 zc), 8.107->80.8(h23 im), 8.677->101.5(h2 fl)
+  \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2pt] (34,30.9) -- (154,30.9);
+  \draw[scgraphite,line width=0.55pt] (34,50.1) -- (154,50.1);
+  \fill[scwashplum,fill opacity=0.14] (87.0,50.1) -- (91.8,45.5) -- (108.7,40.9) -- (144.2,34.5) -- (144.2,50.1) -- cycle;
+  \draw[scink,line width=0.7pt] (28,26) -- (28,106);
+  \foreach \y/\lbl in {26/6.6, 51.5/7.3, 77/8.0, 106/8.8} {
+    \draw[scink,line width=0.55pt] (25.5,\y) -- (28,\y);
+    \node[anchor=east,font=\fontsize{7.2}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (23,\y) {\lbl};
+  }
+  \draw[scink,line width=0.7pt] (34,20) -- (154,20);
+  \foreach \x/\lbl in {34/2.4, 66.7/3.0, 121.3/4.0, 154/4.6} {
+    \draw[scink,line width=0.55pt] (\x,20) -- (\x,17.5);
+    \node[anchor=north,font=\fontsize{7.1}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,15.5) {\lbl};
+  }
+  % zero-calib
+  \draw[scaccent,line width=0.95pt,dash pattern=on 3pt off 2pt] (56.4,80.0) -- (91.8,49.5) -- (108.7,43.0);
+  \foreach \px/\py in {56.4/80.0, 91.8/49.5, 108.7/43.0} {
+    \fill[scpaper] (\px,\py) circle (1.9pt); \draw[scaccent,line width=0.85pt] (\px,\py) circle (1.9pt);
+  }
+  % full-ldlq
+  \draw[sccatslate,line width=1.4pt] (39.5,101.5) -- (56.4,76.8) -- (91.8,45.9) -- (108.7,40.9) -- (144.2,34.5);
+  \foreach \px/\py in {39.5/101.5, 56.4/76.8, 91.8/45.9, 108.7/40.9, 144.2/34.5} {
+    \fill[sccatslate] (\px,\py+2.3) -- (\px+2.3,\py) -- (\px,\py-2.3) -- (\px-2.3,\py) -- cycle;
+  }
+  % imatrix-ldlq
+  \fill[scsecondary] (91.8,47.7) -- (94.0,43.7) -- (89.6,43.7) -- cycle;
+  \fill[scsecondary] (56.4,83.0) -- (58.6,79.0) -- (54.2,79.0) -- cycle;
+  % MXFP4
+  \fill[sccomparand] (132.7,47.9) rectangle (137.1,52.3); \draw[scink,line width=0.7pt] (132.7,47.9) rectangle (137.1,52.3);
+  \node[anchor=south,font=\sffamily\fontsize{6.8}{8}\selectfont,text=scink,inner sep=0pt] at (135,55) {MXFP4};
+  \node[anchor=west,font=\sffamily\fontsize{6.7}{8}\selectfont,text=scmuted,inner sep=0pt] at (45,101.5) {h2};
+  \node[anchor=south west,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted,inner sep=0pt] at (35,32.5) {BF16};
+
+  % --- R2C2: OLMoE Size (2.4..4.6 -> x=198..318) vs lm-eval avg (61..67% -> y=26..106, 13.33 pt/%) ---
+  % X: 2.50->203.5, 2.81->220.4, 3.46->255.8, 3.77->272.7, 4.25->298.9, 4.42->308.2
+  % Y: 61.75->36.0(h2), 63.17->54.9(h23 zc), 64.17->68.3(h23 fl), 64.33->70.4(h23 im),
+  %    65.50->86.0(MXFP4 & h3 im), 65.58->87.1(h3 fl), 65.75->89.3(h3 zc), 65.83->90.4(h4 fl),
+  %    65.92->91.6(BF16), 66.25->96.0(h34 fl), 66.42->98.3(h34 zc)
+  \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2pt] (198,91.6) -- (318,91.6);
+  \draw[scgraphite,line width=0.55pt] (198,86.0) -- (318,86.0);
+  \draw[scink,line width=0.7pt] (192,26) -- (192,106);
+  \foreach \y/\lbl in {26/61, 52.7/63, 79.3/65, 106/67\%} {
+    \draw[scink,line width=0.55pt] (189.5,\y) -- (192,\y);
+    \node[anchor=east,font=\fontsize{7.0}{8.2}\selectfont\sclining,text=scink,inner sep=0pt] at (187,\y) {\lbl};
+  }
+  \draw[scink,line width=0.7pt] (198,20) -- (318,20);
+  \foreach \x/\lbl in {198/2.4, 230.7/3.0, 285.3/4.0, 318/4.6} {
+    \draw[scink,line width=0.55pt] (\x,20) -- (\x,17.5);
+    \node[anchor=north,font=\fontsize{7.1}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,15.5) {\lbl};
+  }
+  % zero-calib
+  \draw[scaccent,line width=0.95pt,dash pattern=on 3pt off 2pt] (220.4,54.9) -- (255.8,89.3) -- (272.7,98.3);
+  \foreach \px/\py in {220.4/54.9, 255.8/89.3, 272.7/98.3} {
+    \fill[scpaper] (\px,\py) circle (1.9pt); \draw[scaccent,line width=0.85pt] (\px,\py) circle (1.9pt);
+  }
+  % full-ldlq
+  \draw[sccatslate,line width=1.4pt] (203.5,36.0) -- (220.4,68.3) -- (255.8,87.1) -- (272.7,96.0) -- (308.2,90.4);
+  \foreach \px/\py in {203.5/36.0, 220.4/68.3, 255.8/87.1, 272.7/96.0, 308.2/90.4} {
+    \fill[sccatslate] (\px,\py+2.3) -- (\px+2.3,\py) -- (\px,\py-2.3) -- (\px-2.3,\py) -- cycle;
+  }
+  % MXFP4
+  \fill[sccomparand] (296.7,83.8) rectangle (301.1,88.2); \draw[scink,line width=0.7pt] (296.7,83.8) rectangle (301.1,88.2);
+  \node[anchor=north,font=\sffamily\fontsize{6.8}{8}\selectfont,text=scink,inner sep=0pt] at (299,81) {MXFP4};
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{6.7}{8}\selectfont,text=scink,inner sep=0pt] at (272.7,101.5) {h34 (66.4\%)};
+  \node[anchor=south west,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted,inner sep=0pt] at (199,93.2) {BF16};
+
+  % --- R2C3: OLMoE A100 Decode (500..600 -> x=362..482, 1.2 pt/(t/s)) vs WT2 PPL (6.6..8.8 -> y=26..106) ---
+  % X: 541.4->411.7(llama Q4), 558.4->432.1(h3), 563.4->438.1(h34), 567.6->443.1(h4), 573.8->450.6(h23)
+  \draw[scgraphite,line width=0.45pt,dash pattern=on 2pt off 2pt] (362,30.9) -- (482,30.9);
+  \draw[scink,line width=0.7pt] (356,26) -- (356,106);
+  \foreach \y/\lbl in {26/6.6, 51.5/7.3, 77/8.0, 106/8.8} {
+    \draw[scink,line width=0.55pt] (353.5,\y) -- (356,\y);
+    \node[anchor=east,font=\fontsize{7.2}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (351,\y) {\lbl};
+  }
+  \draw[scink,line width=0.7pt] (362,20) -- (482,20);
+  \foreach \x/\lbl in {362/500, 422/550, 482/600} {
+    \draw[scink,line width=0.55pt] (\x,20) -- (\x,17.5);
+    \node[anchor=north,font=\fontsize{7.1}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (\x,15.5) {\lbl};
+  }
+  % h23 vertical (573.8): zc -> full
+  \draw[sccatslate,line width=0.7pt,dash pattern=on 2pt off 1.5pt] (450.6,80.0) -- (450.6,76.8);
+  \fill[scpaper] (450.6,80.0) circle (1.9pt); \draw[scaccent,line width=0.85pt] (450.6,80.0) circle (1.9pt);
+  \fill[sccatslate] (450.6,79.1) -- (452.9,76.8) -- (450.6,74.5) -- (448.3,76.8) -- cycle;
+  % h3 vertical (558.4): zc -> imat/full
+  \draw[sccatslate,line width=0.7pt,dash pattern=on 2pt off 1.5pt] (432.1,49.5) -- (432.1,45.5);
+  \fill[scpaper] (432.1,49.5) circle (1.9pt); \draw[scaccent,line width=0.85pt] (432.1,49.5) circle (1.9pt);
+  \fill[scsecondary] (432.1,47.7) -- (434.3,43.7) -- (429.9,43.7) -- cycle;
+  % h34 (563.4) & h4 (567.6)
+  \fill[sccatslate] (438.1,43.2) -- (440.4,40.9) -- (438.1,38.6) -- (435.8,40.9) -- cycle;
+  \fill[sccatslate] (443.1,36.8) -- (445.4,34.5) -- (443.1,32.2) -- (440.8,34.5) -- cycle;
+  % llama Q4_K_M speed vertical reference marker (541.4 t/s)
+  \draw[sccomparand,line width=1.1pt,dash pattern=on 2.5pt off 2pt] (411.7,26) -- (411.7,94);
+  \node[anchor=east,font=\sffamily\fontsize{6.7}{8}\selectfont,text=scmuted,inner sep=0pt] at (408.5,84) {llama Q4\_K\_M};
+  \node[anchor=east,font=\sffamily\fontsize{6.5}{7.8}\selectfont,text=scmuted,inner sep=0pt] at (408.5,75) {(541\,t/s)};
+  \node[anchor=west,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink,inner sep=0pt] at (454,77) {h23};
+  \node[anchor=west,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scink,inner sep=0pt] at (447,35.5) {h4 (568\,t/s)};
+
+  % Bottom x-axis units
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted] at (94,4) {bits per weight (bpw)};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted] at (258,4) {bits per weight (bpw)};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted] at (422,4) {A100-80GB decode (tok/s, \texttt{tg64})};
+
+  \path (0,0) rectangle (489,278);
+\end{tikzpicture}

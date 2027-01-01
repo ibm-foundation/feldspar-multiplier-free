@@ -1,0 +1,1312 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[T1]{fontenc}
+\usepackage[activate=false]{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{parskip}
+
+\newcommand{\Hu}{\mathcal{H}}
+\newcommand{\bb}{\beta}
+\newcommand{\MUST}{\textbf{MUST}}
+\newcommand{\MUSTNOT}{\textbf{MUST NOT}}
+\newcommand{\SHOULD}{\textbf{SHOULD}}
+\newcommand{\MAY}{\textbf{MAY}}
+
+\title{\textbf{Feldspar Codec Specification}\\[4pt]
+\large Version 4.7 --- 2026-08-23}
+\author{Feldspar program}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Scope and conformance}
+
+This document specifies the Feldspar codec: the representation of
+quantized weight tensors as digit strings over the Hurwitz quaternions,
+\emph{and the treatment of the activation operands of coded matmuls,
+including attention operands (Q, K, V) and their caches}; the serialized
+format, the value semantics, the rate-class system, and the requirements
+a conformant encoder, decoder, and execution datapath satisfy. It
+supersedes the v2.x codec specifications; the represented point sets and
+standing operating points are unchanged, and v2.x streams are expressible
+in this format. (v3.0/v3.1 scoped this document to weight tensors alone;
+that narrowing silently removed the attention machinery v2 carried in its
+\S7.5--\S7.6 without registering the omission. The scope amendment above
+is the repair; \S8.1--\S8.4 restate the attention rules for the
+positional representation.)
+
+The keywords \MUST{}, \MUSTNOT{}, \SHOULD{}, \MAY{} are used in their
+customary normative sense, with one deliberate narrowing (v4.0):
+\MAY{} is used ONLY for choices that cannot change a computed value
+(e.g.\ computing a derived quantity on demand rather than storing it,
+or accumulating in an equivalent order). Every choice that can change
+what a conformant implementation computes is pinned to exactly one
+behavior by a \MUST{}. \textbf{Closed world:} any behavior this
+document does not specify is non-conformant until a revision specifies
+it --- silence is prohibition, not freedom. Implementations wanting a
+behavior the text does not pin request a revision; they do not choose.
+\textbf{Claim classes.} An implementation states exactly one claim
+class in its conformance record and is judged only against that class:
+\emph{weights-only} (\S1--\S11: coded weight matmuls AND coded
+embedding/unembedding tables; attention math, normalization and
+nonlinearities in floating point, and stated so); \emph{weights+attention}
+(adds \S8.1--\S8.4: attention operands on the codebook AND the exact
+base-2 softmax of \S12 --- there is no floating-point softmax under any
+attention claim, v4.5); \emph{profile} (the full \S12--\S16 exact
+inference profile: every intermediate value exact and in-codebook, no
+floating point, no truncation beyond the declared widths of \S12). A partial implementation
+declares the lower class; it does not pick and choose within a class.
+This ladder is the ONLY declared choice the document admits. The lossless (entropy-coding) layer is out of
+scope except for the symbol-exposure requirements of \S9. Encoder search
+strategy is out of scope; \S10 specifies only what a valid encoding is.
+
+\textbf{Hard constraints (v4.3 wording; David, 2026-08-16).} Three
+distinct things, kept distinct:
+\begin{itemize}
+\item \emph{Exactness is the conformance condition.} A conformant
+  execution \MUST{} produce, on every codec path, exactly the value this
+  document denotes (bit-exact to the reference implementation for the
+  claimed class). HOW it computes that value is not constrained:
+  dequantize-and-multiply, integer multiply, table lookup, or the
+  select/add/shift datapath of \S8 are all conformant realizations of
+  the same pinned value. Anything that changes the value --- snapping,
+  truncated serving without the \S6 rule, approximate nonlinearities not
+  pinned here --- is non-conformant regardless of how cheaply it computes.
+\item \emph{Multiplier-free implementability is a normative property of
+  the codec.} Every codec path this document pins \MUST{} admit a
+  realization using only selection, addition, subtraction, binary shift,
+  and comparison; the reference datapath (\S8) and the profile sections
+  (\S12--\S16) are that realization, and a revision \MUSTNOT{} introduce
+  a codec path that requires a multiplier. This is a constraint on the
+  format and its pinned arithmetic, not on any particular engine.
+\item \emph{Multiplier-free is an engine CLAIM.} An engine that evaluates
+  every codec path in its claimed class with selection, addition,
+  subtraction, shift, and comparison only \MAY{} state
+  \texttt{multiplier\_free = yes} in its conformance record; an engine
+  that multiplies anywhere on a codec path (dequant-and-multiply, integer
+  MACs) \MUST{} state \texttt{multiplier\_free = no}. The claim is a
+  property to be declared truthfully, never a conformance condition, and
+  the two \MUSTNOT{} be conflated in any report (working rules,
+  \texttt{CLAUDE.md} rule 4).
+\end{itemize}
+Every stored codeword \MUST{} denote an exact element of a dyadic scaling of
+the Hurwitz order as defined in \S4; \emph{weight} representations whose
+codeword set is a scalar grid, or any set not generated by \S4's canonical
+form, are non-conformant, except where a tensor-class profile of this
+document (\S6.1) defines the codeword set: a tensor-class profile fixes
+its own codeword set, canonical form and layout, and inherits every
+other requirement of \S1--\S11 unchanged. The scalar-grid prohibition applies to weight
+codeword sets: exact-integer \emph{transport} of values produced by the
+coded datapath itself is not a codeword set and is conformant where a
+section pins it (accumulator and residual formats, \S8, \S16); it is
+NOT an alternative to a pinned coded representation (v4.0 pins the
+value cache as coded, \S8.2).
+
+\section{Algebraic constants}
+
+Weights are grouped in chunks of four consecutive values, identified with
+quaternions $w_0+w_1i+w_2j+w_3k$. The integer substrate is the Hurwitz
+order $\Hu$ ($4$-tuples all integer or all half-integer). Normative
+constants:
+\[
+\bb \;=\; -(1+i), \qquad
+\mathcal{D} \;=\; \{\,\delta_{00},\delta_{01},\delta_{10},\delta_{11}\,\}
+\;=\;
+\Bigl\{\,0,\;\; 1,\;\; \tfrac{1+i+j+k}{2},\;\; \tfrac{1+i+j-k}{2}\,\Bigr\},
+\]
+with the two-bit digit codes given by the subscripts. $\mathcal{D}$ is a
+complete residue system for $\Hu/\bb\Hu$.
+
+\textbf{Completeness (verified).} Every $x\in\Hu$ has a unique finite
+expansion
+\[
+x \;=\; \sum_{k\ge 0} \bb^{\,k} d_k, \qquad d_k \in \mathcal{D}
+\]
+(base powers multiply digits \emph{from the left}). Uniqueness holds
+because the digit at each position is forced by the residue class;
+completeness (termination of greedy extraction for all of $\Hu$) was
+established 2026-08-09 by exhaustive cycle search over the invariant ball
+$N(x)\le 8$ (625 elements; all trajectories reach $0$; digit unique at
+every step) together with exact round-trip verification on random elements
+of norm up to $10^{6}$. The positive base $+(1+i)$ admits \emph{no}
+complete unit digit set and \MUSTNOT{} be used; the sign matters exactly as
+in the Gaussian-integer precedent. String length grows as
+$\log_{\sqrt2}|x| + O(1)$ (empirically $\le 27$ digits at coordinate
+magnitude $500$).
+
+\textbf{The butterfly.} The adjoint identity
+$\langle \bb\,c,\;x\rangle = \langle c,\;\bar\bb\,x\rangle$ with
+\[
+\bar\bb\,x \;=\; (-1{+}i)\,x \;=\;
+\bigl(-(x_0{+}x_1),\; x_0{-}x_1,\; -(x_2{+}x_3),\; x_2{-}x_3\bigr)
+\]
+moves one base power from the weight side to the activation side at the
+cost of two additions and two subtractions on coordinate pairs. The
+iterates $x^{(m)} = \bar\bb^{\,m}x$ form the \emph{ladder}; a datapath
+\MUST{} realize base powers via the ladder and \MUSTNOT{} materialize
+$\bb^k d$ as stored vectors. Digit inner products
+$\langle \delta, y\rangle$ cost: $\delta_{01}$: one select;
+$\delta_{10}$: three adds and one shift; $\delta_{11}$: three adds/subs and
+one shift.
+
+\section{Codeword form}
+
+A chunk codeword in tail class $T\ge 0$ (\S6) is either the reserved symbol
+$\mathsf{ZERO}$ or the triple $(t,\,u,\,d_{T-1}\cdots d_0)$ with twist
+$t\in\{0,1\}$, head unit $u$ one of the $24$ units of $\Hu$, and $T$ tail
+digits $d_k\in\mathcal{D}$. Its integer value is
+\[
+V(t,u,d) \;=\; \bb^{\,t}\Bigl(\,\bb^{\,T} u \;+\; \sum_{k=0}^{T-1}\bb^{\,k} d_k \Bigr)
+\;\in\; \Hu .
+\]
+The head sits at the top position; tail digits occupy positions
+$t,\dots,t{+}T{-}1$ of the ambient numeral system; the twist selects the
+semi-octave. At $T{=}0$ the codeword set $\{\bb^{\,t}u\}$ is the two-shell
+48-point codebook (24-cell union its $\bb$-image); the octave and sign axes
+are carried by the row scale (\S5) and the unit set respectively.
+
+\textbf{Head is symbolic; address is positional.} The head unit is stored
+as a $5$-bit index into the canonical unit table (Appendix A order), not as
+its digit expansion---unit expansions in the raw numeral system run $1$--$7$
+digits and are not size-uniform. Two normative maps coexist: the
+\emph{value map} $V$ above (storage $\to\Hu$), and the \emph{address map}
+$A$ ($\Hu\to$ digit string) defined as the greedy $(\bb,\mathcal{D})$
+expansion of the value. Sorting, trie construction, prefix bounds, and any
+proximity reasoning \MUST{} use $A$; $A$ \MAY{} be computed on demand and
+\MUST NOT{} be required in the serialized stream.
+
+\section{Value semantics and exactness}
+
+A row carries a scale exponent $e$; semi-octave parity is not row state:
+all $\sqrt2$ structure is per-chunk, carried by $t$ and tail positions and
+realized on the activation ladder. Each live chunk carries an octave
+$o$ drawn from the row's octave menu (default $4$ octaves, so
+$o\in\{0,1,2,3\}$; \S5), and the denotation of a stored chunk is
+\[
+  2^{\,e+o}\,V \;\in\; 2^{\,e+o}\Hu ,
+\]
+the row exponent and the chunk octave entering only through their sum. A
+half-integer ladder level contributes an exact power-of-two shift
+($\bb^{-1} = -\bar\bb/2$), so every inner product is exact dyadic
+arithmetic with a statically known per-chunk exponent $e+o$. A conformant
+datapath \MUST{} be bit-exact against this semantics. Accumulator and
+operand widths follow \S8.
+
+\textbf{Canonical scale split (v4.4; encoder-side).} Because $e$ and $o$
+enter only as $e+o$, the relabeling $e \mapsto e+\delta$,
+$o_c \mapsto o_c-\delta$ applied to every live chunk of a row preserves
+every denotation exactly --- head unit, twist, and tail digits are
+untouched, so it is not a re-encoding. It is feasible exactly for
+\[
+  \delta \;\in\; \bigl[\,\max_c o_c - 3,\ \ \min_c o_c\,\bigr],
+\]
+the extrema taken over the row's \emph{live} chunks; $\mathsf{ZERO}$
+chunks carry no octave field (\S5) and constrain nothing. The row's
+occupied span $\max_c o_c - \min_c o_c$ is invariant, so a row spanning
+the full menu admits only $\delta=0$. Encoders \SHOULD{} emit the
+canonical representative $\delta = \min_c o_c$, leaving
+$\min_c o_c = 0$ over live chunks, and \SHOULD{} carry $e=0$ for a row
+with no live chunk (whose exponent is otherwise unobservable); this
+makes the stream a function of the weights rather than of encoder
+search order, and minimizes the pre-scale integer accumulator, whose
+magnitude grows with $2^{\max_c o_c}$. Decoders \MUST{} accept any
+feasible split: the choice is value-neutral (\S1), no stored value
+depends on it, and every stream written before this version decodes
+unchanged.
+
+\textbf{Fractional positions (transient arithmetic only).} Digit
+positions $k<0$ --- localization at the ramified prime, denominators
+restricted to powers of $(1{+}i)$ --- are conformant in
+\emph{transient} arithmetic: accumulators, operand products, and the
+gating path, where odd power-of-two shifts land past the radix point.
+Uniqueness and contraction for two-sided strings inherit from the
+integer case (a fractional representation is an integer-position value
+times a fixed power of the base; multiplying by $\bb^{F}$ clears every
+denominator), so the truncation ball of \S6 holds at every depth on
+one continuous append-only ladder. \emph{Stored} streams remain
+integer-position: fractional positions \MUSTNOT{} be serialized in any
+\S5--\S7 artifact. No stored format, rate, or measurement changes
+under this paragraph.
+
+\textbf{Two-sided strings (transient arithmetic).} Symmetrically,
+digit positions above the stored most-significant position extend
+\emph{range} at $\sqrt2$ per digit with no localization (values
+remain order elements): a transient value is a finite two-sided
+Laurent string in $\bb$, and the row exponent $e$ of this section is
+read as a whole-string shift on that object rather than a separate
+scale mechanism. Consequences, informative: a per-row power-of-two
+scale is a shared most-significant prefix factored out of a row (an
+entropy-coding choice governed by within-row octave spread, not a
+datapath fixture); accumulator dynamic-range growth is
+most-significant digits appearing at fold points, and MSD-first
+emission carries no overflow semantics beyond register width; direction
+resolution is constant per shell, so range never buys angular
+precision --- that axis is direction digits. The stored-stream rule is
+unchanged: serialized strings carry exactly the \S5--\S7 positions.
+\emph{(Generating implementation: \texttt{reference/gosper}, design
+note v0.4 \S3, suite B4.)} \emph{(Generating implementation:
+\texttt{reference/gosper/feldspar\_ops\_suite.py} suites B2/B4/B5:
+400/400 fractional round-trips with the full digit set; the
+power-of-two identity $2=\bb^{2}\!\cdot\!(-i)$ as a string operation,
+100/100; residual-add closure at mixed fractional depths, 300/300.)}
+
+\section{Row header}
+
+Per row: scale exponent $e$ anchoring the octave menu of the tensor class
+(default $4$ octaves; the menu is spent \emph{per chunk}, as the octave
+$o$ of \S4 --- it is not a second row-level scale), rate class identifier
+(\S6), and support-menu identifier (\S7). Glued pairs (\S6) \MUST{} lie within a single row and share
+$(e,\;\text{class})$.
+
+\textbf{Chunk serialization (normative; v4.2).} Each chunk is
+serialized as one 5-bit field encoding $\mathsf{ZERO}$ (value $0$) or
+the head unit index plus one ($1$--$24$), followed --- for a live chunk
+only --- by the 2-bit octave, the twist bit where the class's twist is
+free, and $2$ bits per tail digit; for a glued pair both 5-bit fields
+lead, then the shared position-$0$ digit when both chunks are live,
+then each live chunk's remaining fields. This is exactly
+$\lceil\log_2(\text{code count})\rceil$ bits per chunk and matches the
+parenthesized fixed-width column of the \S6 table at every class
+(C0: 8, C1: 10, C2: 12, C3: 14, C4: 16 bits per chunk). \emph{Defect
+record:} the v3.0--v4.1 reference stream (minors 0 and 1) spent a
+separate 1-bit zero flag plus a 5-bit unit field --- one bit per chunk
+($0.25$ bpw) MORE than this document's own serialized column at every
+class; the ``$+0.35$ bpw serialization overhead'' reported against the
+coded rate through 2026-08-15 was that defect plus per-row headers.
+Streams written under this paragraph carry minor $2$; readers \MUST{}
+continue to read minors $0$ and $1$ (every earlier container serves
+unchanged, at its own rate).
+
+\section{Rate classes}
+
+A rate class fixes, per row: the twist menu ($t$ fixed to $0$, or free),
+the tail length $T$, and glue on/off. Glue couples chunk pairs (topology
+\MUST{} be chunks $2m,2m{+}1$ within the row; no other pairing is
+defined) by the $E_8$ congruence: the position-$0$ tail digits of the two
+chunks \MUST{} be equal, and are serialized once per pair. Glue requires
+$T\ge 1$ and matched $(t,T)$ across the pair; a pair containing
+$\mathsf{ZERO}$ carries no glue digit and decodes independently.
+
+Normative base menu (code counts include $\mathsf{ZERO}$ and the 4-octave
+row menu; rates are $\log_2$ code counts per chunk over 4 weights;
+serialized fixed-width figures in parentheses):
+
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+class & twist & $T$ & glue & bits/weight \\
+\midrule
+C0$^{-}$ (24-cell) & fixed & 0 & --- & $1.65$\ \ ($1.75$) \\
+C0 (base, two-shell) & free & 0 & --- & $1.90$\ \ ($2.00$) \\
+C1g & free & 1 & on & $2.15$\ \ ($2.25$) \\
+C1 & free & 1 & --- & $2.40$\ \ ($2.50$) \\
+C2g & free & 2 & on & $2.65$\ \ ($2.75$) \\
+C2 & free & 2 & --- & $2.90$\ \ ($3.00$) \\
+C3g & free & 3 & on & $3.15$\ \ ($3.25$) \\
+C3 & free & 3 & --- & $3.40$\ \ ($3.50$) \\
+C4g & free & 4 & on & $3.65$\ \ ($3.75$) \\
+C4 & free & 4 & --- & $3.90$\ \ ($4.00$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+C0 is the system-of-record operating point ($193$ codes,
+$\log_2 193 = 7.59$ bits/chunk $= 1.898$ bits/weight). Classes extend
+upward by appending digits; the quarter-bit rungs are glue ($+0.25$) and
+the twist restriction ($-0.25$). Implementations \MUST{} support C0 and
+\SHOULD{} support the full table. Under the closed-world rule (\S1)
+the table IS the set of conformant classes: an unlisted tail length is
+non-conformant until listed. v4.1 lists $T=3,4$ (serialization ids
+6--9, appended; every earlier stream's class byte is unchanged) so that
+quality-first rate solving has headroom to find a near-lossless
+operating point rather than an artificial ceiling; the ladder kernel's
+maximum depth and accumulator width (\S8) extend accordingly
+($(t{+}T)_{\max}=5$). Distortion figures per class are
+direct-encode figures; elastic-serving claims are governed by the
+served-distortion paragraph below.
+
+\textbf{Truncation and promotion (normative).} Degraded operating points
+\MUST{} be suffix truncations: dropping tail digits (finest first), then
+glue, then twist freedom, in that order. Promotion \MUST{} append digits
+and \MUSTNOT{} re-encode surviving symbols. Coded (glue) digits \MUST{}
+occupy only the shared finest positions of their block, so that per-row
+promotion above them never re-solves a coded block; deeper block codes
+(depth $\ge 2$ Plotkin/Barnes--Wall coupling) \MAY{} be defined by a future
+tensor-class profile under the same layering rule and the scale-homogeneity
+rule (one binade per coupled block), and are not part of this version.
+
+\textbf{Served distortion (normative).} Truncation is an exact projection
+along the digit fibration, not a nearest-point projection. A codeword
+stored at a fine class and served with $j$ tail digits dropped incurs
+additional distortion relative to direct encoding at the served class,
+measured at $\approx 2.7$--$3.5$\,dB on uniform inputs
+(Table~\ref{tab:served}). Distortion claims for truncation-served
+operating points \MUST{} quote truncation-served figures, not
+direct-encode figures. Two serving modes are distinguished:
+\emph{terminal demotion} (the dropped suffix will never be applied) and
+\emph{completable serving} (the suffix will later be applied, e.g.\
+precision-axis drafting, elastic promote-on-demand). The mitigations
+below are mode-dependent; in completable serving the penalty is not a
+loss to repair but the draft-quality-per-digit input to the acceptance
+model.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+dropped digits $j$ & MSE$_{\text{trunc}}$ & MSE$_{\text{Voronoi}}$ &
+penalty (dB) & bias share & after bias removal (dB) \\
+\midrule
+1 & 0.9698 & 0.4341 & 3.49 & 38.9\% & 1.35 \\
+2 & 1.7160 & 0.8654 & 2.97 & 21.9\% & 1.90 \\
+3 & 3.2200 & 1.7343 & 2.69 & 11.7\% & 2.15 \\
+4 & 7.7247 & 3.4685 & 3.48 & 24.3\% & 2.27 \\
+\bottomrule
+\end{tabular}
+\caption{Truncation-served error versus direct Voronoi encoding at
+$\bb^{\,j}\Hu$ (matched volume). Uniform-input Monte Carlo,
+$N=2\times10^{5}$, nearest-codeword storage; reproduced by two
+independent implementations with disjoint seeds (2026-08-09).}
+\label{tab:served}
+\end{table}
+
+\textbf{Truncation centroid term (optional; normative if implemented).}
+The expected dropped-suffix value for $j$ dropped digits is the constant
+\[
+c_j \;=\; \sum_{k<j} \bb^{\,k}\,\bar d, \qquad
+\bar d \;=\; \bigl(\tfrac12,\ \tfrac14,\ \tfrac14,\ 0\bigr),
+\]
+sitting inside the chunk's twist frame: the weight-space bias of a
+truncated chunk is $\bb^{\,t} c_j$, dyadic for both twists (e.g.\
+$\bb\,c_1 = (-\tfrac14,-\tfrac34,-\tfrac14,-\tfrac14)$). A conformant
+decoder serving a truncated string \MUST{} add the correction per row
+and activation block as two pooled terms,
+$\bigl\langle c_j,\ \textstyle\sum_{t=0\ \text{chunks}} x\bigr\rangle +
+ \bigl\langle \bb\,c_j,\ \textstyle\sum_{t=1\ \text{chunks}} x\bigr\rangle$,
+computed with shifts and adds only and scaled by the row binade like any
+other contribution. The correction is applied at serve time and
+\MUSTNOT{} be folded into stored strings. Measured recovery:
+$\sim$1.3--2.0\,dB of the penalty (the bias share of
+Table~\ref{tab:served}). The glue digit is a position-$0$ digit and needs
+no special case. The term is valid in both serving modes---it is an
+additive side-term with an exactly known value, so completable serving
+stays exact via $y_{\text{exact}} = y_{\text{draft}} +
+(\text{suffix term} - \text{centroid term})$, the subtraction costing the
+same one pooled operation. Whether the corrected draft improves
+acceptance rates in drafting is open (G6).
+
+\textbf{Demote-time settle (non-normative; terminal demotion only).} The
+residual $\sim$1.3--2.3\,dB after bias removal is the tile-versus-Voronoi
+shape price and is removable only by re-choosing the dropped digits at
+demote time ($4^{j}$ candidates per chunk, select-add compares). Settle
+rewrites the served digits, which are then no longer a prefix of the
+stored string: it \MUSTNOT{} be used in completable serving, where
+$\text{prefix}' + \text{suffix} \neq$ the fine value. In terminal
+demotion it alters no stored data and costs encoder-side search at
+demote. Recorded as an implementation option, not a requirement.
+
+\subsection{Ternary tensor-class profile (classes T1, T2) --- v4.7}
+\label{sec:ternary}
+
+A \emph{tensor-class profile} fixes the weight codeword set for the rows
+that declare its classes (the \S1 exception); row headers, the
+chunk-of-four organization, the per-row class byte, containers and claim
+machinery are unchanged. This section defines the TERNARY profile
+(David's proposal v0.1, 2026-08-19; generating implementation
+\texttt{fspec3.ternary}, C reader goldens bit-exact).
+
+\textbf{Value form.} A chunk is four trit strings. Each weight is
+$w = \sum_{k=1}^{d} t_k\,2^{\,1-k}$ with $t_k \in \{-1,0,+1\}$ and $d$
+the class depth: T1 has $d=1$ (per-weight values $\{0,\pm1\}$ times the
+row scale $2^{e}$), T2 has $d=2$ (adds the half-pitch plane). Stored
+strings \MUST{} be in non-adjacent form (NAF); a stored string violating
+NAF is an invalid stream. \emph{(Recorded consequence: at $d=2$ NAF
+excludes $(1,1)=3/2$, so the value set is $\{0,\pm\tfrac12,\pm1\}$ ---
+five values. A non-NAF depth-2 variant admitting $\pm\tfrac32$ is a
+NAMED EXTENSION requiring a new class id, never a change to T2; keeper
+decision 2026-08-23.)}
+
+\textbf{No octave, menu, glue or twist.} Ternary classes carry $o=0$,
+support-menu byte $0$, no glue and no twist; the \S5 row header keeps
+its layout (the per-row class byte selects the depth).
+
+\textbf{Serialization.} Class ids 10 (T1) and 11 (T2) are appended to
+the \S6 id table. The body is plane-major: plane $k$ holds the $k$-th
+trits of every chunk of the row; trits pack five per byte
+($\mathrm{byte} = \sum_{i=0}^{4}(t_i{+}1)\,3^{i} \le 242$), each plane
+padded per row to a byte boundary. One family per stream: Hurwitz and
+ternary classes \MUSTNOT{} mix within one stream (mixing across streams
+of one container is unrestricted). A pre-v4.7 reader rejects ids
+$\ge 10$ as unknown --- the intended failure.
+
+\textbf{Plane-drop truncation.} Dropping trailing planes of a T2 row
+yields a valid T1 row (prefix semantics) --- the \S6 degraded operating
+point for this family; it is a truncation, never a re-encode, and is
+subject to the same loud-labeling rules as every degraded point.
+
+\textbf{Rate.} Payload $1.6$ bits per weight per plane ($8$ bits per
+$5$ trits); enumerative bounds $4\log_2 3 \approx 6.34$ (T1) and
+$4\log_2 5 \approx 9.29$ (T2) bits per chunk.
+
+\textbf{Datapath.} The product against a ternary row is
+sign-select-and-add per plane, planes combined with one shift
+(multiplier-free by construction); conformance remains value-based
+(\S1): any realization of the same exact values is conformant. T-class
+weights decode exactly, so the \S12--\S16 profile applies unchanged
+(the weight code is orthogonal to the profile's declared width vector).
+
+\section{Support classes (pruning)}
+
+Pruning is symbol-menu restriction. Normative menus: full ($24$ units);
+cross ($8$ axis units, $2$ live coordinates per chunk pair under glue,
+$1$ per chunk otherwise); $\mathsf{ZERO}$-augmented variants for chunk
+sparsity. A support class \MUST{} be expressible as a sub-menu of
+Appendix~A together with a $\mathsf{ZERO}$ policy; encoders \MUSTNOT{}
+delete individual codewords outside menu structure. Glued pairs take a
+single joint support class; glue with mixed support is not defined in this
+version.
+
+\section{Datapath requirements}
+
+Per activation 4-block and token, the datapath computes ladder levels
+$x^{(m)}=\bar\bb^{\,m}x$ for $m$ up to the row-maximal depth
+($t{+}T$), each level two adds and two subs, amortized over all rows
+reading the block. The chunk inner product is the sum of its symbol
+contributions, each a select against the appropriate ladder level. Cost
+model: $1{+}T$ selected additions per nonzero chunk plus ladder
+amortization.
+
+Operand magnitude grows by at most one bit per ladder level. Accumulator
+width \MUST{} satisfy
+$W \ge W_{\mathrm{act}} + (t{+}T)_{\max} + \lceil\log_2 K\rceil + 1$
+($W_{\mathrm{act}}$ = the operand width actually in use; under the exact
+profile that is the activation's own length, never a rounded one)
+for row length $K$ chunks, pending re-derivation of the formal overflow
+proof parameterized by ladder depth (open item G4, \S11); until G4 closes,
+implementations \MUST{} use this conservative bound and \MUSTNOT{} quote
+the v2-era silicon figures for tail classes.
+
+Glue imposes no datapath requirement: coded constraints bind at encoding
+time, and stored strings execute identically at any class.
+
+\textbf{Datapath asymmetry (normative).} The \S8 form is
+$\langle\text{codeword},\ \text{integer 4-block}\rangle$: one operand is
+a codeword, the other an integer activation block. A weight matmul fits
+this form exactly. A product of two activations (e.g.\ QK scoring)
+does not: one operand \MUST{} be placed on the codebook, and at any
+finite rate class that placement is lossy. (The v2 answer does not
+port: v2's activation factorization was lossless; a v3 codeword is a
+rate-class object.) A conformant engine \MUST{} declare which operand
+it codes.
+
+\textbf{Coded-product closure and the conjugated-form score.} Once
+both operands are coded, the score arithmetic is native. For coded
+values $p=\bb^{a}u$, $q=\bb^{b}v$ ($u,v$ units, $a,b$ octave counts):
+$\bb^{-(a+b)}(p\,\bar q)$ and $\bb^{-(a+b)}(p\,q)$ lie in the unit
+group $2T$, and $\Re(p\,\bar q)=\langle p,q\rangle$ --- the
+attention-score identity. Established by exhaustive census over all
+$24\times24$ unit pairs and exponents $a,b\in\{0,\dots,4\}$ (14{,}400
+cases per form, no exceptions), and extended to all exponents by the
+twist-table identity $u\,\bb^{m}=\bb^{m}c^{m}(u)$ with
+$c(u)=\bb^{-1}u\,\bb$ a unit-to-unit map of period 4: the census range
+covers a full twist period, so closure at all octave offsets follows
+from unit-group closure. Under the weights+attention and profile claim
+classes, QK scoring with both operands coded \MUST{} be realized in
+this conjugated form --- one unit-table product, one octave sum, one
+real-part read per 4-block; no other coded--coded scoring datapath is
+defined. The asymmetry rule above is unchanged: coding the activation
+operand remains lossy at any finite rate class and \MUST{} be
+declared. \emph{(Generating implementation:
+\texttt{reference/gosper/feldspar\_ops\_suite.py} suites A2/A3/F1.)}
+
+\subsection{Attention operand encoding}
+
+Attention operands are encoded as ordinary rate-class objects reusing
+the \S5 row-header structure: one exponent per head vector, one octave
+per chunk, symbols from a declared rate class. No new format machinery
+is introduced. Operand encoding happens per token at inference time;
+unlike weight encoding (\S10), it is invisible in every stored
+artifact. An implementation using an approximate operand encoder (any
+procedure other than the exact weighted argmin) \MUST{} declare the
+approximation. \emph{Note (measured, engine arm, gpt2-124M C2): an
+undeclared octave-heuristic encoder cost $+0.22$ nll versus the true
+argmin while producing identical artifacts --- the declaration
+requirement exists because nothing else can surface this.}
+
+\subsection{KV cache}
+
+K is stored as codeword symbols with a per-position, per-head exponent.
+The cache \MUSTNOT{} be re-clamped, re-scaled, or rewritten after
+write; exponent reconciliation across positions happens at read time
+against the reading window. (This keeps a served cache identical to
+what was written; long contexts cannot silently drift as later
+positions widen the exponent range.) V \MUST{} be stored as codeword
+symbols with the same per-position, per-head exponent structure as K
+(coded V). Exact-integer transport of V is NOT conformant in v4.0
+(it was a declared alternative in v3.2--v3.5; the measured ordering
+that motivated it --- coded K with exact-int V $+0.667$ vs fully coded
+$+0.724$ nll on the engine arm --- is recorded in \S8.2's note as the
+price of the pin, to be revisited by revision if it proves material). \emph{Note (measured,
+engine arm, C2): fully coded K,V cost $+0.724$ nll vs the fp32-attention
+control; coded K with exact-integer V, $+0.667$.}
+
+\subsection{Attention-weight application}
+
+The AV mix \MUST{} use the attention weight rounded to a power of two
+(the pinned VALUE); the multiplier-free realization applies it by
+shift-add, and an engine that multiplies by the same power of two
+computes the same value and forfeits only the claim (\S1). Bounded-width
+fixed-point weight schemes are non-conformant because they compute a
+DIFFERENT value from the pinned power-of-two weight, not because they
+multiply. \emph{Note (measured, engine arm): the
+conformant pow2 scheme also measured better than $2^{-14}$ fixed point
+(5.2749 vs 5.4922 with K,V coded; 4.9412 vs 5.1914 with exact-int V),
+inverting the v2-era $+0.34$ cost of pow2 attention weights.}
+
+\subsection{Softmax (no exclusion, v4.5)}
+
+The softmax IS a codec path: under every attention claim it is the
+exact base-2 softmax of \S12 (exact $2^{s_i-s_{\max}}$ as a shift times
+pinned constants, exact integer numerator and denominator, the pinned
+Newton reciprocal). The v3.2--v4.4 ``softmax exclusion'' --- which let
+an attention claim stand with a floating-point softmax --- is REMOVED:
+a floating-point softmax is non-conformant under any attention claim
+and may exist only as a declared exit that claims nothing. (David,
+2026-08-18: the softmax has no reason to get an exception.)
+
+\section{Symbol exposure to the lossless layer}
+
+The serialized stream \MUST{} preserve symbol boundaries (zero flag, twist
+bit, unit index, tail digits, glue digits) such that the entropy layer can
+model each axis separately and conditionally. The fixed-width figures of
+\S6 are the uncoded fallback; the recorded C0 rate assumes the entropy
+layer. Context modeling over the address trie (conditioning digit
+distributions on parent-tile and neighbor statistics) is an entropy-layer
+concern and requires no change to this specification.
+
+\section{Encoder validity and decode procedures}
+
+Any stream satisfying \S3--\S7 is valid regardless of how it was
+produced. Weight-encoder search strategy remains non-normative: weights
+are encoded once, offline, and a poor encoder is visible in the
+artifact. Inference-time \emph{operand} encoders are the exception and
+carry the \S8.1 declaration duty.
+Informative reference procedures: head decode by correlation bank against
+the $24$-unit table (both shells via one ladder level); glue decode by four
+coset hypotheses, two 4-dimensional decodes each, least total distance;
+tail decode greedy per position; exact nearest-code search for deep strings
+by coarse-to-fine branch and bound with prefix distance as the admissible
+bound, with neighbor-tile probes at boundaries (open item G2).
+
+\textbf{Digit extraction by residue decode (reference procedure).}
+Greedy extraction needs no search: $\bb\Hu$ is the unique two-sided
+maximal ideal above 2, $\Hu/\bb\Hu\cong\mathbb{F}_4$, and the digit
+of $x=a+b\mathrm{i}+c\mathrm{j}+d\mathrm{k}$ is its residue in that
+field, read by two $\mathbb{F}_2$-linear functionals:
+$u=(a{+}b{+}c{+}d)\bmod 2$ and $v=$ the halves flag, with
+$(u,v)=(0,0),(1,0),(0,1),(1,1)$ selecting the digits
+$0,\,1,\,\delta_{10},\,\delta_{11}$ of \S2 respectively. In the
+doubled-integer representation $v$ is bit~0 of any coordinate and $u$
+is bit~1 of the four-way sum. This is equivalent to the division
+algorithm on every Hurwitz element (exhaustively verified on a
+6{,}496-point box against both the design-note division algorithm and
+this specification's reference extractor); a pairwise-tap variant
+$(a{+}b,\ c{+}d)$ is \emph{not} equivalent (witness $\bb\delta_{10}$)
+and \MUSTNOT{} be used. \emph{(Generating implementation:
+\texttt{reference/gosper} suite B7.)}
+
+\textbf{Streaming operators (informative; constraint normative in
+G13).} Digit-serial \emph{ingestion} of coded operands into
+interval-state operators (products, averages, the two-port cube) is
+conformant and exact; results are held as exact interval state and
+emitted as $\bb$-digits only at collapse. See G13 for the constraint
+and the certified alternatives (value certificate; truncated emission
+under \S6).
+
+\textbf{Tile adjacency (informative; input to G2).} At any depth the
+digit partition is a lattice tiling by congruent cells, so the
+adjacency graph is vertex-transitive and is the orbit of one constant
+offset stencil, replicated across scales by self-similarity. The exact
+stencil is 86 offsets for the normative digit set (norm profile
+$1{:}22,\ 2{:}12,\ 3{:}40,\ 4{:}4,\ 5{:}8$; two of the 24 units are
+not contacts) and 6 for the planar Gaussian analogue; neighbor
+enumeration is one base-$\bb$ string add per offset. \emph{(Suite
+B6.)}
+
+\section{Open items}
+
+\textbf{G2} tile-boundary characterization and neighbor-probe set (gates
+two-sided proximity claims only). \textbf{G3} measurements (i)--(v) as
+registered in Program Framing v0.1 \S8. \textbf{G4} overflow-proof
+re-parameterization by ladder depth; deliverable is the width table
+(depth vs.\ required width) replacing \S8's conservative bound.
+\textbf{G5} carry-form error-feedback accumulation (the residual as a
+numeral; draining as carry propagation) is an engine-layer candidate and
+does not affect this specification. \textbf{G6} re-measurement of the
+served-distortion penalty and centroid recovery on real weight
+distributions (converted checkpoint, Hessian-weighted error);
+Table~\ref{tab:served} is uniform-input Monte Carlo and weight-shaped
+inputs can move it. Sub-item \textbf{G6b}: (i) whether in-codebook QAT
+against the truncation-served objective learns the bias away,
+interacting with the centroid term; (ii) whether the centroid-corrected
+draft improves acceptance rates in completable serving
+(shadow-drafting harness)---the corrected draft is
+$\mathbb{E}[\text{fine}\mid\text{prefix}]$ under the digit prior, better
+in mean square, but acceptance is the deciding metric. Bands \MUST{} be
+pre-registered before running.
+
+\textbf{G7 --- angular budget for attention operands.} Measured
+(engine arm): $\sim$91\% of coded-K error energy is angular
+($\approx 13^\circ$ RMS misdirection per 4-block) because the rate
+classes are product codes that spend bits on per-chunk radius while QK
+consumes only the global direction. Does an attention-specific support
+class that carries magnitude once per vector and spends the codeword
+budget on angle beat the general rate class at matched rate? Interacts
+with deep-tail ($T>2$) work, which buys angular resolution directly;
+the two \SHOULD{} be evaluated together. \textbf{G8 --- RETIRED in v4.0} (the snapped normalization scale class
+was removed; no claim, no measurement). \textbf{G9 --- span and fraction registration} (\S12): select
+$(S,f)$ per model from measured per-head score-span distributions;
+guard rule pending measurement: $S \ge \lceil\log_2 N\rceil + 10$,
+default $(S,f)=(30,8)$. \textbf{G10 --- bit-reproducibility
+conformance}: two independent implementations on distinct platforms,
+identical coded streams and boundary inputs, \MUST{} produce
+bit-identical logits, attention probabilities (as
+numerator/denominator pairs), and block outputs; the \S12--\S16
+profile \MUSTNOT{} be claimed before one such demonstration exists.
+\textbf{G12 --- RETIRED in v4.0} (the snapped gate class was removed;
+the exact CSD gate is pinned). \textbf{G11 --- DRoPE-removal heal band}: for checkpoints trained with
+rotary position embeddings, the profile's position treatment
+\emph{none} (DRoPE: positional embeddings dropped entirely) requires
+in-codebook training to heal the removal; bands \MUST{} be
+pre-registered before the healed model is quoted.
+\textbf{G13 --- open-interval $\bb$-digit emission: CLOSED NEGATIVE
+(2026-08-15), re-scoped.} Emit-when-certain of \emph{individual}
+$\bb$-digits from a still-open interval is unsound in this numeral
+system, independent of any boundary treatment: base-$\bb$ carries
+propagate upward without bound (a norm-1 perturbation of a random
+Hurwitz value changes a digit at position $\ge 6$ in $\approx 38\%$
+of cases, measured; witness a value of norm 42 whose top digit sits at
+position 18 with that term alone of norm 512, cancelled by the lower
+digits), so the map value $\mapsto$ digit$_p$ is discontinuous on a
+dense set for every $p$ and no tail bound finalizes a high digit.
+Depth-$m$ tiles are the sets sharing the \emph{lowest} $m$ digits;
+containment of a ball in one tile of the scaled value certifies nothing
+about a high digit. \emph{Normative consequence (streaming
+constraint):} a streaming operator's result \MUSTNOT{} be emitted as
+$\bb$-digits before its interval state has collapsed to a point;
+digits are extracted at collapse (LSD-first residue decode). Before
+collapse the conformant outputs are (a) the \emph{value certificate}
+--- exact accumulator plus exact tail bound, which downstream skip,
+compare, and truncation decisions consume directly --- and (b)
+\emph{certified truncated emission}: the expansion of the accumulator
+truncated at a declared position, carried together with its ball and
+consumed downstream as a certified-approximate value under the \S6
+served-distortion semantics, never as a prefix of the true expansion.
+Operators therefore compose stage-by-stage (each to collapse or to
+declared truncation), not by $\bb$-digit dataflow between open
+intervals; scalar (binary/CSD) streams are unaffected --- their cells
+are intervals with point boundaries and the linear-fractional state
+carries no upward digit carries --- so the reciprocal, division, and
+nonlinearity programs stream as before. \emph{Future extension,
+informative:} a redundant $\bb$-digit alphabet (overlapping cells,
+the classical carry-free route in exact real arithmetic) is the one
+remedy not excluded by this result; whether a redundant Hurwitz digit
+set tiles with overlap is well-posed and open, and is the research
+question to pursue if mid-stream digit output is ever load-bearing.
+\emph{(Generating implementation: \texttt{reference/gosper/gosper\_engine.py},
+suite G13.)}
+\textbf{G14 --- digit-serial carry-chain adder in base
+$\bb$}: addition is validated at value level only; a streaming adder
+is unbuilt. \textbf{G15 --- streamed square root}: the rsqrt path has a
+validated streamed divide but no square-root continued fraction; the
+Appendix~\ref{app:tables} seed-table route stands until one exists. \textbf{G16 ---
+composed quaternion two-port cube}: the quaternion digit extractor
+and the heterogeneous interval engine are each validated but not
+composed; deferred-collapse two-stream products (division,
+transcendental programs) run per component until composition lands.
+\textbf{G17 --- rotational-view clearance: MEASURED (2026-08-15),
+FAIL, and no longer gating.} Pre-registered instrument (exact
+containment probes on the $\bb^{-16}$ fine lattice, IFS-uniform tile
+sampling, $N=10^{5}$ over 32 shards, depth 6): fraction of points with
+clearance below $0.05\times$pitch, single-view $0.936\pm0.003$ vs
+best-of-5 $0.720\pm0.008$ --- ratio $1.30\times$ against the
+pre-registered $10\times$; fitted collar exponent single $0.20$,
+best-of-5 $0.95$ against the pre-registered $1.5$. Views therefore
+give a modest, real reduction of near-boundary mass and are
+\emph{shelved}; the redundant-digit route is not shelved. Since G13
+closed negative on carries rather than boundaries, this measurement
+in any case no longer decides anything on the emission path.
+E8-coded emission was analyzed and \emph{shelved} 2026-08-14 on
+rate--distortion grounds ($E_8$ vs $D_4$ shaping differential
+$\approx0.29$\,dB $\approx0.05$ bpw against a nonuniform fractional
+dial), its algebra fully certified (16-digit alphabet, four XOR-plane
+decode, global termination); re-open conditions recorded in the
+design note.
+All bands
+pre-registered before measurement, per the standing convention.
+
+\section{Integer inference profile: score semantics and exact softmax}
+
+\emph{Sections \S12--\S16 define the EXACT inference profile --- the
+\emph{profile} claim class, and the program's target (David, 2026-08-18):
+every intermediate result of the forward is exact and in-codebook
+format (an element of $\mathcal{H}[1/\bb]$ --- a finite $\bb$-adic
+Hurwitz string, equivalently an exact dyadic), no floating point
+anywhere, and every truncation is a pinned, declared operation, so the
+whole forward is bit-reproducible from the token ids. Widths arise only
+from declared definitions: every value is renormalized to the
+checkpoint's declared significance (\texttt{val\_width} bits; an
+arithmetic right shift, floor toward $-\infty$) after each arithmetic
+operation, and the Newton reciprocal, reciprocal-square-root and base-2
+exponential run at their declared accumulator, seed and constant
+widths. Throughout \S12--\S16, ``no requantization'' means no
+truncation beyond these declared operations. \emph{(v4.6 correction and
+defect record: v4.5 stated that activations are never shortened and
+that activation length grows additively with depth. That sentence was
+normatively false of both implementations from the day they were
+written --- the reference (\texttt{fspec3/profile.py}) and the engine
+crate both renormalize every value to 62 significant bits after every
+operation, and the G10 bit-identity gate could not detect a deviation
+both sides share. v4.6 replaces unbounded significance with DECLARED
+significance; the 2026-08-18 pinned sentence is retired by David's
+decision, 2026-08-23.)} Engines MAY realize the pinned values with integer
+multipliers (bit-exactness is the criterion, \S1); a select/add/shift
+fabric realization MUST exist (the \S15 realization) but need not be
+the one in production. The profile is DRAFT-NORMATIVE in this revision:
+its architecture is normative for implementers building against it, but
+the profile \MUSTNOT{} be claimed until the Appendix~\ref{app:tables}
+constants are issued and one G10 bit-identity demonstration exists.
+Nothing in \S12--\S16 changes stored formats, rate classes, code
+counts, truncation/promotion mechanics, or any v3.1 Table~1 figure;
+every v3.1-valid stream serves under the profile without re-encoding.}
+
+\textbf{The per-checkpoint width vector (v4.6).} A profile checkpoint
+\MUST{} declare, in its profile record, the width vector
+$W = (\texttt{val\_width}, \texttt{acc\_width}, \texttt{seed\_width},
+\texttt{exp2\_width}, \texttt{exp2\_k})$. A profile record lacking
+\texttt{val\_width} declares $\texttt{val\_width} = 62$ (the implicit
+width of every pre-v4.6 checkpoint; no existing container changes). The
+pinned procedures of \S13--\S15 are evaluated at exactly these widths;
+two checkpoints identical except in $W$ are different models, exactly
+as they would be under different pinned constants. This specification
+imposes no bounds on $W$: any finite positive widths define a valid
+model, and quality at a given $W$ is a property to be measured, never a
+conformance condition (\S1). An engine declares the width range it
+supports in its conformance declaration; refusing a checkpoint whose
+$W$ lies outside that range is conformant, and executing it at any
+width other than the declared one is not. For checkpoints identical
+except in $W$, evaluation at a wider width is a valid referee for a
+narrower one --- its exact output is a certified basis for the narrow
+model's deviation --- and narrow-width quality claims SHOULD record the
+referee width.
+
+\textbf{Exact dyadic scores.} Under the profile, activations are exact
+elements of $\mathcal{H}[1/\bb]$; with weights coded per \S3--\S4 every
+attention-logit contribution has the form $(\pm x_i \pm x_j)\,2^{p}$
+and every logit is an exact dyadic on the grid $2^{p_{\min}}\mathbb{Z}$,
+$p_{\min}$ the least position present in the operands. Scores
+\MUSTNOT{} be rounded off this grid --- or anywhere --- before the
+exponential.
+
+\textbf{Base-2 convention and the export fold.} The profile softmax is
+base~2: attention weights are proportional to $2^{s_i}$. A checkpoint
+trained with base-$e$ softmax is served distribution-identically by
+folding $1/\ln 2$ into the query projection at codec export time. The
+fold \MUST{} be applied in the export path and \MUSTNOT{} be written
+back to the source checkpoint (a folded checkpoint is wrong for any
+layer still serving in floating point; the checkpoint stays base-$e$
+clean, the coded stream carries the fold). Under subsequent
+in-codebook training the constant is absorbed into learned query norms.
+
+\textbf{Exact base-2 exponential (v4.5; replaces the windowed
+table semantics).} For an exact dyadic exponent $x = n + \sum_{k\ge1}
+b_k 2^{-k}$ ($n=\lfloor x\rfloor$, finitely many fractional bits),
+$2^{x} := 2^{n}\prod_{k:\,b_k=1} c_k$ where $c_k$ are the pinned
+constants of Appendix~\ref{app:tables} (dyadic approximations of
+$2^{2^{-k}}$ at the pinned width, part of the model definition exactly
+as weights are), $2^{n}$ is a shift (a two-position string shift with
+an $i^{n}$ twist, \S4), and the running product is truncated to the
+declared accumulator width $W$ after each factor (floor to $W$
+fractional bits --- the operation's own width, exactly as the Newton
+procedures below; the exponent $x$ is never rounded, so no activation
+is further rounded --- it enters at the declared significance; pinned
+2026-08-18, amended v4.6). No window: a very negative
+$s_i-s_{\max}$ is a very small exact number, not a dropped term. Evaluation: (1) running maximum on the score grid, exact
+subtraction; (2) $2^{s_i-s_{\max}}$ as above; (3) numerator and
+denominator accumulate as exact dyadics anchored at the running
+maximum (renormalization on a maximum update is an exact shift); (4)
+with the value cache coded, each product $2^{s_i-s_{\max}} v_i$ is the
+\S8 datapath with roles exchanged. Layers claiming the profile require
+coded V and coded K; an uncoded KV cache is out of profile. The
+v3.2--v4.4 windowed semantics (span $S$, $2^{f}$-entry fractional table
+indexed by a rounded fraction) dropped terms and rounded the fraction ---
+both truncations --- and are REMOVED.
+
+\textbf{Probability normalization.} Division by the denominator $Z$ is
+the single step whose result is not the exact real quotient: one
+pinned reciprocal per (token, head), an exact dyadic by definition. The reciprocal \MUST{} be the fixed-point Newton
+reciprocal: seed from a $2^{8}$-entry table on $[1,2)$ (normative per
+Appendix~\ref{app:tables}) after count-leading-zeros normalization,
+followed by exactly two Newton iterations at the declared accumulator
+width; the products fall under the \S15 allowance. No other
+reciprocal is conformant in v4.0 (integer division with
+round-to-nearest-even, deferred rounding, and the streamed
+linear-fractional reciprocal were declared alternatives in v3.2--v3.5;
+the streamed form remains validated in \texttt{reference/gosper} and is
+the natural candidate should a revision admit a second mode). Library
+transcendental calls and hardware floating-point division \MUSTNOT{}
+appear on the profile path.
+
+\textbf{Position treatment.} Under the profile claim class, position
+information \MUST{} enter through exactly one of three pinned paths,
+selected by the checkpoint, not by the implementation:
+(a)~\emph{learned-at-embedding-boundary} --- additive learned position
+embeddings enter through the out-of-scope embedding path and need no
+profile arithmetic; (b)~\emph{none} (DRoPE) --- positions removed by
+the G11 in-codebook heal; (c)~\emph{fixed-point rotary} --- for
+rotary-trained checkpoints served without the heal, rotary \MUST{} be
+computed inside the profile region as follows and no other way. Let
+$q$ (and $k$) be the exact coded-projection output. For each pair
+$(x_i, x_{i+D_h/2})$ and position $p$, with per-pair angle
+$\theta_{p,i} = p\,\Theta^{-2i/D_h}$ ($\Theta$ the checkpoint's rope
+base): $x_i' = x_i c - x_{i+D_h/2}\, s$, $x_{i+D_h/2}' = x_{i+D_h/2}\,c
++ x_i\, s$, where $c,s$ are the cosine and sine of $\theta_{p,i}$
+taken from a normative table (Appendix~\ref{app:tables}) at fraction
+$f_r = 12$ bits, indexed by $(p, i)$ modulo the checkpoint's declared
+context; the four products per pair are exact products of exact dyadics,
+accumulated exactly at the declared significance (v4.6). Rotary products enter the \S15 budget as
+their own counted line ($2 D_h$ per head per token, q and k). The
+HF \emph{rotate-half} pairing $(i, i{+}D_h/2)$ is pinned; interleaved
+pairing is not conformant. Serving a rotary checkpoint with the
+rotation in floating point --- inside or beside the profile region ---
+is NOT conformant in v4.0 (v3.2--v3.5's \emph{out-of-profile} option is
+withdrawn). Path (c) is understood as transitional. \textbf{(d) codebook rotors
+(PINNED, v4.5 --- the target; David, 2026-08-18: RoPE should be
+codebook rotors).} Position enters by rotating $q$ and $k$ with unit
+rotors from the codebook, acting on the codec's own 4-real chunk (the
+quaternion of \S4), not on a rotate-half pair. For each head and each
+chunk $c$ ($D_h/4$ per head) the checkpoint declares a generator
+$\rho_{h,c}$ in the 24-unit table (Appendix~A); the rotor at position
+$p$ is $R_{p} = \rho^{\,p}$ and it LEFT-multiplies the chunk,
+$q_c \mapsto R_p\, q_c$, $k_c \mapsto R_t\, k_c$ --- an exact 4-D
+rotation realized by the unit-table product (one twist-table lookup
+per digit, \S8; no cosine/sine table, no requantization). Because
+$|\rho|=1$ the conjugated-form score of \S8 depends only on the
+relative rotor: $\mathrm{Re}(R_p q_c\,\overline{R_t k_c}) =
+\mathrm{Re}(q_c\bar k_c\,\bar\rho^{\,t}\rho^{\,p}) =
+\mathrm{Re}(q_c \bar k_c\, \rho^{\,p-t})$ for $p \ge t$; the K cache
+stores $R_t k$ exactly. Consequence, stated: units have order dividing
+12, so the code is periodic in $p$ with the generator's order (position
+modulo $\le 12$ per chunk); this is the pinned default because it is
+exact and length-neutral. Declared extension (not the default): a
+$\bb$-scaled generator $\rho = \bb\,u$ ($|\rho|^2 = 2$) with the K-side
+rotor $\rho^{\,t}2^{-t}$ (an exact shift), which keeps the relative
+form exact but lowers the K strings' least position by $t$ per
+position. Generators outside the unit table (e.g.\ norm-5 elements
+with irrational argument) are NOT conformant: their norm compensation
+is not dyadic. A rotary-trained checkpoint does not match (d) as
+trained; (d) is for in-codebook trained or healed checkpoints (G11).
+(c) remains conformant meanwhile.
+
+\section{Integer inference profile: normalization arithmetic}
+
+For RMSNorm over $d$ activations of $b$ bits, the sum of squares is an
+exact integer of width $2b + \lceil\log_2 d\rceil$; squaring \MAY{} use
+a $2^b$-entry table (value-neutral: identical integers). LayerNorm mean subtraction is exact integer
+arithmetic at the same widths. The per-token scale
+$\alpha = 1/\sqrt{v}$ is computed by count-leading-zeros exponent
+extraction and a $2^8$-entry reciprocal-square-root seed table over
+$[1,2)$ refined by exactly two Newton iterations (halving is a shift;
+products fall under \S15); the seed table is normative per
+Appendix~\ref{app:tables}. The iteration count is pinned, not
+declared.
+
+\textbf{Export folds.} Three constants \MUST{} be folded at codec
+export, none at serve time, none written back to the checkpoint:
+$1/\ln 2$ into the query projection (base conversion); $\sqrt{d}$ into
+the normalization gain (no division by $d$ ever occurs); the post-fold
+gain into the adjacent coded weight matrix.
+
+\textbf{Non-deferrability.} The normalization scale feeds
+nonlinearities and, on pre-attention norms, acts as a per-token
+temperature on the score row; it \MUST{} be applied at its layer
+position (counted in \S15).
+
+\textbf{No snapped scale class.} The v3.2--v3.5 optional
+power-of-two--snapped normalization scale (G8) is REMOVED in v4.0: it
+was a lossy alternative to an exact path, admitted as a declared
+option, and such options are exactly what this revision eliminates.
+The exact scale above is the only conformant one. (Recorded: it was
+never claimed; its band was never measured.)
+
+\section{Integer inference profile: elementwise nonlinearities and gating}
+
+\textbf{Exact served nonlinearity (v4.5; replaces table semantics).}
+Each served activation function is a pinned exact procedure on exact
+dyadics. The SiLU/SwiGLU family is served in base 2 with two export
+folds and no $\ln 2$ at serve time: the gate projection carries
+$1/\ln 2$ (so its output is $u = x/\ln 2$), the up projection carries
+$\ln 2$, and the served gate function is $\varphi(u) = u\cdot\sigma_2(u)$,
+$\sigma_2(u) = 1/(1 + 2^{-u})$; then $\varphi(u)\cdot(\ln 2\, W_{\text{up}}x)
+= x\,\sigma(x)\cdot W_{\text{up}}x$ exactly, the checkpoint's SwiGLU.
+The base-2 exponential is the exact one of \S12 and the reciprocal the
+pinned Newton reciprocal of \S12. Both folds are export-time constants
+of the coded stream (never written back to the checkpoint), exactly as
+the query fold. The implementation is bit-exact against that procedure; no
+claim of exactness against the real-valued function is made or needed.
+The v4.0--v4.4 clamp-plus-table form (a $2^{12}$-entry table indexed by
+the activation rounded to $(16,8)$) rounded its INPUT and is REMOVED
+--- a table indexed by a rounded activation is a requantization. The
+declaration names the function family. Library transcendentals (\texttt{erff},
+\texttt{tanhf}, any elementwise math call) \MUSTNOT{} appear on the
+profile path. (Serving stacks today disagree about GELU itself ---
+erf form vs.\ tanh approximation, per framework and kernel; the
+declaration pins one served function per tensor class, removing a
+cross-platform divergence that exists independent of this codec.)
+Piecewise-linear interpolation \MUSTNOT{} be used. There is no
+clamp, no requantization ahead of the nonlinearity, and no table
+indexed by an activation.
+
+\textbf{One served-nonlinearity mode.} The exact procedure above
+is the ONLY conformant served nonlinearity in v4.5. The streamed
+piecewise linear-fractional mode admitted as a declared alternative in
+v3.3--v3.5 is withdrawn from the normative text (its validation ---
+five-piece swish, locked coefficients, left-piece knot ownership, suite
+C6 --- stands in \texttt{reference/gosper} as the candidate should a
+revision admit a second mode; knot ownership stays recorded so that
+re-admission is a one-line change).
+
+\textbf{The gating product.} SwiGLU-family blocks compute
+$W_{\text{down}}\bigl(\sigma\text{-gate}(W_{\text{gate}}x)\odot
+(W_{\text{up}}x)\bigr)$. The Hadamard product is a genuinely new
+operation class: a per-lane data--data product, $d_{\text{ffn}}$
+multiplies per token per block, between two exact values (the exact
+product enters the coded $W_{\text{down}}$; no requantization, v4.5).
+No ladder trick applies --- neither operand
+is coded --- so the exact treatment admits it into the \S15 budget as
+its own declared line.
+
+\textbf{The gating product is the exact CSD gate (pinned).} Under the
+profile claim class the gating product \MUST{} be realized exactly with
+no multiply and no snap loss, as follows. The gate value is recoded as canonical signed digits
+(trits $c_i\in\{-1,0,1\}$ over powers of two, nonadjacent form); the
+central-scalar identity $2^{-1}=i\,\bb^{-2}$ then reduces the product
+with a coded up-value to a term list --- per nonzero trit: one sign,
+one period-4 twist by $i^{\,i}$, one two-position string shift (odd
+shifts landing on the \S4 fractional positions). Expected nonzero-trit
+density $\approx 0.36$; the gating line leaves the \S15 multiply
+budget entirely, with the served gate function unchanged (the recode
+is exact). The recode is of the EXACT gate value (finitely many
+trits); the v4.0--v4.4 declared recode depth (a truncation of the gate)
+is REMOVED (v4.5).
+\emph{(Generating implementation:
+\texttt{reference/gosper/feldspar\_ops\_suite.py} suites D4/F2: 500/500
+exact nonadjacent recodes, density $0.359$; 300/300 exact
+scalar-times-string products with re-emission.)}
+
+\textbf{No snapped gate class.} The v3.2--v3.5 sign--power-of-two--snapped
+gate (G12) is REMOVED in v4.0: with the exact CSD gate available it was
+a lossy cost option, and lossy options are not conformance choices.
+(Recorded: never claimed; band never measured.)
+
+\section{Integer inference profile: multiply allowance}
+
+This section describes the multiplier-free REALIZATION of the profile
+(the \S1 implementability property and the \texttt{multiplier\_free}
+claim); an engine that realizes the same pinned values with multipliers
+is conformant to the profile and declares the claim \texttt{no} (\S1,
+v4.3). In that realization: all matrix, scoring,
+and aggregation arithmetic is selection, addition, subtraction, shift,
+and comparison; the only multiplies present are per-token scalar-gain
+applications with their Newton refinements (\S12--\S13) and the
+elementwise gating products (\S14), in a counted budget the
+implementation \MUST{} declare \emph{per operation class}. Reference
+count at $d_{\text{model}}{=}4096$, 32 heads,
+$d_{\text{ffn}}{=}11{,}008$, per token per block: norm scale
+$2d_{\text{model}} = 8192$ (shifts under the G8 snapped class);
+attention $1/Z$ application $4096$; SwiGLU gating product $0$ (the exact CSD gate is shift-class;
+$11{,}008$ under the v3.2 counted class, retained for comparison);
+rotary (path (c) only) $2 D_h \times (H + H_{kv})$ ($\sim 1.0\times10^{4}$
+at the reference shape; zero under paths (a)/(b));
+Newton refinements $\sim 150$; total $\sim 2.34\times 10^{4}$
+($\sim 1.24\times 10^{4}$ for GELU stacks) against
+$\sim 2.0\times 10^{8}$ add-class operations
+($\sim 1.2\times 10^{-4}$). This is the same operation class, at
+comparable or smaller counts, as the per-token dequantization scales
+and activation gating of ordinary int8 serving.
+
+\textbf{Fully multiplier-free tier: withdrawn as a contingent claim.}
+v3.2--v3.5 offered a tier in which every budget line becomes shift-class
+if three snapped classes passed their bands. v4.0 removes the snapped
+classes, so the tier as stated no longer exists; the remaining
+multiplies (norm scale, $1/Z$ application, Newton refinements) are the
+counted budget above and are declared per class. A future revision may
+pin an exact shift-class replacement for any line it can, at which
+point the count drops without a gate.
+
+\section{Exact inference profile: the residual stream and boundaries}
+
+The activation and residual stream are EXACT: every activation is an
+element of $\mathcal{H}[1/\bb]$ carried at its full length; there is no
+activation format, no requantization after a GEMV, no boundary
+conversion. Embedding and unembedding are IN scope: the token table
+and the head are coded tensors (a lookup is a row decode; the head is
+a coded GEMV) --- v4.5 removes their v4.0--v4.4 out-of-scope
+floating-point allowance. Residual adds are exact adds. Length grows
+additively with depth (each pinned nonlinearity contributes at most its
+declared accumulator width plus the operand length); an implementation
+declares the widths it uses and \MUSTNOT{} shorten an activation to fit
+them --- an overflow is a declaration defect: widen. The profile region
+is therefore bit-reproducible from the token ids alone (G10).
+\textbf{The v4.0--v4.4 activation format $(16,8)$ with RNE requantization
+is REMOVED} (David, 2026-08-18: there should be no requant).
+
+\appendix
+\section{Canonical unit table}
+
+Indices $0$--$7$: $\pm1,\pm i,\pm j,\pm k$ in the order
+$1,-1,i,-i,j,-j,k,-k$. Indices $8$--$23$: $\tfrac12(\pm1\pm i\pm j\pm k)$
+in lexicographic sign order $(+{+}{+}{+}),(+{+}{+}{-}),\dots,({-}{-}{-}{-})$.
+The digit representatives satisfy $\delta_{10}=$ index $8$,
+$\delta_{11}=$ index $9$.
+
+\section{Profile tables (TO BE ISSUED)}\label{app:tables}
+
+The normative pinned constants referenced by \S12--\S14 --- the
+base-2 exponential constants $c_k \approx 2^{2^{-k}}$ at their pinned
+width (v4.5), the $2^{8}$-entry reciprocal seed table, the $2^{8}$-entry
+reciprocal-square-root seed table, the fixed-point rotary cosine/sine
+table at $f_r=12$ (\S12 path (c), transitional) and the codebook-rotor
+definition (\S12 path (d), when pinned) --- are issued with the revision
+that first permits profile claims. Until this appendix carries them, the profile is
+draft-normative and \MUSTNOT{} be claimed (G10). Tables are generated
+from the reference implementation, never hand-transcribed.
+
+\section{Change log}
+
+v4.7 (2026-08-23): the ternary tensor-class profile (\S6.1, classes
+T1/T2, ids 10/11 appended; \S1 scalar-grid exception for tensor-class
+profiles). Additive: no existing stream, rate figure or reader changes;
+pre-v4.7 readers reject ids $\ge 10$ as unknown. NAF pinned; the
+depth-2 non-NAF value set recorded as a named extension.
+
+v4.6 (2026-08-23; this entry added in v4.7 --- a v4.6 keeper omission):
+the never-shortened sentence of \S12 retired (defect: both
+implementations renormalize every value to 62 significant bits);
+activations carry a DECLARED significance; the per-checkpoint width
+vector (val\_width, acc\_width, seed\_width, exp2\_width, exp2\_k)
+normative, absent val\_width $= 62$; no spec-imposed width bounds;
+wider-width evaluation blessed as referee.
+
+v4.5 (2026-08-18): the profile is the EXACT inference profile (David,
+2026-08-18): every intermediate value exact and in-codebook, no floating
+point anywhere, NO requantization/truncation/snapping of any activation;
+engines may use integer multipliers if bit-exact, a select/add fabric
+realization must exist. Removed as defects: \S15's activation format
+$(16,8)$ with RNE requantization after every GEMV; \S12's windowed
+softmax semantics and rounded-fraction $2^{f}$ table (replaced by the
+exact base-2 exponential: shift times pinned constants $c_k$, product
+at the declared width $W$); \S14's
+clamp-plus-table nonlinearity (replaced by the exact
+$x\,\sigma(x)$ procedure via the base-2 exponential and the pinned
+Newton reciprocal), the requantized Hadamard product and the CSD recode
+depth; \S12(c)'s requantizations; \S15's out-of-scope floating-point
+embedding/unembedding (now coded, in scope); \S8.4's softmax exclusion
+(the softmax is a codec path under every attention claim; \S1 claim
+classes reworded). Added: \S12 path (d) codebook rotors, PINNED: per-(head, chunk) unit
+generator from Appendix~A, $R_p=\rho^p$ left-multiplying the 4-real
+chunk, exact relative-rotor score; periodic in $p$ by construction;
+$\bb$-scaled generators a declared extension. No stored-format, rate,
+code-count or measurement change; the profile remains draft-normative
+(Appendix~B constants unissued, G10 owed). v4.4 archived.
+
+v4.4 (2026-08-16): clarification, no format change. \S4's value
+semantics gave the denotation of a stored chunk as $2^{e}V$, with no
+place for the per-chunk octave that \S5 has serialized since v3.0 (2
+bits per live chunk) and that the \S6 code counts require
+(C0 $=193=48\times4$ octaves $+\ \mathsf{ZERO}$). \S4 now states the
+denotation as $2^{\,e+o}V$ and \S5 says the octave menu is spent per
+chunk. This was recorded as implementation reading R1 in
+\texttt{spec/registry.md} from v3.0 and flagged there as a candidate
+clarification for v3.1; it is landed here. Every existing stream,
+reader, rate figure, and measurement is unchanged --- the document now
+says what all of them already did. Added in the same section: the
+canonical scale split, a \SHOULD{} that pins the value-neutral
+$(e,o)$ relabeling freedom so a stream is a function of the weights
+rather than of encoder search order; decoders \MUST{} accept any
+feasible split, so no earlier stream is affected. Also corrected, with
+no change of meaning: a dropped clause in \S4's opening sentence, and
+$17$ literal U+2014 em-dashes that the document has carried since the
+v3 line and that the TeX font could not represent --- they were absent
+from every built PDF through v4.3, so those passages rendered with the
+punctuation missing.
+
+v4.3 (2026-08-16): clarification, no format change (David: v4.2's
+closed-world wording over-restricted beyond intent). \S1 hard
+constraints rewritten as three distinct statements: exactness is the
+conformance condition (dequantize-and-multiply and other realizations
+of the SAME pinned value are conformant); multiplier-free
+implementability is a normative property of the codec (every pinned
+path \MUST{} admit a select/add/sub/shift/compare realization; revisions
+\MUSTNOT{} break it); \texttt{multiplier\_free} is an engine claim
+declared truthfully, never a conformance condition. \S8.3 and \S15
+reworded accordingly (their prohibitions are about computed VALUES;
+their multiply counts describe the multiplier-free realization). Snapping
+and any value-changing shortcut remain non-conformant. Consistent with
+the working rules (\texttt{CLAUDE.md} rule 4) that predate v4.0.
+
+v4.2 (2026-08-15): chunk serialization pinned in \S5 as the packed
+5-bit (ZERO$|$unit+1) lead field --- $\lceil\log_2 \text{count}\rceil$
+bits per chunk, equal to the \S6 table's serialized column at every
+class. Defect recorded: the reference stream had spent one extra bit
+per chunk since v3.0 (separate zero flag), i.e. $0.25$ bpw over the
+document's own figure; found by the rate-accounting audit. Stream
+minor 2; minors 0/1 remain readable. Reference writer/reader, C stream
+reader, and goldens (11 packed + 3 legacy streams) verified bit-exact
+in the same commit. No rate-class, code-count, or measurement change;
+serialized rates of NEW containers drop by $0.22$--$0.25$ bpw.
+
+v4.1 (2026-08-15): rate ladder extended upward per \S6's own rule ---
+classes C3g/C3/C4g/C4 ($T=3,4$; $3.15$--$3.90$ coded bpw) listed with
+serialization ids 6--9 appended (no existing stream changes); ladder
+depth $(t{+}T)_{\max}=5$, accumulator width per \S8. Motivation
+(David): quality-first rate targets need the codec to be able to reach
+a near-lossless operating point for models that require it; the
+implementation's $T\le2$ pin was an artificial ceiling, not a codec
+limit. Reference (\texttt{fspec3}), stream reader, ladder kernel, and
+golden fixtures extended in the same commit.
+
+v4.0 (2026-08-15): \textbf{closed-world revision} (David: write the
+spec too tight and relax by measured revision, rather than leave
+\MAY{} room that lets behavior drift). No stored format, rate class,
+code count, or measurement changes --- every v3.x stream serves
+unchanged --- but what ``conformant'' MEANS changes, hence the major
+bump. \S1: \MAY{} restricted to value-neutral choices; silence is
+prohibition; the three claim classes (weights-only, weights+attention,
+profile) are the only declared choice. Pinned to one behavior each:
+glue topology; centroid correction under truncation-serving; conjugated
+QK form under coded--coded scoring; V storage (coded); the softmax
+reciprocal (fixed-point Newton, $2^8$ seed, exactly two iterations);
+rsqrt Newton count (two); position treatment (learned-at-boundary, DRoPE, or a
+PINNED fixed-point rotary --- exact integer $2\times2$ rotations from a
+normative $f_r{=}12$ cos/sin table, rotate-half pairing, on the \S15
+budget --- so rotary checkpoints are servable under the profile today
+without floating point; out-of-profile rotary withdrawn); served nonlinearity (table
+mode only); the gating product (exact CSD gate); activation format
+$(16,8)$ with RNE requantization and no saturation. Removed: the
+snapped normalization-scale class (G8) and snapped gate class (G12) ---
+lossy options are not conformance choices --- and with them the
+contingent fully-multiplier-free tier as a contingent claim; the LFT
+nonlinearity mode and the alternate reciprocals withdrawn from
+normative text (validated code retained as candidates for measured
+re-admission). Relaxation path: a revision admits a second behavior
+only with a measured justification.
+
+v3.5 (2026-08-15): streaming layer implemented
+(\texttt{reference/gosper/gosper\_engine.py}: digit-serial adder,
+composed quaternion cube, streamed sqrt/rsqrt, SwiGLU chain end to
+end; suite 27/27) and its limit found and recorded. G13 CLOSED
+NEGATIVE: per-digit MSD-first emission from an open interval is
+unsound (unbounded upward carries; measured); normative streaming
+constraint added --- results emit as $\bb$-digits only at collapse,
+with the value certificate and \S6-style certified truncated emission
+as the pre-collapse outputs; redundant-digit alphabets pointed to as
+the one open extension. G17 measured (N=$10^{5}$): FAIL, views
+shelved, no longer gating. \S11 streaming note. No stored format,
+rate, code count, or measurement changes; codec major stays 3.
+
+v3.4 (2026-08-15): disposition of the Gosper design-note revision v0.4
+(approved 2026-08-15; suite 22/22, generating implementation
+\texttt{reference/gosper}). \S4: two-sided (Laurent) strings admitted
+in transient arithmetic --- range upward at $\sqrt2$/digit, the row
+exponent read as a whole-string shift; stored positions unchanged.
+\S11: digit extraction by two-parity-bit residue decode recorded as
+the reference procedure (verified equivalent to the division
+algorithm; the pairwise-tap variant recorded as non-equivalent and
+forbidden); exact tile-adjacency stencil recorded as G2 input.
+Open items: G13 route list gains the view family; G17 (rotational-view
+clearance) pre-registered; E8-coded emission shelved with its census
+passed. No stored format, rate class, code count, or measurement
+changes; codec major stays 3. Input: gosper-revision-proposal-v0.4
+(ingest, 2026-08-15), disposed by the keeper on David's go.
+
+v3.3.1 (2026-08-12): editorial errata; NO normative meaning changes,
+no format, rate, or measurement changes. Cross-reference corrections
+found by audit against the paper line: the profile-table appendix was
+cited as ``Appendix~C'' throughout while the lettering makes it
+Appendix~B (the change log is C) --- the citations now resolve through
+a label, so the letter cannot drift again, and this matters because
+profile claimability is gated on those tables issuing; the profile
+span was cited \S12--\S15 while it runs \S12--\S16; three
+references to the multiply allowance cited \S14 (elementwise
+nonlinearities and gating) instead of \S15; G8 cited a subsection
+\S13.5 that does not exist; the v3.3 change-log entry cited \S13 for
+additions that landed in \S14. Root cause: the profile sections were
+drafted against a section map one lower than the final numbering, so
+internal references into \S13--\S15 were shifted by one; every
+profile cross-reference has now been checked individually. v3.3 is
+retained in spec/archive as the superseded record.
+
+v3.3 (2026-08-12): Gosper-arithmetic disposition (design note v0.3 +
+exact-arithmetic suite, 20/20 reproduced; generating implementation
+committed at \texttt{reference/gosper/}). Fractional digit positions
+admitted in transient arithmetic only, stored streams unchanged
+(\S4). Coded-product closure census and the conjugated-form QK score
+added to \S8.2 (exhaustive over a full twist period, extended to all
+octave offsets by the period-4 twist-table identity); asymmetry and
+declaration duties unchanged. Exact CSD gate class added (\S14):
+gating leaves the multiply budget with no snap loss via
+$2^{-1}=i\,\bb^{-2}$; the G12 snapped class reframed as a cost
+option and the \S15 contingent tier no longer depends on gate-snap
+loss. Streamed piecewise linear-fractional nonlinearity mode added
+(\S14) as a declared alternative to clamp-plus-table, with normative
+left-piece knot ownership; streamed LFT reciprocal added to the
+conformant $Z$-normalization modes (\S13). Open items G13--G16 added (open-interval
+$\bb$-emission, carry-chain adder, streamed sqrt, composed quaternion
+cube). No change to stored formats, rate classes, or any v3.1/v3.2
+measured figure. Input: gosper-hurwitz-design-v0.3 (ingest,
+2026-08-12), disposed by the keeper on David's go.
+
+v3.2 (2026-08-10): scope amended to cover activation operands of coded
+matmuls including attention (the v3.0/v3.1 narrowing to weight tensors
+silently dropped v2's attention machinery; repaired). Datapath
+asymmetry made normative; attention operand encoding, KV-cache rules,
+pow2 shift-add AV mandate (measured inversion of the v2-era cost
+recorded), and softmax exclusion added (\S8.1--\S8.4); inference-time
+operand encoders carry a declaration duty (\S10). Integer inference
+profile added DRAFT-NORMATIVE (\S12--\S16): dyadic score grid, base-2
+windowed-sum softmax with certified truncation and export-time
+$1/\ln 2$ fold, exact-integer evaluation at declared $(S,f)$,
+clamp-plus-table nonlinearity semantics with interpolation forbidden
+and the SwiGLU gating product as its own counted operation class
+(zero for GELU stacks; sign--pow2--snapped gate class gated by G12),
+declared position treatment including DRoPE removal, integer
+normalization with export folds, per-class multiply allowance with a
+contingent fully multiplier-free tier (joint G8+G12+snapped-Z pass),
+fixed activation/residual format with pinned boundary rounding;
+profile claimable only after Appendix~\ref{app:tables} issuance and a G10
+demonstration. Open items G7--G12 added. (Revised same day to
+incorporate the gating draft-2 before first release; v3.2 never
+shipped without it.) Exact
+integer transport scoped out of the \S1 scalar-grid prohibition. No
+change to stored formats, rates, or v3.1 measurements. Inputs: the
+attention-operands memo (engine arm, measured) and the integer
+inference profile draft-1, disposed by the keeper on David's go.
+
+v3.1 (2026-08-09): served-distortion accounting added
+(truncation-served figures are normative for elastic-serving claims);
+optional truncation centroid term specified; demote-time settle recorded
+as a non-normative terminal-demotion option; open item G6 added. No
+change to stored formats, rates, or truncation/promotion mechanics;
+measurements verified by two independent implementations.
+
+v3.0 (2026-08-09): positional representation adopted; completeness of
+$(\bb,\mathcal{D})$ verified and made normative; RVQ residual staging
+removed (subsumed by tail digits); glue classes introduced; storage/address
+map separation made normative; truncation/promotion semantics unified.
+
+\end{document}

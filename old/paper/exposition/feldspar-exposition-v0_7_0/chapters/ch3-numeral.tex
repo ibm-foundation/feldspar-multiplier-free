@@ -1,0 +1,222 @@
+\chapter{The Numeral System}
+\label{ch:numeral}
+
+Chapter~\ref{ch:algebra} built the codebook: a finite, group-structured
+set of directions. This chapter builds the object that, as of framing
+v0.1 and codec spec v3.0, contains it: a positional numeral system over
+the Hurwitz order, in which a quantized weight chunk is a finite digit
+string, the codebook is the string's most significant symbol, and
+precision below the codebook is string length. The construction rests
+on one element and one theorem.
+
+\section{The element: $\pi = 1+i$}
+
+$\pi = 1+i$ has reduced norm 2 and $\pi^2 = 2i$; it generates the
+unique two-sided ideal of $\Hq$ above 2 (Chapter~\ref{ch:algebra}
+already used both facts). Three consequences organize everything that
+follows.
+
+\begin{description}
+\item[Self-similarity.] Multiplication by $\pi$ maps $\Hq$ onto a copy
+of itself rotated and scaled by $\sqrt2$. The lattice contains an
+infinite tower of $\sqrt2$-scaled copies of itself, one per power of
+$\pi$ --- the geometric skeleton a positional system needs, in the
+same way $10\mathbb{Z} \subset \mathbb{Z}$ underlies decimal.
+\item[A four-element residue field.] $\Hq/\pi\Hq \cong \mathbb{F}_4$:
+four residue classes, so a digit --- one representative per class ---
+costs exactly \textbf{two bits}.
+\item[A free adjoint.] For a codeword $c$ and an activation block $x$,
+$\langle \pi c, x\rangle = \langle c, \conjq{\pi}x\rangle$, and
+$\conjq{\pi}x = (1{-}i)x$ works out to two additions and two
+subtractions on coordinate pairs --- a butterfly. A power of the base
+on the weight side becomes a precomputed ladder level on the
+activation side, shared across every row that reads the block. This
+is the entire arithmetic price of positional structure.
+\end{description}
+
+\section{The numeral system and its gate}
+
+A weight chunk is written as
+\begin{equation}
+  w \;=\; 2^{e} \sum_{k=0}^{L-1} \beta^{k} d_k,
+  \qquad d_k \in \Dset, \qquad
+  \beta = -(1{+}i), \quad
+  \Dset = \Bigl\{\,0,\; 1,\; \tfrac{1+i+j+k}{2},\;
+  \tfrac{1+i+j-k}{2}\Bigr\},
+  \label{eq:numeral}
+\end{equation}
+base powers multiplying digits from the left, $2^{e}$ the per-row
+binade. Because $\Dset$ holds one representative per residue class of
+$\Hq/\beta\Hq$, the digit at each position is forced by the residue of
+what remains --- uniqueness is automatic. The substantive claim is
+\emph{existence}: that greedy extraction
+$x \mapsto \beta^{-1}(x - d(x))$ terminates for every $x \in \Hq$, so
+that every Hurwitz quaternion has a finite expansion.
+
+This claim gated the entire framing (pre-registered check G1), and for
+a specific reason: the commutative precedent says the details matter.
+Every Gaussian integer has a unique finite expansion in base $-1{+}i$
+with digits $\{0,1\}$ \citep{penney1965, knuth1997seminumerical,
+katai1975canonical} --- and \emph{no} such expansion in base $1{+}i$.
+The base sign is decisive in $\mathbb{Z}[i]$, so it had to be checked
+in $\Hq$, together with the digit-set choice, before anything was
+built on top.
+
+\paragraph{Why the check is a proof.} Termination reduces to a finite
+computation by a contraction argument. With unit digits, one greedy
+step satisfies $|h| \le (|x|+1)/\sqrt2$, which contracts strictly
+whenever $|x| > 1+\sqrt2$; every trajectory therefore enters, and
+never leaves, the ball $N(x) \le (1+\sqrt2)^2 < 5.83$. Exhaustive
+cycle-freeness over that ball --- checked with margin over the 625
+elements with $N \le 8$, by memoized depth-first search --- proves
+termination for \emph{all} of $\Hq$, not for a sample. Round-trips on
+3000 random elements of coordinate magnitude up to 500 (exact
+rational arithmetic; observed string lengths $\le 27 \approx
+\log_{\sqrt2}|x| + O(1)$) are confirmation on top of the proof, not
+the proof.
+
+\paragraph{The census and the theorem.} The full search space --- one
+unit representative per nonzero residue class (8 choices each, $512$
+digit sets), both base signs, both side conventions --- is 2048
+configurations, each decided exhaustively:
+
+\begin{center}
+\small
+\begin{tabular}{lcc}
+\toprule
+ & $+(1{+}i)$ & $-(1{+}i)$ \\
+\midrule
+left  & 0 / 512 & 480 / 512 \\
+right & 0 / 512 & 480 / 512 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{theorem}[Digit completeness; gate G1, closed 2026-08-09]
+\label{thm:sumzero}
+For base $+(1{+}i)$ no unit digit set is complete. For base
+$-(1{+}i)$, a unit digit set $\{0, u_1, u_2, u_3\}$ is complete if
+and only if $u_1 + u_2 + u_3 \ne 0$. Exactly 32 sets fail --- the
+sum-zero triples --- and completeness is independent of the side
+convention. The obstruction in every failing set is a 3-cycle through
+the three nonzero residue classes.
+\end{theorem}
+
+Two readings of the theorem are worth recording. First, the Gaussian
+precedent transferred without modification into a non-commutative
+maximal order: the base sign is decisive, universally. Second, the
+canonical cube-root digit set $\{1, \omega, \omega^2\}$ satisfies
+$1 + \omega + \omega^2 = 0$ and is therefore precisely the archetypal
+\emph{failure} --- the algebraically prettiest choice is the one that
+does not work, a standing caution about letting elegance pick
+constants. The normative $\Dset$ in \eqref{eq:numeral} is the
+lexicographically first passing set with head digit 1; as it happens,
+all its nonzero digits lie in the positive-real half-space. The left
+convention was fixed not by completeness (passing sets pass on both
+sides) but by the datapath: the left form's adjoint is exactly the
+activation-side butterfly ladder.
+
+Regime annotations, per program convention: the positive base is
+shelved as dead \emph{within the regime of unit digit sets and norm-2
+base}, by exhaustion, and not pronounced dead beyond it; non-unit
+digit representatives are unexplored (and the contraction ball grows
+with digit norm, so any future exploration must re-derive the ball
+before trusting an exhaustive check); redundant signed-digit systems
+are shelved without a run, since a canonical unique system exists.
+
+\section{What a digit position buys}
+
+Three ways to read one position of the string, all the same fact:
+
+\paragraph{Scale.} Each position is a factor $\sqrt2$ in amplitude.
+Two positions make one octave times a unit ($\pi^2 = 2i$, the $i$
+absorbed by the direction gauge), so the digit ladder interleaves the
+octave ladder at half steps --- odd positions are \emph{semi-octaves}.
+
+\paragraph{Rate.} One digit costs 2 bits over 4 dimensions $=$ 0.5
+bits per weight, and buys a $\sqrt2$ amplitude refinement $=$
+3.01\,dB of quantization MSE --- exactly the rate--distortion slope of
+6.02\,dB per bit per dimension, with the $D_4$ packing gain riding on
+top at every rung. The slope is measured, not merely derived: the
+rate classes C0, C1, C2, and one further appended digit land on the
+$-6.02$\,dB-per-bit line, with a matched integer grid $+0.37$\,dB
+above it (Fig.~\ref{fig:rdladder}; \statusmeasured, program figure
+deck v2.0, 2026-08-11).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../../figures/imported/deck/deck_rd_ladder.png}
+  \caption{Accuracy is append-only, and on-slope: measured MSE of the
+  rate-class ladder against bits per weight. The matched integer grid
+  sits $+0.37$\,dB above the lattice ladder --- the $D_4$ packing gain,
+  visible. (Program figure deck v2.0, 2026-08-11.)}
+  \label{fig:rdladder}
+\end{figure}
+
+\paragraph{Volume.} Refining by one digit scales tiles by $1/\sqrt2$
+and 4-volume by $1/4$: every tile at level $k$ contains exactly four
+children at level $k{+}1$. The numeral system is simultaneously a
+branching-factor-4 spatial subdivision of weight space --- the fact
+the address reading of Chapter~\ref{ch:codec} builds on.
+
+The ladder does not stop at the units position. Localizing at the
+ramified prime admits digit positions $k < 0$ --- the same
+half-octave step, inward --- with uniqueness and contraction
+inherited from the integer case rather than re-proved; suffix
+truncation and fractional depth become one continuous append-only
+fidelity dial. Chapter~\ref{ch:gosper} develops this extension and
+the streaming arithmetic built on it.
+
+\section{Where the codebook sits: head and tail}
+
+The most significant digits are where symmetry pays. At the top of
+the string the codeword set is organized as the group orbits of
+Chapter~\ref{ch:algebra} --- sign $\times$ octave $\times$ twist
+$\times$ 24-unit direction --- which is what makes the decoder a
+correlation bank and the discrete move set a group action. Below the
+head, resolution is pure positional radix: digits append at 3\,dB
+each, indefinitely. The division of labor is principled: angular
+precision as a group orbit has a hard ceiling (finite subgroups of
+unit quaternions stop at the 600-cell), while the positional tail
+does not refine on the sphere --- it refines in full 4-space, radial
+and angular precision improving together as the string lengthens.
+The head/tail crossover is a spec constant per tensor class.
+
+The digit structure is visible on the codebook itself: under the
+address map, a unit's least-significant digit picks out which
+inscribed 16-cell it lies on --- the digit three-colors the 24-cell
+(Fig.~\ref{fig:sixteencell}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.5\textwidth]{../../figures/imported/deck/deck_16cell_digit.png}
+  \caption{One of the three 16-cells inscribed in the 24-cell,
+  highlighted: under the address map, a unit's least-significant digit
+  is which 16-cell it lies on. (Program figure deck v2.0,
+  2026-08-11.)}
+  \label{fig:sixteencell}
+\end{figure}
+
+One consequence of the numeral system, discovered during the G1
+verification, forced a normative split. Unit expansions in the raw
+system are not size-uniform --- the 24 units expand to between 1 and
+7 digits --- so the head is stored \emph{symbolically} (a 5-bit index
+into the canonical unit table) while the greedy expansion serves as
+the on-demand canonical \emph{address} for sorting, tries, and
+prefix bounds. Storage is symbolic; addressing is positional; the
+two maps are both normative and never confused
+(Chapter~\ref{ch:codec}).
+
+\section{A historical note}
+
+The only arithmetic primitive in the entire construction --- the
+two-add/two-subtract crossing --- is the FFT butterfly
+\citep{cooley1965algorithm}. The resemblance is structural, not
+incidental: Cooley--Tukey is decimation over a radix with partial
+results shared across the recursion; the present framing is
+decimation over the radix $\pi = 1{+}i$ with partial sums shared
+across prefix runs. Even the prime is the same --- radix-2 transforms
+over the Gaussian integers factor through $1{+}i$, the ramified prime
+above 2, here lifted from $\mathbb{Z}[i]$ to the Hurwitz order.
+Feldspar's GEMV is an FFT-shaped computation whose transform basis is
+the codebook's own numeral system.

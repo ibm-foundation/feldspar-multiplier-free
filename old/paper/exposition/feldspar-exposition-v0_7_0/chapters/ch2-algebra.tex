@@ -1,0 +1,301 @@
+\chapter{The Algebra: Hurwitz Quaternions and the 48-Cell Codebook}
+\label{ch:algebra}
+
+\section{The Hurwitz order}
+
+The quaternions $\mathbb{H}$ are the four-dimensional real algebra
+spanned by $1, i, j, k$ with $i^2 = j^2 = k^2 = ijk = -1$. Conjugation
+$\conjq{x}$ negates the imaginary part; the reduced norm
+$N(x) = x\conjq{x} = a^2+b^2+c^2+d^2$ is multiplicative:
+$N(xy) = N(x)N(y)$. Inner products linearize through the algebra:
+\begin{equation}
+  \langle x, y \rangle \;=\; \mathrm{Re}(\conjq{x}\,y),
+  \label{eq:iprod}
+\end{equation}
+an identity that will carry the entire execution scheme.
+
+The \emph{Hurwitz order} $\Hq$ \citep{hurwitz1896, conway2003quaternions}
+is the ring of quaternions whose coordinates are all integers or all
+half-integers:
+$\Hq = \mathbb{Z}\langle 1, i, j, \omega\rangle$ with
+$\omega = \tfrac12(1+i+j+k)$. It is a maximal order: a
+noncommutative analogue of the Gaussian integers, with unique
+factorization up to unit migration. Two of its features matter here.
+
+First, \textbf{its units}. $\Hq$ has exactly 24 units --- the 8
+Lipschitz units $\pm1, \pm i, \pm j, \pm k$ and the 16 half-integer
+points $\tfrac12(\pm1\pm i\pm j\pm k)$. Geometrically these are the
+vertices of the \emph{24-cell}, the self-dual regular 4-polytope; as a
+group they are the \emph{binary tetrahedral group} $2T$, the double
+cover of the rotation group of the tetrahedron. They are also precisely
+the minimal vectors of the $D_4$ lattice, the densest lattice packing in
+four dimensions \citep{conway1999sphere} --- which is why this vertex
+set keeps reappearing in quantization work \citep{conway1982voronoi,
+tseng2024quip}: it is the best possible ``unit sphere sampling'' of its
+size in dimension four.
+
+Second, \textbf{its arithmetic of two}. The element $\sigma = 1+i$ has
+norm 2 and generates the unique two-sided prime ideal above 2:
+$\sigma^2 = 2i$, so $\sigma$ is ``half of a factor of 2'' with an axis
+twist. Every $x \in \Hq$ factors as $\sigma^a$ times an element of odd
+norm --- a $\sigma$-adic valuation that will become the exponent field
+of the activation format.
+
+\begin{remark}
+The choice of dimension four is forced. The 24-cell is the unique
+regular polytope in any dimension above 2 whose vertex set closes
+associatively under a multiplication compatible with the ambient
+Euclidean structure. In dimension 2 the analogues are roots of unity,
+which offer too few directions per bit; in dimensions 3, 5, and
+beyond, no such object exists. Codebooks with both good covering and
+group structure exist only in $\mathbb{R}^4$.
+\end{remark}
+
+\section{From 24 to 48: the binary octahedral extension}
+
+The 24 units alone make a codebook with a defect: their norms are all 1,
+so scale must be carried entirely by a separate exponent, and directions
+midway between unit shells are expensive. Adjoining the $\sigma$-coset
+fixes this. Define
+\begin{equation}
+  \Vfour \;=\; \Vtwentyfour \,\cup\, \sigma\Vtwentyfour
+  \;=\; \bigl\{\, \sigma^{o}\,(-1)^{s}\, e_p\, \omega^{t} \;:\;
+  o,s \in \{0,1\},\ p \in \{0,\dots,3\},\ t \in \{0,1,2\} \,\bigr\},
+  \label{eq:v48}
+\end{equation}
+where $e_p \in \{1,i,j,k\}$ and $\omega$ has order 6 with
+$\omega^3 = -1$. The $o{=}1$ shell is the set of 24 norm-2 Hurwitz
+quaternions --- the $D_4$ root system itself. Projectively, $\Vfour$
+realizes the \emph{binary octahedral} structure $2O$ through the
+subgroup tower
+\begin{equation}
+  \{\pm 1\} \;\lhd\; Q_8 \;\lhd\; 2T \;\lhd\; 2O ,
+  \label{eq:tower}
+\end{equation}
+Each quotient in this tower is small ($2, 4, 3, 2$), which is why an
+element is named by four small indices --- octave $o$, sign $s$, axis
+$p$, trit $t$ --- and why, as \S\ref{sec:labelmul} works out in
+detail, multiplication reduces to simple per-index rules.
+
+A second fact matters for hardware. Every element of $\Vfour$,
+written in \emph{doubled coordinates} ($2x$, so half-integers are
+exact integers), has all four coordinates in $\{0, \pm1, \pm2\}$.
+Multiplying any quantity by a codebook coordinate therefore requires
+only a \emph{select} (is it zero?), a \emph{negate} (sign), and a
+\emph{shift-by-one} (is it $\pm2$?) --- no general multiplication, at
+any operand width.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{0.98\textwidth}{!}{\input{../../figures/fig-label-space}}
+  \caption{The codebook $\Vfour$, its canonical form, the 6-bit label,
+  and the closure law.}
+  \label{fig:labelspace}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.42\textwidth]{../../figures/imported/deck/deck_24cell_unit.png}\hfil
+  \includegraphics[width=0.42\textwidth]{../../figures/imported/deck/deck_24cell_shell2.png}
+  \caption{The 24-cell, projected to the plane. Left: the unit orbit
+  with one codebook direction highlighted. Right: the twist shell ---
+  the same 24 directions under multiplication by $\pi$, completing the
+  48-point two-shell head. (Program figure deck v2.0, 2026-08-11.)}
+  \label{fig:cell24}
+\end{figure}
+
+\section{The 6-bit label and the zero symbol}
+
+The canonical form \eqref{eq:v48} packs into six bits \specref{5.2}:
+\begin{equation}
+  \mathrm{code} \;=\; (o \ll 5)\;|\;(s \ll 4)\;|\;(p \ll 2)\;|\;t .
+\end{equation}
+Codes whose trit field is 3 do not name codebook elements; exactly 48 of
+64 codes are valid. Rather than waste the gap, the 16 invalid codes are
+reserved as the \emph{zero symbol}: a reader must decode any such code
+to the null coordinate, and an encoder writing a zero (or pruned) chunk
+must emit the canonical zero record \specref{5.2}. Sparsity is thus a
+first-class citizen of the label space --- a fact the compression
+pipeline of Chapter~\ref{ch:pipeline} exploits aggressively.
+
+Conjugation, which the inner-product identity \eqref{eq:iprod} makes
+ubiquitous, is an \emph{involution on labels}: a 64-entry table $\CONJ$
+with $\ELT[\CONJ[c]] = \conjq{\ELT[c]}$. One subtlety, discovered the
+hard way and recorded as a measured negative in the program's records:
+conjugation admits \emph{no} compact $\mathbb{F}_2$-affine realization
+on the label bits (exhaustive search bounds the flat Boolean form at
+tens of gates). The resolution is architectural rather than
+computational --- conjugate \emph{at write time}. Wherever a label will
+be consumed on the angle path, the stored label is already the
+conjugate, and the runtime never conjugates at all.
+
+\section{Multiplying codebook elements}
+\label{sec:labelmul}
+
+The claim to establish is the multiplication law:
+\begin{equation}
+  \elt(L_1)\cdot\elt(L_2) \;=\; 2^{k}\,\elt(L), \qquad
+  (L, k) = \lmul(L_1, L_2), \qquad k \in \{0,1\},
+  \label{eq:closure}
+\end{equation}
+and, more importantly, \emph{how} $(L, k)$ is obtained from
+$(L_1, L_2)$: by arithmetic on the four index fields alone, never on
+coordinates. This section works that out in full. The algebra is
+elementary; it rests on three sets of relations among the generators,
+each verifiable by direct multiplication (and verified, in the
+reference implementation, against exact quaternion arithmetic):
+
+\begin{align}
+  &i^2 = j^2 = k^2 = -1, \qquad
+   ij = k = -ji, \quad jk = i = -kj, \quad ki = j = -ik;
+   \label{eq:q8}\\[2pt]
+  &\omega^3 = -1, \qquad
+   \omega\, i\, \omega^{-1} = j, \quad
+   \omega\, j\, \omega^{-1} = k, \quad
+   \omega\, k\, \omega^{-1} = i;
+   \label{eq:omega}\\[2pt]
+  &\sigma^2 = 2i, \qquad
+   \sigma\, i\, \sigma^{-1} = i, \quad
+   \sigma\, j\, \sigma^{-1} = k, \quad
+   \sigma\, k\, \sigma^{-1} = -j.
+   \label{eq:sigma}
+\end{align}
+In words: the axes multiply among themselves with signs
+\eqref{eq:q8}; conjugation by $\omega$ cycles the three imaginary axes
+\eqref{eq:omega}; conjugation by $\sigma$ fixes $i$ and swaps the
+other two axes with one sign \eqref{eq:sigma}; and two $\sigma$'s
+combine into a factor of $2$ times an axis.
+
+Now take two elements in canonical form,
+\begin{equation*}
+  x_1 = \sigma^{o_1}(-1)^{s_1} e_{p_1} \omega^{t_1}, \qquad
+  x_2 = \sigma^{o_2}(-1)^{s_2} e_{p_2} \omega^{t_2},
+\end{equation*}
+and consider the product $x_1 x_2$. The factors of $x_2$ are in the
+wrong place: its $\sigma$ (if any) must move left past
+$e_{p_1}\omega^{t_1}$ to join $\sigma^{o_1}$, and the axis $e_{p_2}$
+must move left past $\omega^{t_1}$ to join $e_{p_1}$. Conjugation does
+the moving --- $g\,y = (g\,y\,g^{-1})\,g$ --- and by
+\eqref{eq:omega}--\eqref{eq:sigma} every conjugation sends generators
+to generators, changing only indices and signs. Five rules cover
+every step of the reassembly:
+
+\begin{description}
+\item[R1 (axis $\times$ axis).] $e_{p_1} e_{p_2} = \pm\, e_{p_1 \oplus p_2}$,
+where $\oplus$ is XOR on the two-bit axis index ($1 \mapsto 0$,
+$i \mapsto 1$, $j \mapsto 2$, $k \mapsto 3$). That the index is an XOR
+is the statement that $\{\pm1, \pm i, \pm j, \pm k\}$ modulo sign is
+the Klein four-group; the sign ($ij = +k$ but $ji = -k$) comes from a
+16-entry table indexed by $(p_1, p_2)$ --- the \emph{sign cocycle}.
+\item[R2 (trit past axis).] $\omega^{t} e_{p} = e_{\varphi^{t}(p)}\,
+\omega^{t}$, where $\varphi$ is the 3-cycle $i \to j \to k \to i$ of
+\eqref{eq:omega}. Moving $x_1$'s $\omega$'s past $x_2$'s axis relabels
+that axis; nothing else changes.
+\item[R3 (trit $\times$ trit).] $\omega^{t_1}\omega^{t_2} =
+\omega^{t_1 + t_2}$, reduced by $\omega^3 = -1$: if $t_1 + t_2 \ge 3$,
+subtract 3 and flip the sign bit. Trits add modulo 3, with the carry
+going into the sign.
+\item[R4 ($\sigma$ past axis).] Moving a $\sigma$ left past an axis
+applies the map $\psi$ of \eqref{eq:sigma}: $i \to i$, $j \to k$,
+$k \to -j$ --- an axis relabel plus a possible sign flip.
+\item[R5 ($\sigma \times \sigma$).] If both operands carry a $\sigma$,
+then $\sigma^2 = 2i$: emit one factor of 2 --- this is the carry
+$k = 1$ in \eqref{eq:closure}, and the only way it arises --- and fold
+the leftover $i$ into the axis part by R1.
+\end{description}
+
+Every rule reads and writes the four small indices $(o, s, p, t)$; R5
+additionally emits a factor of 2. No rule looks at a coordinate. The
+multiplication law \eqref{eq:closure} is these five rules composed.
+
+\paragraph{A worked product.} Multiply $x_1 = i\omega$ (fields
+$o{=}0, s{=}0, p{=}1, t{=}1$; label code 5) by $x_2 = j$ (code 8):
+\begin{align*}
+  (i\omega)\cdot j
+  &= i\,(\omega j \omega^{-1})\,\omega  && \text{insert } \omega^{-1}\omega \text{ (R2)}\\
+  &= i\,k\,\omega                        && \omega j \omega^{-1} = k \text{ by \eqref{eq:omega}}\\
+  &= (-j)\,\omega                        && ik = -j \text{ by \eqref{eq:q8}, sign from the cocycle (R1)},
+\end{align*}
+giving fields $(o{=}0, s{=}1, p{=}2, t{=}1)$ --- label code 25, no
+factor of 2. The reference implementation agrees:
+$\lmul(5, 8) = (25, \text{carry } 0)$, and direct quaternion
+multiplication of the two elements equals the element named by
+code 25.
+
+\paragraph{A worked product with the carry.} Both operands in the
+$\sigma$-shell is the one case that emits a shift. The smallest
+instance is $\sigma \cdot \sigma = 2i$ (R5): the reference gives
+$\lmul(32, 32) = (4, \text{carry } 1)$ --- label 4 is $i$. For R4 in
+action, take $j \cdot \sigma$: moving the $\sigma$ left,
+$j\sigma = \sigma\,(\sigma^{-1} j \sigma) = \sigma\,(-k) = -\sigma k$,
+fields $(1, 1, 3, 0)$, code 60, carry 0 --- again matching the
+reference and direct multiplication.
+
+\paragraph{From rules to circuit.} In an engine a label is six bits:
+$o \,|\, s \,|\, p \,|\, t$. The five rules are bit operations on
+those fields: R1 is a two-bit XOR plus the 16-entry sign table; R2 and
+R4 are fixed index permutations; R3 is an add modulo 3 with a carry
+into $s$; R5 sets the output carry to $o_1 \wedge o_2$. Sliced across
+64 lanes, the complete law --- product label and carry --- costs 111
+bit-plane operations, with no arithmetic and no table wider than the
+cocycle. Because the input space is tiny, verification is exhaustive
+rather than statistical: all $48 \times 48 = 2304$ ordered products
+are checked against exact quaternion arithmetic, in the Python
+reference and again in the generated C \specref{11.4}. (The carry
+count is itself an invariant under this check: $k = 1$ in exactly
+$24^2$ of the 2304 products, i.e.\ precisely the $\sigma$-shell
+pairs.)
+
+\begin{proposition}[What the closure buys]
+\label{prop:closure}
+Let $u, v \in \Vfour$ and let $\rho, \psi \in \Hq$. Then
+$\langle 2^{t_1} u \rho,\; 2^{t_2} v \psi \rangle
+ = 2^{t_1+t_2}\,\mathrm{Re}\!\left(\conjq{\rho}\,(\conjq{u}v)\,\psi\right)$,
+and $\conjq{u}v = 2^{c}\,\elt(L')$ for some label $L'$ and
+$c \in \{0,1\}$. Hence every inner product of codebook-aligned
+quantities reduces to (i) one label multiplication, (ii) a bilinear form
+in the residuals against a matrix whose entries lie in
+$\{0,\pm\tfrac12,\pm1\}$, and (iii) a shift.
+\end{proposition}
+
+Chapter~\ref{ch:activations} develops this identity into the two-path
+inner product, the attention pairing, and the KV cache.
+
+\section{Further consequences of the group structure}
+\label{sec:groupdividends}
+
+Three additional properties follow from the group structure; none is
+available to a scalar grid or to a lattice codebook without a group
+law.
+
+\paragraph{Nesting without re-encoding.} The tower \eqref{eq:tower}
+means a stored label stream can be \emph{restricted} to a subgroup
+codebook --- $2T$, $Q_8$, $\{\pm1\}$ --- by pure index arithmetic on the
+same bits, with no re-encoding pass. Precision rungs, per-head budgets,
+and speculative-execution ladders all become views of one stored model.
+
+\paragraph{Automorphism sharing.} The symmetry group of the codebook
+acts by relabeling. Rotating a head or a block by a codebook
+automorphism permutes labels rather than changing values, so score
+tables and Gram structures can be shared across heads up to conjugation.
+Notably, the Hadamard-type transforms that incoherence-processing
+methods apply externally \citep{ashkboos2024quarot, liu2024spinquant,
+tseng2024quip} appear here as elements of the codebook's own symmetry
+group: the rotation that spreads outliers is itself a relabeling.
+
+\paragraph{Free sign.} The codebook is antipodal (12 diagonals through
+the origin in each shell), so one bit of every label is an exact sign
+--- shared infrastructure with every sign-magnitude trick in the
+shift-add literature, but here inherited from the group rather than
+bolted on.
+
+\section{Notational conventions}
+
+Throughout the remainder: doubled coordinates everywhere (integers
+storing $2x$); \emph{chunk} means four consecutive input-dimension
+coordinates read as one quaternion; \emph{quarter units} means an
+accumulator carrying the factor of 4 from doubled$\times$doubled inner
+products; $\nu_2$ is the 2-adic valuation. Labels are Roman ($v, w$),
+residuals Greek ($\rho$), and the fixed tables $\ELT$ and $\CONJ$ are
+those generated from the reference implementation --- never
+hand-transcribed \specref{5.3}.

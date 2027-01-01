@@ -1,0 +1,7 @@
+config,top,WNS_ns,TNS_ns,WHS_ns,THS_ns,Fmax_MHz
+htwist_a16,feldspar_htwist_4ch_core,-0.240,0,0.061,0,235.8
+htwist_a8,feldspar_htwist_4ch_core,0.332,0,0.061,0,272.6
+mac_dsp_a16,mac_baseline_4ch_core,0.286,0,0.041,0,269.3
+mac_dsp_a8,mac_baseline_4ch_core,0.640,0,0.043,0,297.6
+mac_lut_a16,mac_baseline_4ch_core,0.377,0,0.041,0,276.0
+mac_lut_a8,mac_baseline_4ch_core,0.575,0,0.041,0,292.0

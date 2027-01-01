@@ -1,0 +1,384 @@
+% Shared bibliography for the Feldspar paper and exposition.
+% Entries verified against titles/venues as of 2026-08; page numbers for
+% arXiv-first works cite the arXiv version.
+
+% ---------- Extreme quantization / low-bit LLMs ----------
+
+@article{wang2023bitnet,
+  title   = {BitNet: Scaling 1-bit Transformers for Large Language Models},
+  author  = {Wang, Hongyu and Ma, Shuming and Dong, Li and Huang, Shaohan and Wang, Huaijie and Ma, Lingxiao and Yang, Fan and Wang, Ruiping and Wu, Yi and Wei, Furu},
+  journal = {arXiv preprint arXiv:2310.11453},
+  year    = {2023}
+}
+
+@article{ma2024era,
+  title   = {The Era of 1-bit {LLMs}: All Large Language Models are in 1.58 Bits},
+  author  = {Ma, Shuming and Wang, Hongyu and Ma, Lingxiao and Wang, Lei and Wang, Wenhui and Huang, Shaohan and Dong, Li and Wang, Ruiping and Xue, Jilong and Wei, Furu},
+  journal = {arXiv preprint arXiv:2402.17764},
+  year    = {2024}
+}
+
+@inproceedings{frantar2023gptq,
+  title     = {{GPTQ}: Accurate Post-Training Quantization for Generative Pre-trained Transformers},
+  author    = {Frantar, Elias and Ashkboos, Saleh and Hoefler, Torsten and Alistarh, Dan},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2023}
+}
+
+@inproceedings{lin2024awq,
+  title     = {{AWQ}: Activation-aware Weight Quantization for {LLM} Compression and Acceleration},
+  author    = {Lin, Ji and Tang, Jiaming and Tang, Haotian and Yang, Shang and Chen, Wei-Ming and Wang, Wei-Chen and Xiao, Guangxuan and Dang, Xingyu and Gan, Chuang and Han, Song},
+  booktitle = {Proceedings of Machine Learning and Systems (MLSys)},
+  year      = {2024}
+}
+
+@inproceedings{dettmers2022llmint8,
+  title     = {{LLM.int8()}: 8-bit Matrix Multiplication for Transformers at Scale},
+  author    = {Dettmers, Tim and Lewis, Mike and Belkada, Younes and Zettlemoyer, Luke},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2022}
+}
+
+@inproceedings{xiao2023smoothquant,
+  title     = {SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models},
+  author    = {Xiao, Guangxuan and Lin, Ji and Seznec, Mickael and Wu, Hao and Demouth, Julien and Han, Song},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2023}
+}
+
+@inproceedings{tseng2024quip,
+  title     = {{QuIP\#}: Even Better {LLM} Quantization with Hadamard Incoherence and Lattice Codebooks},
+  author    = {Tseng, Albert and Chee, Jerry and Sun, Qingyao and Kuleshov, Volodymyr and De Sa, Christopher},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2024}
+}
+
+@inproceedings{chee2023quip,
+  title     = {{QuIP}: 2-Bit Quantization of Large Language Models with Guarantees},
+  author    = {Chee, Jerry and Cai, Yaohui and Kuleshov, Volodymyr and De Sa, Christopher},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2023}
+}
+
+@article{egiazarian2024aqlm,
+  title   = {Extreme Compression of Large Language Models via Additive Quantization},
+  author  = {Egiazarian, Vage and Panferov, Andrei and Kuznedelev, Denis and Frantar, Elias and Babenko, Artem and Alistarh, Dan},
+  journal = {arXiv preprint arXiv:2401.06118},
+  year    = {2024}
+}
+
+@article{ashkboos2024quarot,
+  title   = {QuaRot: Outlier-Free 4-Bit Inference in Rotated {LLMs}},
+  author  = {Ashkboos, Saleh and Mohtashami, Amirkeivan and Croci, Maximilian L. and Li, Bo and Jaggi, Martin and Alistarh, Dan and Hoefler, Torsten and Hensman, James},
+  journal = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year    = {2024}
+}
+
+@article{liu2024spinquant,
+  title   = {SpinQuant: {LLM} Quantization with Learned Rotations},
+  author  = {Liu, Zechun and Zhao, Changsheng and Fedorov, Igor and Soran, Bilge and Choudhary, Dhruv and Krishnamoorthi, Raghuraman and Chandra, Vikas and Tian, Yuandong and Blankevoort, Tijmen},
+  journal = {arXiv preprint arXiv:2405.16406},
+  year    = {2024}
+}
+
+% NOTE: own prior publication anchoring the codebook; confirm exact title and
+% author list against the arXiv record before submission.
+@article{cox2026hurwitz,
+  title   = {Hurwitz-Quaternion Lattice Quantization of Large Language Models},
+  author  = {Cox, David D. and others},
+  journal = {arXiv preprint arXiv:2605.27646},
+  year    = {2026},
+  note    = {[PLACEHOLDER: verify title/authors against arXiv:2605.27646]}
+}
+
+@inproceedings{courbariaux2015binaryconnect,
+  title     = {BinaryConnect: Training Deep Neural Networks with Binary Weights during Propagations},
+  author    = {Courbariaux, Matthieu and Bengio, Yoshua and David, Jean-Pierre},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2015}
+}
+
+@inproceedings{rastegari2016xnor,
+  title     = {{XNOR}-Net: ImageNet Classification Using Binary Convolutional Neural Networks},
+  author    = {Rastegari, Mohammad and Ordonez, Vicente and Redmon, Joseph and Farhadi, Ali},
+  booktitle = {European Conference on Computer Vision (ECCV)},
+  year      = {2016}
+}
+
+@article{li2016twn,
+  title   = {Ternary Weight Networks},
+  author  = {Li, Fengfu and Liu, Bin and Wang, Xiaoxing and Zhang, Bo and Yan, Junchi},
+  journal = {arXiv preprint arXiv:1605.04711},
+  year    = {2016}
+}
+
+@inproceedings{zhu2017ttq,
+  title     = {Trained Ternary Quantization},
+  author    = {Zhu, Chenzhuo and Han, Song and Mao, Huizi and Dally, William J.},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2017}
+}
+
+% ---------- Multiplier-free / shift-add arithmetic ----------
+
+@inproceedings{chen2020addernet,
+  title     = {AdderNet: Do We Really Need Multiplications in Deep Learning?},
+  author    = {Chen, Hanting and Wang, Yunhe and Xu, Chunjing and Shi, Boxin and Xu, Chao and Tian, Qi and Xu, Chang},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2020}
+}
+
+@inproceedings{you2020shiftaddnet,
+  title     = {ShiftAddNet: A Hardware-Inspired Deep Network},
+  author    = {You, Haoran and Chen, Xiaohan and Zhang, Yongan and Li, Chaojian and Li, Sicheng and Liu, Zihao and Wang, Zhangyang and Lin, Yingyan},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2020}
+}
+
+@article{elhoushi2021deepshift,
+  title   = {DeepShift: Towards Multiplication-Less Neural Networks},
+  author  = {Elhoushi, Mostafa and Chen, Zihao and Shafiq, Farhan and Tian, Ye Henry and Li, Joey Yiwei},
+  journal = {arXiv preprint arXiv:1905.13298},
+  year    = {2021}
+}
+
+@inproceedings{zhou2017incremental,
+  title     = {Incremental Network Quantization: Towards Lossless {CNNs} with Low-Precision Weights},
+  author    = {Zhou, Aojun and Yao, Anbang and Guo, Yiwen and Xu, Lin and Chen, Yurong},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2017}
+}
+
+@article{miyashita2016lognet,
+  title   = {Convolutional Neural Networks using Logarithmic Data Representation},
+  author  = {Miyashita, Daisuke and Lee, Edward H. and Murmann, Boris},
+  journal = {arXiv preprint arXiv:1603.01025},
+  year    = {2016}
+}
+
+@article{horowitz2014energy,
+  title   = {1.1 Computing's Energy Problem (and what we can do about it)},
+  author  = {Horowitz, Mark},
+  journal = {IEEE International Solid-State Circuits Conference (ISSCC) Digest of Technical Papers},
+  pages   = {10--14},
+  year    = {2014}
+}
+
+% ---------- Vector quantization / lattices ----------
+
+@article{gray1984vq,
+  title   = {Vector Quantization},
+  author  = {Gray, Robert M.},
+  journal = {IEEE ASSP Magazine},
+  volume  = {1},
+  number  = {2},
+  pages   = {4--29},
+  year    = {1984}
+}
+
+@article{juang1982rvq,
+  title   = {Multiple Stage Vector Quantization for Speech Coding},
+  author  = {Juang, Biing-Hwang and Gray, Augustine H.},
+  journal = {IEEE International Conference on Acoustics, Speech, and Signal Processing (ICASSP)},
+  pages   = {597--600},
+  year    = {1982}
+}
+
+@article{jegou2011pq,
+  title   = {Product Quantization for Nearest Neighbor Search},
+  author  = {J{\'e}gou, Herv{\'e} and Douze, Matthijs and Schmid, Cordelia},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume  = {33},
+  number  = {1},
+  pages   = {117--128},
+  year    = {2011}
+}
+
+@book{conway1999sphere,
+  title     = {Sphere Packings, Lattices and Groups},
+  author    = {Conway, John H. and Sloane, Neil J. A.},
+  edition   = {3rd},
+  publisher = {Springer},
+  year      = {1999}
+}
+
+@article{conway1982voronoi,
+  title   = {Fast Quantizing and Decoding Algorithms for Lattice Quantizers and Codes},
+  author  = {Conway, John H. and Sloane, Neil J. A.},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {28},
+  number  = {2},
+  pages   = {227--232},
+  year    = {1982}
+}
+
+% ---------- Positional numeral systems ----------
+
+@article{penney1965,
+  title   = {A ``Binary'' System for Complex Numbers},
+  author  = {Penney, Walter},
+  journal = {Journal of the ACM},
+  volume  = {12},
+  number  = {2},
+  pages   = {247--248},
+  year    = {1965}
+}
+
+@book{knuth1997seminumerical,
+  title     = {The Art of Computer Programming, Volume 2: Seminumerical Algorithms},
+  author    = {Knuth, Donald E.},
+  edition   = {3rd},
+  publisher = {Addison-Wesley},
+  year      = {1997},
+  note      = {\S4.1 on positional number systems, including complex and negative bases}
+}
+
+@article{katai1975canonical,
+  title   = {Canonical Number Systems for Complex Integers},
+  author  = {K{\'a}tai, Imre and Szab{\'o}, J{\'o}zsef},
+  journal = {Acta Scientiarum Mathematicarum},
+  volume  = {37},
+  pages   = {255--260},
+  year    = {1975}
+}
+
+% ---------- Coding theory ----------
+
+@book{macwilliams1977theory,
+  title     = {The Theory of Error-Correcting Codes},
+  author    = {MacWilliams, Florence Jessie and Sloane, Neil J. A.},
+  publisher = {North-Holland},
+  year      = {1977}
+}
+
+@article{cooley1965algorithm,
+  title   = {An Algorithm for the Machine Calculation of Complex {Fourier} Series},
+  author  = {Cooley, James W. and Tukey, John W.},
+  journal = {Mathematics of Computation},
+  volume  = {19},
+  number  = {90},
+  pages   = {297--301},
+  year    = {1965}
+}
+
+% ---------- Quaternions / algebra ----------
+
+@book{conway2003quaternions,
+  title     = {On Quaternions and Octonions: Their Geometry, Arithmetic, and Symmetry},
+  author    = {Conway, John H. and Smith, Derek A.},
+  publisher = {A K Peters},
+  year      = {2003}
+}
+
+@article{hurwitz1896,
+  title   = {{\"U}ber die Zahlentheorie der Quaternionen},
+  author  = {Hurwitz, Adolf},
+  journal = {Nachrichten von der Gesellschaft der Wissenschaften zu G{\"o}ttingen, Mathematisch-Physikalische Klasse},
+  pages   = {313--340},
+  year    = {1896}
+}
+
+@inproceedings{parcollet2019quaternion,
+  title     = {Quaternion Recurrent Neural Networks},
+  author    = {Parcollet, Titouan and Ravanelli, Mirco and Morchid, Mohamed and Linar{\`e}s, Georges and Trabelsi, Chiheb and De Mori, Renato and Bengio, Yoshua},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2019}
+}
+
+% ---------- Transformers / architectures ----------
+
+@inproceedings{vaswani2017attention,
+  title     = {Attention Is All You Need},
+  author    = {Vaswani, Ashish and Shazeer, Noam and Parmar, Niki and Uszkoreit, Jakob and Jones, Llion and Gomez, Aidan N. and Kaiser, Lukasz and Polosukhin, Illia},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2017}
+}
+
+@article{zhang2019rmsnorm,
+  title   = {Root Mean Square Layer Normalization},
+  author  = {Zhang, Biao and Sennrich, Rico},
+  journal = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year    = {2019}
+}
+
+@article{shazeer2017moe,
+  title   = {Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer},
+  author  = {Shazeer, Noam and Mirhoseini, Azalia and Maziarz, Krzysztof and Davis, Andy and Le, Quoc and Hinton, Geoffrey and Dean, Jeff},
+  journal = {International Conference on Learning Representations (ICLR)},
+  year    = {2017}
+}
+
+@article{su2024rope,
+  title   = {RoFormer: Enhanced Transformer with Rotary Position Embedding},
+  author  = {Su, Jianlin and Ahmed, Murtadha and Lu, Yu and Pan, Shengfeng and Bo, Wen and Liu, Yunfeng},
+  journal = {Neurocomputing},
+  volume  = {568},
+  pages   = {127063},
+  year    = {2024}
+}
+
+% ---------- QAT / STE ----------
+
+@article{bengio2013ste,
+  title   = {Estimating or Propagating Gradients Through Stochastic Neurons for Conditional Computation},
+  author  = {Bengio, Yoshua and L{\'e}onard, Nicholas and Courville, Aaron},
+  journal = {arXiv preprint arXiv:1308.3432},
+  year    = {2013}
+}
+
+@inproceedings{jacob2018quantization,
+  title     = {Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference},
+  author    = {Jacob, Benoit and Kligys, Skirmantas and Chen, Bo and Zhu, Menglong and Tang, Matthew and Howard, Andrew and Adam, Hartwig and Kalenichenko, Dmitry},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2018}
+}
+
+@inproceedings{esser2020lsq,
+  title     = {Learned Step Size Quantization},
+  author    = {Esser, Steven K. and McKinstry, Jeffrey L. and Bablani, Deepika and Appuswamy, Rathinakumar and Modha, Dharmendra S.},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2020}
+}
+
+% ---------- Efficient inference / systems ----------
+
+@article{gerganov2023llamacpp,
+  title        = {llama.cpp: {LLM} Inference in {C/C++}},
+  author       = {Gerganov, Georgi and contributors},
+  howpublished = {\url{https://github.com/ggml-org/llama.cpp}},
+  year         = {2023},
+  note         = {Software}
+}
+
+@inproceedings{han2016eie,
+  title     = {{EIE}: Efficient Inference Engine on Compressed Deep Neural Network},
+  author    = {Han, Song and Liu, Xingyu and Mao, Huizi and Pu, Jing and Pedram, Ardavan and Horowitz, Mark A. and Dally, William J.},
+  booktitle = {International Symposium on Computer Architecture (ISCA)},
+  year      = {2016}
+}
+
+@inproceedings{jouppi2017tpu,
+  title     = {In-Datacenter Performance Analysis of a Tensor Processing Unit},
+  author    = {Jouppi, Norman P. and Young, Cliff and Patil, Nishant and Patterson, David and others},
+  booktitle = {International Symposium on Computer Architecture (ISCA)},
+  year      = {2017}
+}
+
+% ---------- Deterministic / integer-exact inference ----------
+
+@article{micikevicius2018mixed,
+  title   = {Mixed Precision Training},
+  author  = {Micikevicius, Paulius and Narang, Sharan and Alben, Jonah and Diamos, Gregory and Elsen, Erich and Garcia, David and Ginsburg, Boris and Houston, Michael and Kuchaiev, Oleksii and Venkatesh, Ganesh and Wu, Hao},
+  journal = {International Conference on Learning Representations (ICLR)},
+  year    = {2018}
+}
+
+@article{goldberg1991floating,
+  title   = {What Every Computer Scientist Should Know About Floating-Point Arithmetic},
+  author  = {Goldberg, David},
+  journal = {ACM Computing Surveys},
+  volume  = {23},
+  number  = {1},
+  pages   = {5--48},
+  year    = {1991}
+}

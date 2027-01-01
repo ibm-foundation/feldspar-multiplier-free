@@ -1,0 +1,181 @@
+% Figure 2 (Section 2.1): Radix -(1+i) Hurwitz Numeral System, Digit Anatomy & BPW Shell Ladder
+% Full width 6.8in = 489pt, height 218pt
+\begin{tikzpicture}[x=1pt,y=1pt]
+  % =========================================================================
+  % PANEL A (Left, x = 0..228): What each digit means in w = beta^t * sum 2^k h_k
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.0}{10.5}\selectfont,text=scink,inner sep=0pt] at (0,210) {a};
+  \node[anchor=west,font=\sffamily\fontsize{8.6}{10.5}\selectfont,text=scmuted,inner sep=0pt] at (10,210) {Anatomy of a radix $\beta = -(1+i)$ numeral};
+
+  % Formula header bar
+  \fill[scwashplum,fill opacity=0.14] (0,171) rectangle (222,202);
+  \draw[scaccent,line width=0.8pt] (0,171) rectangle (222,202);
+  \node[anchor=center,font=\fontsize{9.4}{11}\selectfont,text=scink] at (111,186.5)
+    {$w \;=\; \textcolor{scaccent}{\beta^{t}} \;\displaystyle\sum_{k=0}^{K-1} 2^k \, \textcolor{sccatslate}{h_k} \;\in\; \mathbb{Z}^4$};
+
+  % Step 1: 4-bit nibble h_k -> 16 signed unit corners
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.4}\selectfont,text=sccatslate,inner sep=0pt] at (0,160) {1.\ Each 4-bit digit $h_k \in \{\pm 1\}^4$};
+  \node[anchor=west,font=\sffamily\fontsize{7.3}{8.8}\selectfont,text=scmuted,inner sep=0pt] at (0,149) {4 signs (1 sign bit + 3-bit mag index):};
+  % Bit cells for h_k
+  \fill[scwashplum,fill opacity=0.22] (0,126) rectangle (28,142);
+  \draw[scaccent,line width=0.75pt] (0,126) rectangle (28,142);
+  \node[anchor=center,font=\ttfamily\bfseries\fontsize{7.4}{9}\selectfont,text=scink] at (14,134) {sgn};
+  \fill[sccomparand,fill opacity=0.45] (28,126) rectangle (92,142);
+  \draw[scink,line width=0.75pt] (28,126) rectangle (92,142);
+  \draw[scrule,line width=0.45pt] (49.3,126) -- (49.3,142);
+  \draw[scrule,line width=0.45pt] (70.6,126) -- (70.6,142);
+  \node[anchor=center,font=\ttfamily\fontsize{7.4}{9}\selectfont,text=scink] at (60,134) {mag (0..7)};
+
+  % Mini 2D corner stencil showing (+/-1, +/-1)
+  \begin{scope}[shift={(158,134)}]
+    \draw[scgraphite,line width=0.45pt] (-24,0) -- (24,0);
+    \draw[scgraphite,line width=0.45pt] (0,-20) -- (0,20);
+    \draw[sccatslate,line width=0.6pt,dash pattern=on 2pt off 1.5pt] (-13,-13) rectangle (13,13);
+    \foreach \sx/\sy in {-13/-13, 13/-13, -13/13, 13/13} {
+      \fill[sccomparand] (\sx-2.0,\sy-2.0) rectangle (\sx+2.0,\sy+2.0);
+      \draw[scink,line width=0.6pt] (\sx-2.0,\sy-2.0) rectangle (\sx+2.0,\sy+2.0);
+    }
+    \node[anchor=west,font=\sffamily\fontsize{6.8}{8}\selectfont,text=scmuted,inner sep=0pt] at (17,12) {$(\pm 1)^4$};
+    \node[anchor=west,font=\sffamily\fontsize{6.8}{8}\selectfont,text=scmuted,inner sep=0pt] at (17,-12) {16 corners};
+  \end{scope}
+
+  % Step 2: Binary sum -> odd grid Q_K
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.4}\selectfont,text=scink,inner sep=0pt] at (0,104) {2.\ Binary weights $2^k$ build odd grid $Q_K$};
+  \node[anchor=west,font=\sffamily\fontsize{7.3}{8.8}\selectfont,text=scmuted,inner sep=0pt] at (0,93) {$q = h_0 + 2h_1 + \dots + 2^{K-1}h_{K-1}$ (all coords odd)};
+
+  % Step 3: Twist bit t -> 45 deg rotation + sqrt(2) expansion
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.8}{9.4}\selectfont,text=scaccent,inner sep=0pt] at (0,73) {3.\ Twist bit $t \in \{0,1\}$ applies $\beta = -(1+i)$};
+  \node[anchor=west,font=\sffamily\fontsize{7.3}{8.8}\selectfont,text=scmuted,inner sep=0pt] at (0,62) {$45^\circ$ rotation + $\sqrt{2}\times$ scale fills diamond holes:};
+
+  % Visual schematic: odd square -> x beta -> rotated diamond -> interleaved union
+  \begin{scope}[shift={(34,26)}]
+    \draw[scgraphite,line width=0.45pt] (-24,0) -- (24,0);
+    \draw[scgraphite,line width=0.45pt] (0,-22) -- (0,22);
+    \draw[sccatslate,line width=0.7pt] (-11,-11) rectangle (11,11);
+    \foreach \sx/\sy in {-11/-11, 11/-11, -11/11, 11/11} {
+      \fill[sccomparand] (\sx-1.9,\sy-1.9) rectangle (\sx+1.9,\sy+1.9);
+      \draw[scink,line width=0.55pt] (\sx-1.9,\sy-1.9) rectangle (\sx+1.9,\sy+1.9);
+    }
+    \node[anchor=north,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scink,inner sep=0pt] at (0,-24) {$t=0$ ($Q_K$)};
+  \end{scope}
+
+  \draw[scaccent,line width=0.9pt] (64,26) -- (80,26);
+  \draw[scaccent,line width=0.9pt] (76.5,28.5) -- (80,26) -- (76.5,23.5);
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont,text=scaccent,inner sep=0pt] at (72,29) {$\times\beta$};
+  \node[anchor=north,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted,inner sep=0pt] at (72,22) {$45^\circ, \sqrt{2}$};
+
+  \begin{scope}[shift={(110,26)}]
+    \draw[scgraphite,line width=0.45pt] (-24,0) -- (24,0);
+    \draw[scgraphite,line width=0.45pt] (0,-22) -- (0,22);
+    \fill[scwashplum,fill opacity=0.18] (15.5,0) -- (0,15.5) -- (-15.5,0) -- (0,-15.5) -- cycle;
+    \draw[scaccent,line width=0.8pt] (15.5,0) -- (0,15.5) -- (-15.5,0) -- (0,-15.5) -- cycle;
+    \foreach \bx/\by in {15.5/0, -15.5/0, 0/15.5, 0/-15.5} {
+      \fill[scaccent] (\bx,\by) circle (2.2pt);
+    }
+    \node[anchor=north,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scaccent,inner sep=0pt] at (0,-24) {$t=1$ ($\beta Q_K$)};
+  \end{scope}
+
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{9}{10}\selectfont,text=scmuted] at (146,26) {$\cup$};
+
+  \begin{scope}[shift={(186,26)}]
+    \draw[scgraphite,line width=0.45pt] (-24,0) -- (24,0);
+    \draw[scgraphite,line width=0.45pt] (0,-22) -- (0,22);
+    \fill[scwashplum,fill opacity=0.15] (15.5,0) -- (0,15.5) -- (-15.5,0) -- (0,-15.5) -- cycle;
+    \draw[sccatslate,line width=0.6pt] (-11,-11) rectangle (11,11);
+    \draw[scaccent,line width=0.7pt] (15.5,0) -- (0,15.5) -- (-15.5,0) -- (0,-15.5) -- cycle;
+    \foreach \sx/\sy in {-11/-11, 11/-11, -11/11, 11/11} {
+      \fill[sccomparand] (\sx-1.7,\sy-1.7) rectangle (\sx+1.7,\sy+1.7);
+      \draw[scink,line width=0.5pt] (\sx-1.7,\sy-1.7) rectangle (\sx+1.7,\sy+1.7);
+    }
+    \foreach \bx/\by in {15.5/0, -15.5/0, 0/15.5, 0/-15.5} {
+      \fill[scaccent] (\bx,\by) circle (2.1pt);
+    }
+    \node[anchor=north,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont,text=scink,inner sep=0pt] at (0,-24) {interleaved $D_4^*$};
+  \end{scope}
+
+  % =========================================================================
+  % PANEL B (Right, x = 244..489): BPW Ladder & Concentric Twisted Shells (K=2..5)
+  % =========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.0}{10.5}\selectfont,text=scink,inner sep=0pt] at (244,210) {b};
+  \node[anchor=west,font=\sffamily\fontsize{8.6}{10.5}\selectfont,text=scmuted,inner sep=0pt] at (254,210) {Digit-count BPW ladder and twisted shell growth};
+
+  % Column headers
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (244,193) {DIGITS};
+  \node[anchor=center,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (310,193) {SHELLS ($t{=}0,1$)};
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (348,193) {BASE / G128 BPW};
+  \node[anchor=east,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scmuted,inner sep=0pt] at (489,193) {UNIQUE 4D $\cdot$ MAX $|w|$};
+  \draw[scink,line width=0.65pt] (244,187) -- (489,187);
+
+  % Scale for bpw bar: x = 348..424 (span 76pt for 0..6.0 bpw -> 12.67 pt/bpw)
+  % Reference vertical line at 4.25 bpw (MXFP4) = 348 + 53.8 = 401.8
+  \draw[scgraphite,line width=0.5pt,dash pattern=on 2pt off 2pt] (401.8,24) -- (401.8,185);
+  \node[anchor=north,font=\sffamily\fontsize{6.8}{8}\selectfont,text=scmuted,inner sep=0pt] at (401.8,21) {4.25\,bpw (MXFP4)};
+
+  % Rung K=2 (y=162)
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.2}{9.6}\selectfont,text=scink,inner sep=0pt] at (244,167) {$K{=}2$ (H2)};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (244,156) {9 bits / 4w};
+  \begin{scope}[shift={(310,162)}]
+    \draw[sccatslate,line width=0.65pt] (-6,-6) rectangle (6,6);
+    \draw[scaccent,line width=0.75pt] (8.5,0) -- (0,8.5) -- (-8.5,0) -- (0,-8.5) -- cycle;
+  \end{scope}
+  \fill[scwashplum,fill opacity=0.22] (348,158) rectangle (376.5,167);
+  \draw[scaccent,line width=0.9pt] (348,158) rectangle (376.5,167);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,inner sep=0pt] at (379.5,162.5) {2.25 / 2.38};
+  \node[anchor=east,font=\fontsize{7.6}{9}\selectfont\sclining,text=scink,inner sep=0pt] at (489,167) {512};
+  \node[anchor=east,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (489,156) {max $|w|=6$};
+  \draw[scrule,line width=0.45pt] (244,145) -- (489,145);
+
+  % Rung K=3 (y=124)
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.2}{9.6}\selectfont,text=scink,inner sep=0pt] at (244,129) {$K{=}3$ (H3)};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (244,118) {13 bits / 4w};
+  \begin{scope}[shift={(310,124)}]
+    \draw[sccatslate,line width=0.45pt,opacity=0.55] (-5,-5) rectangle (5,5);
+    \draw[sccatslate,line width=0.7pt] (-9,-9) rectangle (9,9);
+    \draw[scaccent,line width=0.5pt,opacity=0.55] (7,0) -- (0,7) -- (-7,0) -- (0,-7) -- cycle;
+    \draw[scaccent,line width=0.8pt] (12.5,0) -- (0,12.5) -- (-12.5,0) -- (0,-12.5) -- cycle;
+  \end{scope}
+  \fill[scwashplum,fill opacity=0.25] (348,120) rectangle (389.2,129);
+  \draw[scaccent,line width=0.95pt] (348,120) rectangle (389.2,129);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,inner sep=0pt] at (392.2,124.5) {3.25 / 3.38};
+  \node[anchor=east,font=\fontsize{7.6}{9}\selectfont\sclining,text=scink,inner sep=0pt] at (489,129) {8,192};
+  \node[anchor=east,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (489,118) {max $|w|=14$};
+  \draw[scrule,line width=0.45pt] (244,106) -- (489,106);
+
+  % Rung K=4 (y=84)
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.2}{9.6}\selectfont,text=scaccent,inner sep=0pt] at (244,89) {$K{=}4$ (H4)};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (244,78) {17 bits / 4w};
+  \begin{scope}[shift={(310,84)}]
+    \draw[sccatslate,line width=0.4pt,opacity=0.45] (-4.5,-4.5) rectangle (4.5,4.5);
+    \draw[sccatslate,line width=0.5pt,opacity=0.65] (-8,-8) rectangle (8,8);
+    \draw[sccatslate,line width=0.75pt] (-11.5,-11.5) rectangle (11.5,11.5);
+    \draw[scaccent,line width=0.45pt,opacity=0.55] (11,0) -- (0,11) -- (-11,0) -- (0,-11) -- cycle;
+    \draw[scaccent,line width=0.85pt] (16,0) -- (0,16) -- (-16,0) -- (0,-16) -- cycle;
+  \end{scope}
+  \fill[scwashplum,fill opacity=0.30] (348,80) rectangle (401.8,89);
+  \draw[scaccent,line width=1.1pt] (348,80) rectangle (401.8,89);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,fill=scpaper,inner sep=1pt] at (404,84.5) {4.25 / 4.38};
+  \node[anchor=east,font=\fontsize{7.6}{9}\selectfont\sclining,text=scink,inner sep=0pt] at (489,89) {131,072};
+  \node[anchor=east,font=\sffamily\fontsize{7.0}{8.4}\selectfont\sclining,text=scmuted,inner sep=0pt] at (489,78) {max $|w|=30$};
+  \draw[scrule,line width=0.45pt] (244,64) -- (489,64);
+
+  % Rung K=5 (y=42)
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{8.2}{9.6}\selectfont,text=scink,inner sep=0pt] at (244,47) {$K{=}5$ (H5)};
+  \node[anchor=west,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (244,36) {21 bits / 4w};
+  \begin{scope}[shift={(310,42)}]
+    \draw[sccatslate,line width=0.4pt,opacity=0.4] (-5,-5) rectangle (5,5);
+    \draw[sccatslate,line width=0.5pt,opacity=0.6] (-9,-9) rectangle (9,9);
+    \draw[sccatslate,line width=0.75pt] (-13,-13) rectangle (13,13);
+    \draw[scaccent,line width=0.45pt,opacity=0.5] (12.5,0) -- (0,12.5) -- (-12.5,0) -- (0,-12.5) -- cycle;
+    \draw[scaccent,line width=0.85pt] (18,0) -- (0,18) -- (-18,0) -- (0,-18) -- cycle;
+  \end{scope}
+  \fill[scwashplum,fill opacity=0.22] (348,38) rectangle (408.0,47);
+  \draw[scaccent,line width=0.95pt] (348,38) rectangle (408.0,47);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont\sclining,text=scink,inner sep=0pt] at (410.5,42.5) {5.25/5.38};
+  \node[anchor=east,font=\fontsize{7.4}{8.8}\selectfont\sclining,text=scink,inner sep=0pt] at (489,47) {2,097,152};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{6.8}{8.2}\selectfont\sclining,text=scaccent,inner sep=0pt] at (489,35.5) {max $|w|=62 \subset$ \texttt{i8}};
+
+  % Bottom note across Panel B
+  \node[anchor=west,font=\sffamily\fontsize{6.8}{8.2}\selectfont,text=scmuted,inner sep=0pt] at (244,8) {Each digit adds $+1$\,bpw \& $16\times$ points; all $K \le 5$ fit in \texttt{int8} ($[-62,+62]$).};
+
+  \path (0,0) rectangle (489,218);
+\end{tikzpicture}

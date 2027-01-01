@@ -1,0 +1,175 @@
+% =============================================================================
+% Part 3 Graphical Abstract (Page 2, 6.8in = 489pt) — 6-panel 2x3 Story Grid
+% =============================================================================
+\begin{tikzpicture}[x=1pt,y=1pt]
+  \draw[scrule,line width=0.5pt] (244.5,8) -- (244.5,472);
+  \draw[scrule,line width=0.5pt] (0,316) -- (489,316);
+  \draw[scrule,line width=0.5pt] (0,162) -- (489,162);
+
+  % ===========================================================================
+  % PANEL A (Row 1 Left): Flat Gauge Manifold vs. Discrete Lattice
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (0,464) {a};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (12,464) {Zero-loss gauge manifold $\mathcal{G}(W_0)$};
+
+  % Schematic contours + lattice dots + glide arrow
+  \draw[sccomparand,line width=0.8pt] (110,398) ellipse (78pt and 34pt);
+  \draw[sccomparand,line width=0.8pt] (110,398) ellipse (46pt and 19pt);
+  \foreach \gx in {46,78,110,142,174} {
+    \foreach \gy in {374,398,422} {
+      \fill[scgraphite] (\gx,\gy) circle (1.6pt);
+    }
+  }
+  % Flat gauge manifold curve
+  \draw[scaccent,line width=1.7pt] (48,424) .. controls (88,412) and (126,396) .. (174,376);
+  \fill[scink] (66,418) circle (2.6pt);
+  \node[anchor=south east,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont,text=scink] at (64,420) {$W_0$};
+  \fill[scaccent] (142,398) circle (3.2pt);
+  \node[anchor=south west,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont,text=scaccent] at (145,400) {$W^\star = g^\star \!\cdot\! W_0$};
+  \draw[scslate,line width=1.0pt,dash pattern=on 2pt off 1.5pt,->] (66,418) -- (78,422);
+  \node[anchor=south west,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scslate] at (79,422) {RTN snap (high loss)};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (0,342) {Glide along exact FP32 symmetries onto lattice vertices};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (0,328) {Zero runtime cost: identical bit-packed format};
+
+  % ===========================================================================
+  % PANEL B (Row 1 Right): Exact Architectural Free-Column Gauges
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (254,464) {b};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,464) {Free-column SwiGLU \& GQA gauges};
+
+  \fill[scwashplum,fill opacity=0.14] (260,398) rectangle (346,438);
+  \draw[scaccent,line width=0.95pt] (260,398) rectangle (346,438);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.6}{9}\selectfont,text=scink] at (303,425) {Upstream};
+  \node[anchor=center,font=\ttfamily\fontsize{6.8}{8}\selectfont,text=scmuted] at (303,413) {up\_proj / v\_proj};
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.0}{8.2}\selectfont,text=scaccent] at (303,403) {row scale $\times s_i$ (free!)};
+
+  \draw[scink,line width=1.0pt,->] (346,418) -- (384,418);
+  \node[anchor=south,font=\sffamily\bfseries\fontsize{6.8}{8}\selectfont,text=scink] at (365,420) {$s_i \cdot s_i^{-1} = 1$};
+
+  \fill[sccomparand,fill opacity=0.45] (386,398) rectangle (482,438);
+  \draw[scink,line width=0.85pt] (386,398) rectangle (482,438);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.6}{9}\selectfont,text=scink] at (434,425) {Downstream};
+  \node[anchor=center,font=\ttfamily\fontsize{6.8}{8}\selectfont,text=scmuted] at (434,413) {down\_proj / o\_proj};
+  \node[anchor=center,font=\sffamily\fontsize{7.0}{8.2}\selectfont,text=scink] at (434,403) {col $\div s_i$ (flat $H_{ii}$)};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (254,368) {Closed-form Cauchy--Schwarz gauge: $s_i \propto (\text{rms}(W_{:,i})/\sqrt{H_{ii}})^{1/2}$};
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (254,342) {Upstream $s_i$ folds into existing per-row FP16 scales};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (254,328) {Empirical-Bayes ridge stabilizes zero-hit MoE experts};
+
+  % ===========================================================================
+  % PANEL C (Row 2 Left): C^1 Soft H-Twist Relaxation + Exact 2x2 Hurwitz VJP
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (0,304) {c};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (12,304) {$C^1$ Soft H-Twist \& exact $2{\times}2$ VJP};
+
+  \fill[sccomparand,fill opacity=0.40] (4,248) rectangle (78,284);
+  \draw[scink,line width=0.8pt] (4,248) rectangle (78,284);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink] at (41,271) {Odd $q_\tau(v)$};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted] at (41,258) {$\tanh$ rounder};
+
+  \fill[scwashplum,fill opacity=0.18] (86,248) rectangle (166,284);
+  \draw[scaccent,line width=0.95pt] (86,248) rectangle (166,284);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink] at (126,271) {Twisted $\beta q_\tau$};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted] at (126,258) {$2{\times}2$ exact VJP};
+
+  \fill[scwashplum,fill opacity=0.28] (174,248) rectangle (236,284);
+  \draw[scaccent,line width=1.0pt] (174,248) rectangle (236,284);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.4}{8.8}\selectfont,text=scink] at (205,271) {Soft gate};
+  \node[anchor=center,font=\sffamily\fontsize{6.6}{8}\selectfont,text=scmuted] at (205,258) {$\sigma(\Delta d / \tau_c)$};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (0,224) {Exact $(J_{\tilde{Q}}^T - I)g$ avoids STE gradient bias};
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (0,196) {Strict monotonic accept on exact hard H-Twist loss};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (0,180) {Anneals $\tau \to 0$ cleanly onto $Q_K \cup \beta Q_K$};
+
+  % ===========================================================================
+  % PANEL D (Row 2 Right): Alternating SPD Scales, Coord Descent & E2E KL
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (254,304) {d};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,304) {SPD scales, blockwise CD \& E2E KL};
+
+  \fill[sccomparand,fill opacity=0.40] (258,250) rectangle (324,284);
+  \draw[scink,line width=0.8pt] (258,250) rectangle (324,284);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.3}{8.6}\selectfont,text=scink] at (291,272) {1. Gauge};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scmuted] at (291,260) {+ $G{\times}G$ SPD};
+
+  \draw[scink,line width=0.9pt,->] (324,267) -- (338,267);
+
+  \fill[scwashplum,fill opacity=0.16] (340,250) rectangle (406,284);
+  \draw[scaccent,line width=0.9pt] (340,250) rectangle (406,284);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.3}{8.6}\selectfont,text=scink] at (373,272) {2. Block CD};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scmuted] at (373,260) {4D sweeps};
+
+  \draw[scink,line width=0.9pt,->] (406,267) -- (420,267);
+
+  \fill[scwashplum,fill opacity=0.28] (422,250) rectangle (486,284);
+  \draw[scaccent,line width=1.0pt] (422,250) rectangle (486,284);
+  \node[anchor=center,font=\sffamily\bfseries\fontsize{7.3}{8.6}\selectfont,text=scink] at (454,272) {3. E2E KL};
+  \node[anchor=center,font=\sffamily\fontsize{6.4}{7.8}\selectfont,text=scmuted] at (454,260) {80--960 st.};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (254,224) {Layer 1 blockwise gain on \texttt{moe-h2}: \textbf{$-$45.9\% MSE}};
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (254,196) {235B \texttt{unif8p} cuts val KL \textbf{$-$17.9\% to $-$26.5\%}};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (254,180) {One optimization recipe across Parts 1 \& 2 (30B--235B)};
+
+  % ===========================================================================
+  % PANEL E (Row 3 Left): Unified Gains Across Parts 1 & 2 (30B & 235B)
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (0,150) {e};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (12,150) {Sub-3-bit gains across Parts 1 \& 2};
+
+  % Compact open-ruled table
+  \draw[scink,line width=0.8pt] (0,134) -- (234,134);
+  \draw[scrule,line width=0.45pt] (0,120) -- (234,120);
+  \draw[scrule,line width=0.45pt] (0,64) -- (234,64);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{6.8}{8}\selectfont,text=scmuted] at (2,127) {FORMAT (BPW)};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{6.8}{8}\selectfont,text=scmuted] at (132,127) {BEFORE};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{6.8}{8}\selectfont,text=scaccent] at (232,127) {AFTER GAUGE / KL};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont,text=scink] at (2,110) {30B Td-24 (1.75)};
+  \node[anchor=east,font=\sffamily\fontsize{7.1}{8.4}\selectfont\sclining,text=scmuted] at (132,110) {9.34 PPL};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont\sclining,text=scaccent] at (232,110) {6.82 ($-$2.51 PPL)};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont,text=scink] at (2,95) {30B Td-600 (2.24)};
+  \node[anchor=east,font=\sffamily\fontsize{7.1}{8.4}\selectfont\sclining,text=scmuted] at (132,95) {6.28 PPL};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont\sclining,text=scaccent] at (232,95) {6.04 (59.2\% HE)};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont,text=scink] at (2,80) {235B Td-600 (2.22)};
+  \node[anchor=east,font=\sffamily\fontsize{7.1}{8.4}\selectfont\sclining,text=scmuted] at (132,80) {0.222 KL};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont\sclining,text=scaccent] at (232,80) {0.163 ($-$26.5\%)};
+
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont,text=scink] at (2,69) {30B \texttt{moe-h2} (2.47)};
+  \node[anchor=east,font=\sffamily\fontsize{7.1}{8.4}\selectfont\sclining,text=scmuted] at (132,69) {9.49 PPL};
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont\sclining,text=scaccent] at (232,69) {8.65 ($-$0.84 PPL)};
+
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (0,24) {Matches $4.25$\,bpw MXFP4 at $1.78$ fewer bpw; scales to 235B};
+
+  % ===========================================================================
+  % PANEL F (Row 3 Right): Negative Result — Why Hessian Salience Is Essential
+  % ===========================================================================
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (254,150) {f};
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{11}\selectfont,text=scink,inner sep=0pt] at (266,150) {Key lesson: Hessian salience vs.\ weight MSE};
+
+  % Mini bar comparison at 2.47 bpw (moe-h2)
+  % Bar 1: gauge-ldlq (8.65)
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.0}{8.4}\selectfont,text=scaccent] at (348,120) {\texttt{gauge-ldlq}};
+  \fill[scwashplum,fill opacity=0.28] (352,114) rectangle (424,126);
+  \draw[scaccent,line width=1.0pt] (352,114) rectangle (424,126);
+  \node[anchor=west,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont\sclining,text=scaccent] at (428,120) {8.65 PPL};
+
+  % Bar 2: zero-calib (9.49)
+  \node[anchor=east,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scink] at (348,96) {\texttt{zero-calib}};
+  \fill[sccomparand,fill opacity=0.55] (352,90) rectangle (438,102);
+  \draw[scink,line width=0.8pt] (352,90) rectangle (438,102);
+  \node[anchor=west,font=\sffamily\fontsize{7.1}{8.4}\selectfont\sclining,text=scink] at (442,96) {9.49 PPL};
+
+  % Bar 3: unweighted Cayley (12.26)
+  \node[anchor=east,font=\sffamily\fontsize{7.0}{8.4}\selectfont,text=scslate] at (348,72) {unw.\ Cayley};
+  \fill[scslate,fill opacity=0.25] (352,66) rectangle (478,78);
+  \draw[scslate,line width=0.8pt] (352,66) rectangle (478,78);
+  \node[anchor=east,font=\sffamily\bfseries\fontsize{7.1}{8.4}\selectfont\sclining,text=scink] at (474,72) {12.26};
+
+  \node[anchor=west,font=\sffamily\fontsize{7.2}{8.6}\selectfont,text=scink,inner sep=0pt] at (254,42) {Unweighted Cayley lowers weight MSE yet hurts PPL};
+  \node[anchor=west,font=\sffamily\fontsize{6.9}{8.4}\selectfont,text=scmuted,inner sep=0pt] at (254,24) {Curvature-weighted gauges align with task loss};
+
+  \path (0,6) rectangle (489,472);
+\end{tikzpicture}
